@@ -47,7 +47,7 @@ void main() {
     expect(find.text('Salary Periods'), findsOneWidget);
     expect(find.byIcon(Pixel.arrowleft), findsOneWidget);
     expect(find.text('Period A'), findsOneWidget);
-    await tester.tap(find.text('ADD SALARY PERIOD'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('NEW SALARY PERIOD'), findsOneWidget);
   });
@@ -67,7 +67,7 @@ void main() {
     expect(find.byIcon(Pixel.arrowleft), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
     expect(find.text('Pay'), findsOneWidget);
-    await tester.tap(find.text('ADD CATEGORY'));
+    await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('NEW CATEGORY'), findsOneWidget);
   });

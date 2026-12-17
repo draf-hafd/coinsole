@@ -23,6 +23,14 @@ void main() {
       expect(periodsSummary(periods, today), 'Dec 2026 active · 12 total');
     });
 
+    test('periode tumpang tindih memilih startDate paling akhir', () {
+      final periods = [
+        _p(1, 'Early Dec', '2026-12-01', '2026-12-31'),
+        _p(2, 'Late Dec', '2026-12-10', '2027-01-09'),
+      ];
+      expect(periodsSummary(periods, today), 'Late Dec active · 2 total');
+    });
+
     test('tanpa periode aktif', () {
       final periods = [
         _p(1, 'A', '2026-01-01', '2026-01-31'),

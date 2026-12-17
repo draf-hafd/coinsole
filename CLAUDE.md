@@ -100,6 +100,11 @@ lib/
 │       ├── app_card.dart           ← `AppCard`; permukaan datar tanpa border secara default, `bordered: true` hanya untuk kartu di atas permukaan selain kanvas (bottom sheet, dialog, kartu bersarang)
 │       ├── app_data_card.dart      ← `AppDataCard` (kartu data + tombol tambah), `AppChipsLoading`, `AppEmptyHint`
 │       ├── app_sub_view_scaffold.dart ← kerangka sub-view: top bar 50px (kembali + judul + slot aksi) di atas body
+│       ├── app_add_button.dart     ← `AppAddButton`; tombol kompak `+ Add` (h: 30px, emas) untuk slot aksi top bar sub-view
+│       ├── app_helper_text.dart    ← `AppHelperText`; teks bantuan 10px `textMuted` di atas daftar sub-view
+│       ├── app_list_section.dart   ← `AppListSection`; label seksi kapital + `trailing` opsional + child
+│       ├── app_list_card.dart      ← `AppListCard`; kartu daftar dengan pemisah 1px `surfaceVariant` inset 16/16 + opsi `borderColor`
+│       ├── app_segmented_filter.dart ← `AppSegmentedFilter<T>`; filter tersegmentasi 30px (`surfaceVariant`/`primary` saat aktif)
 │       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `inset` untuk tombol Backup), umpan balik tekan lewat warna
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
 │       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
@@ -112,10 +117,10 @@ lib/
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
 │   ├── backup/         ← Google Sheets backup/restore + auto-backup
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
-│   ├── categories/
+│   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
 │   ├── chart/
 │   ├── dashboard/
-│   ├── salary_period/
+│   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
 │   ├── settings/
 │   └── transactions/
 └── main.dart
@@ -472,6 +477,7 @@ AppColors.keyboardTray   // 0xFF09090A
 AppColors.dotTrack       // 0xFF34343A — titik jalur AppDitherBar
 AppColors.receiptDash    // 0xFF5C5652
 AppColors.goldBorder     // 0xFF4A4024
+AppColors.goldBadge      // 0xFF332B14 — latar badge ACTIVE
 AppColors.goldFrame      // 0xFF937D3C — bingkai panel grid bento
 AppColors.incomeLow      // 0xFF164A2C
 AppColors.expenseMid     // 0xFFC94145

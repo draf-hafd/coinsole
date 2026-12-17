@@ -7,6 +7,7 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:pixelarticons/pixelarticons.dart';
@@ -132,11 +133,7 @@ class _PeriodPickerSheetState extends ConsumerState<_PeriodPickerSheet> {
   }
 
   bool _isCurrentPeriod(SalaryPeriodModel period) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final start = DateTime.parse(period.startDate);
-    final end = DateTime.parse(period.endDate);
-    return !today.isBefore(start) && !today.isAfter(end);
+    return periodCovers(period, ref.read(todayProvider));
   }
 
   @override

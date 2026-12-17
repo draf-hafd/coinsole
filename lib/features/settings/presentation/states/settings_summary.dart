@@ -1,17 +1,15 @@
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 
 /// Sublabel `Salary Periods`. `--` bila data belum ada (null).
 String periodsSummary(List<SalaryPeriodModel>? periods, DateTime today) {
   if (periods == null) return '--';
   if (periods.isEmpty) return 'No periods yet';
-  for (final p in periods) {
-    final start = DateTime.parse(p.startDate);
-    final end = DateTime.parse(p.endDate);
-    if (!today.isBefore(start) && !today.isAfter(end)) {
-      return '${p.name} active · ${periods.length} total';
-    }
+  final active = activePeriodFor(periods, today);
+  if (active != null) {
+    return '${active.name} active · ${periods.length} total';
   }
   return 'No active period · ${periods.length} total';
 }

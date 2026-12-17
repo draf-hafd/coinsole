@@ -8,6 +8,7 @@ import 'package:coinsole/core/widgets/app_color_picker.dart';
 import 'package:coinsole/core/widgets/app_field_label.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
+import 'package:coinsole/features/categories/domain/system_category.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
 
 class CategoryFormSheet extends ConsumerStatefulWidget {
@@ -51,23 +52,28 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
     super.dispose();
   }
 
+  bool get _isSystemLocked =>
+      widget.existing != null && isSystemCategory(widget.existing!);
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final messenger = ScaffoldMessenger.of(context);
     final controller = ref.read(categoryControllerProvider);
-    final name = _nameController.text.trim();
+    final existing = widget.existing;
+    final locked = _isSystemLocked;
+    final name = locked ? existing!.name : _nameController.text.trim();
+    final type = locked ? existing!.type : _type;
     try {
-      final existing = widget.existing;
       if (existing != null) {
         await controller.update(
           id: existing.id,
           name: name,
           color: _color,
-          type: _type,
+          type: type,
         );
       } else {
-        await controller.create(name: name, color: _color, type: _type);
+        await controller.create(name: name, color: _color, type: type);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -94,6 +100,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
               const AppFieldLabel('NAME'),
               TextFormField(
                 controller: _nameController,
+                enabled: !_isSystemLocked,
                 textCapitalization: TextCapitalization.words,
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
@@ -147,7 +154,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
         isFullWidth: true,
         variant: selected ? variant : AppButtonVariant.surface,
         pressed: selected,
-        onPressed: () => setState(() => _type = value),
+        onPressed: _isSystemLocked ? null : () => setState(() => _type = value),
       ),
     );
   }
