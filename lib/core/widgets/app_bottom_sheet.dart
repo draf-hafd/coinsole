@@ -66,7 +66,6 @@ class AppBottomSheetFrame extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: AppCard(
-              elevated: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [

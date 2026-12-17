@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 
 enum AppButtonVariant {
   primary,
@@ -13,6 +14,63 @@ enum AppButtonVariant {
 }
 
 enum AppButtonSize { sm, md, lg }
+
+/// Warna datar per varian (design.md keputusan 5). Dipakai [AppButton] dan
+/// [AppIconButton]; umpan balik tekan lewat [_AppButtonColors.faceFor].
+_AppButtonColors _colorsFor(AppButtonVariant variant, {required bool disabled}) {
+  if (disabled) {
+    return const _AppButtonColors(
+      face: AppColors.surfaceVariant,
+      label: AppColors.textMuted,
+      border: AppColors.border,
+    );
+  }
+  switch (variant) {
+    case AppButtonVariant.primary:
+      return const _AppButtonColors(
+        face: AppColors.primary,
+        label: AppColors.textDark,
+        border: AppColors.primary,
+        pressOverlay: AppColors.background,
+      );
+    case AppButtonVariant.secondary:
+      return const _AppButtonColors(
+        face: AppColors.surface,
+        label: AppColors.textPrimary,
+        border: AppColors.border,
+      );
+    case AppButtonVariant.surface:
+      return const _AppButtonColors(
+        face: AppColors.surfaceVariant,
+        label: AppColors.textPrimary,
+        border: AppColors.border,
+      );
+    case AppButtonVariant.ghost:
+      return const _AppButtonColors(
+        face: Color(0x00000000),
+        label: AppColors.textPrimary,
+        border: AppColors.border,
+      );
+    case AppButtonVariant.danger:
+      return const _AppButtonColors(
+        face: AppColors.dangerBg,
+        label: AppColors.expense,
+        border: AppColors.dangerBorder,
+      );
+    case AppButtonVariant.expense:
+      return const _AppButtonColors(
+        face: AppColors.dangerBg,
+        label: AppColors.expense,
+        border: AppColors.expense,
+      );
+    case AppButtonVariant.income:
+      return const _AppButtonColors(
+        face: AppColors.incomeLow,
+        label: AppColors.textPrimary,
+        border: AppColors.income,
+      );
+  }
+}
 
 class AppButton extends StatefulWidget {
   const AppButton({
@@ -57,17 +115,6 @@ class _AppButtonState extends State<AppButton>
 
   bool get _iconOnly =>
       (widget.label == null || widget.label!.isEmpty) && widget.icon != null;
-
-  double get _shadowDepth {
-    switch (widget.size) {
-      case AppButtonSize.sm:
-        return 3;
-      case AppButtonSize.md:
-        return 4;
-      case AppButtonSize.lg:
-        return 5;
-    }
-  }
 
   double get _height {
     switch (widget.size) {
@@ -124,68 +171,8 @@ class _AppButtonState extends State<AppButton>
     }
   }
 
-  _AppButtonColors get _colors {
-    if (_disabled) {
-      return _AppButtonColors(
-        face: AppColors.surfaceVariant,
-        shadow: AppColors.border,
-        label: AppColors.textMuted,
-        border: AppColors.border,
-      );
-    }
-
-    switch (widget.variant) {
-      case AppButtonVariant.primary:
-        return _AppButtonColors(
-          face: AppColors.primary,
-          shadow: const Color(0xFFB8922A),
-          label: AppColors.textDark,
-          border: const Color(0xFFB8922A),
-        );
-      case AppButtonVariant.secondary:
-        return _AppButtonColors(
-          face: AppColors.secondary,
-          shadow: const Color(0xFFB86A10),
-          label: Colors.white,
-          border: const Color(0xFFB86A10),
-        );
-      case AppButtonVariant.danger:
-        return _AppButtonColors(
-          face: AppColors.expense,
-          shadow: const Color(0xFFA83232),
-          label: Colors.white,
-          border: const Color(0xFFA83232),
-        );
-      case AppButtonVariant.income:
-        return _AppButtonColors(
-          face: AppColors.income,
-          shadow: const Color(0xFF3A5424),
-          label: Colors.white,
-          border: const Color(0xFF3A5424),
-        );
-      case AppButtonVariant.expense:
-        return _AppButtonColors(
-          face: AppColors.expense,
-          shadow: const Color(0xFFA83232),
-          label: Colors.white,
-          border: const Color(0xFFA83232),
-        );
-      case AppButtonVariant.ghost:
-        return _AppButtonColors(
-          face: AppColors.surface,
-          shadow: AppColors.border,
-          label: AppColors.textPrimary,
-          border: AppColors.border,
-        );
-      case AppButtonVariant.surface:
-        return _AppButtonColors(
-          face: AppColors.surfaceVariant,
-          shadow: AppColors.border,
-          label: AppColors.textPrimary,
-          border: AppColors.border,
-        );
-    }
-  }
+  _AppButtonColors get _colors =>
+      _colorsFor(widget.variant, disabled: _disabled);
 
   void _onTapDown(TapDownDetails _) {
     if (_disabled) return;
@@ -210,8 +197,7 @@ class _AppButtonState extends State<AppButton>
         : (widget.foregroundColor ?? colors.label);
 
     final held = _pressed || widget.pressed;
-    final depth = held || _disabled ? 0.0 : _shadowDepth;
-    final translateY = held && !_disabled ? _shadowDepth : 0.0;
+    final face = held && !_disabled ? colors.faceFor(pressed: true) : colors.face;
 
     return GestureDetector(
       onTapDown: _onTapDown,
@@ -220,27 +206,17 @@ class _AppButtonState extends State<AppButton>
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         curve: Curves.easeOut,
-
-        transform: Matrix4.translationValues(0, translateY, 0),
         width: _iconOnly
             ? _height
             : (widget.isFullWidth ? double.infinity : null),
         height: _height,
         decoration: BoxDecoration(
-          color: colors.face,
-
-          border: Border.all(color: colors.border, width: 1.5),
-
-          boxShadow: depth > 0
-              ? [
-                  BoxShadow(
-                    color: colors.shadow,
-                    offset: Offset(0, depth),
-                    blurRadius: 0,
-                    spreadRadius: 0,
-                  ),
-                ]
-              : [],
+          color: face,
+          border: Border.all(
+            color: colors.border,
+            width: AppSizing.borderThin,
+          ),
+          borderRadius: BorderRadius.circular(AppSizing.radiusCard),
         ),
         child: _iconOnly
             ? Center(child: _iconOnlyChild(fg))
@@ -363,72 +339,8 @@ class _AppIconButtonState extends State<AppIconButton> {
     }
   }
 
-  double get _shadowDepth {
-    switch (widget.size) {
-      case AppButtonSize.sm:
-        return 2;
-      case AppButtonSize.md:
-        return 3;
-      case AppButtonSize.lg:
-        return 4;
-    }
-  }
-
-  _AppButtonColors get _colors {
-    if (_disabled) {
-      return _AppButtonColors(
-        face: AppColors.surfaceVariant,
-        shadow: AppColors.border,
-        label: AppColors.textMuted,
-        border: AppColors.border,
-      );
-    }
-    switch (widget.variant) {
-      case AppButtonVariant.primary:
-        return _AppButtonColors(
-          face: AppColors.primary,
-          shadow: const Color(0xFFB8922A),
-          label: AppColors.textDark,
-          border: const Color(0xFFB8922A),
-        );
-      case AppButtonVariant.secondary:
-        return _AppButtonColors(
-          face: AppColors.secondary,
-          shadow: const Color(0xFFB86A10),
-          label: Colors.white,
-          border: const Color(0xFFB86A10),
-        );
-      case AppButtonVariant.danger:
-      case AppButtonVariant.expense:
-        return _AppButtonColors(
-          face: AppColors.expense,
-          shadow: const Color(0xFFA83232),
-          label: Colors.white,
-          border: const Color(0xFFA83232),
-        );
-      case AppButtonVariant.income:
-        return _AppButtonColors(
-          face: AppColors.income,
-          shadow: const Color(0xFF3A5424),
-          label: Colors.white,
-          border: const Color(0xFF3A5424),
-        );
-      case AppButtonVariant.ghost:
-        return _AppButtonColors(
-          face: AppColors.surface,
-          shadow: AppColors.border,
-          label: AppColors.textPrimary,
-          border: AppColors.border,
-        );
-      case AppButtonVariant.surface:
-        return _AppButtonColors(
-          face: AppColors.surfaceVariant,
-          shadow: const Color(0xFF0D0D0D),
-          label: AppColors.textPrimary,
-          border: const Color(0xFF0D0D0D),
-        );
-    }
-  }
+  _AppButtonColors get _colors =>
+      _colorsFor(widget.variant, disabled: _disabled);
 
   @override
   Widget build(BuildContext context) {
@@ -436,8 +348,9 @@ class _AppIconButtonState extends State<AppIconButton> {
     final fg = _disabled
         ? colors.label
         : (widget.foregroundColor ?? colors.label);
-    final depth = _pressed || _disabled ? 0.0 : _shadowDepth;
-    final translateY = _pressed && !_disabled ? _shadowDepth : 0.0;
+    final face = _pressed && !_disabled
+        ? colors.faceFor(pressed: true)
+        : colors.face;
 
     return GestureDetector(
       onTapDown: (_) {
@@ -454,21 +367,15 @@ class _AppIconButtonState extends State<AppIconButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 80),
         curve: Curves.easeOut,
-        transform: Matrix4.translationValues(0, translateY, 0),
         width: _boxSize,
         height: _boxSize,
         decoration: BoxDecoration(
-          color: colors.face,
-          border: Border.all(color: colors.border, width: 1.5),
-          boxShadow: depth > 0
-              ? [
-                  BoxShadow(
-                    color: colors.shadow,
-                    offset: Offset(0, depth),
-                    blurRadius: 0,
-                  ),
-                ]
-              : [],
+          color: face,
+          border: Border.all(
+            color: colors.border,
+            width: AppSizing.borderThin,
+          ),
+          borderRadius: BorderRadius.circular(AppSizing.radiusCard),
         ),
         child: Center(
           child: Icon(widget.icon, size: _iconSize, color: fg),
@@ -481,13 +388,19 @@ class _AppIconButtonState extends State<AppIconButton> {
 class _AppButtonColors {
   const _AppButtonColors({
     required this.face,
-    required this.shadow,
     required this.label,
     required this.border,
+    this.pressOverlay = AppColors.textPrimary,
   });
 
   final Color face;
-  final Color shadow;
   final Color label;
   final Color border;
+
+  /// Warna yang dicampurkan tipis ke [face] saat ditekan.
+  final Color pressOverlay;
+
+  Color faceFor({required bool pressed}) => pressed
+      ? Color.alphaBlend(pressOverlay.withValues(alpha: 0.12), face)
+      : face;
 }

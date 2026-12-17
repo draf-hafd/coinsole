@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
@@ -124,6 +125,112 @@ void main() {
       );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byIcon(Pixel.clouddownload), findsNothing);
+    });
+  });
+
+  group('AppButton flat variants', () {
+    BoxDecoration decorationOf(WidgetTester tester) => tester
+        .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+        .decoration! as BoxDecoration;
+
+    Color labelColor(WidgetTester tester) =>
+        tester.widget<Text>(find.byType(Text)).style!.color!;
+
+    // face, border, label — design.md keputusan 5.
+    final table = <AppButtonVariant, (Color, Color, Color)>{
+      AppButtonVariant.primary: (
+        AppColors.primary,
+        AppColors.primary,
+        AppColors.textDark,
+      ),
+      AppButtonVariant.secondary: (
+        AppColors.surface,
+        AppColors.border,
+        AppColors.textPrimary,
+      ),
+      AppButtonVariant.surface: (
+        AppColors.surfaceVariant,
+        AppColors.border,
+        AppColors.textPrimary,
+      ),
+      AppButtonVariant.ghost: (
+        const Color(0x00000000),
+        AppColors.border,
+        AppColors.textPrimary,
+      ),
+      AppButtonVariant.danger: (
+        AppColors.dangerBg,
+        AppColors.dangerBorder,
+        AppColors.expense,
+      ),
+      AppButtonVariant.expense: (
+        AppColors.dangerBg,
+        AppColors.expense,
+        AppColors.expense,
+      ),
+      AppButtonVariant.income: (
+        AppColors.incomeLow,
+        AppColors.income,
+        AppColors.textPrimary,
+      ),
+    };
+
+    for (final e in table.entries) {
+      testWidgets('${e.key.name}: warna latar, garis, teks, tanpa BoxShadow',
+          (tester) async {
+        await tester.pumpWidget(
+          _host(AppButton(label: 'Go', variant: e.key, onPressed: () {})),
+        );
+        final d = decorationOf(tester);
+        expect(d.color, e.value.$1);
+        expect((d.border! as Border).top.color, e.value.$2);
+        expect((d.border! as Border).top.width, 1);
+        expect(labelColor(tester), e.value.$3);
+        expect(d.boxShadow == null || d.boxShadow!.isEmpty, isTrue);
+        expect(d.borderRadius, BorderRadius.circular(2));
+      });
+    }
+
+    testWidgets('nonaktif memakai surfaceVariant, border, textMuted',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(const AppButton(label: 'Go', onPressed: null)),
+      );
+      final d = decorationOf(tester);
+      expect(d.color, AppColors.surfaceVariant);
+      expect((d.border! as Border).top.color, AppColors.border);
+      expect(labelColor(tester), AppColors.textMuted);
+    });
+
+    testWidgets('ditekan: latar berubah, tidak bergeser, tidak ada bayangan',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(AppButton(label: 'Go', onPressed: () {})),
+      );
+      final before = tester.getTopLeft(find.byType(AnimatedContainer));
+      final idle = decorationOf(tester).color;
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(AnimatedContainer)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      final d = decorationOf(tester);
+      expect(d.color, isNot(idle));
+      expect(d.boxShadow == null || d.boxShadow!.isEmpty, isTrue);
+      expect(tester.getTopLeft(find.byType(AnimatedContainer)), before);
+      await gesture.up();
+    });
+
+    testWidgets('AppIconButton datar tanpa BoxShadow', (tester) async {
+      await tester.pumpWidget(
+        _host(AppIconButton(icon: Pixel.clouddownload, onPressed: () {})),
+      );
+      final d = decorationOf(tester);
+      expect(d.boxShadow == null || d.boxShadow!.isEmpty, isTrue);
+      expect(d.borderRadius, BorderRadius.circular(2));
+      expect(d.color, const Color(0x00000000));
+      expect((d.border! as Border).top.color, AppColors.border);
     });
   });
 }

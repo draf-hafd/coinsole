@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.padding,
-    this.elevated = false,
     this.color,
     this.onTap,
   });
@@ -14,8 +14,6 @@ class AppCard extends StatelessWidget {
   final Widget child;
 
   final EdgeInsetsGeometry? padding;
-
-  final bool elevated;
 
   final Color? color;
 
@@ -27,15 +25,7 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
         border: Border.all(color: AppColors.border),
-        boxShadow: elevated
-            ? const [
-                BoxShadow(
-                  color: AppColors.border,
-                  offset: Offset(0, 5),
-                  blurRadius: 0,
-                ),
-              ]
-            : null,
+        borderRadius: BorderRadius.circular(AppSizing.radiusCard),
       ),
       child: padding == null ? child : Padding(padding: padding!, child: child),
     );

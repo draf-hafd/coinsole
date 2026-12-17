@@ -54,7 +54,6 @@ class _AppConfirmDialog extends StatelessWidget {
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32),
       child: AppCard(
-        elevated: true,
         padding: AppSpacing.card,
         child: Column(
             mainAxisSize: MainAxisSize.min,

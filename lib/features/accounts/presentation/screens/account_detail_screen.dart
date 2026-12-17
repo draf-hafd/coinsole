@@ -71,7 +71,6 @@ class AccountDetailScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.section),
             AppCard(
-              elevated: true,
               padding: AppSpacing.card,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

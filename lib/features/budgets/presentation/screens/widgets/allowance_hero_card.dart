@@ -32,7 +32,6 @@ class AllowanceHeroCard extends ConsumerWidget {
     return SizedBox(
       width: double.infinity,
       child: AppCard(
-        elevated: true,
         padding: AppSpacing.card,
         child: allowance.mode == AllowanceMode.noPeriod
             ? const _NoPeriod()
