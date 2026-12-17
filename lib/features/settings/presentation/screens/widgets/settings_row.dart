@@ -7,7 +7,7 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 /// Baris hub Settings: ikon, judul, sublabel, trailing. Tanpa [onTap] baris
 /// tidak bereaksi; [dimmed] meredupkan ikon dan judul dan menandainya tidak
 /// tersedia bagi layanan aksesibilitas. [showDivider] menggambar garis tipis
-/// di atas baris (untuk baris kedua dan seterusnya).
+/// inset di atas baris (untuk baris kedua dan seterusnya), tidak menyentuh tepi kartu.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -19,6 +19,7 @@ class SettingsRow extends StatelessWidget {
     this.dimmed = false,
     this.showDivider = false,
     this.iconColor,
+    this.titleColor,
   });
 
   final IconData icon;
@@ -29,18 +30,16 @@ class SettingsRow extends StatelessWidget {
   final bool dimmed;
   final bool showDivider;
   final Color? iconColor;
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
-    final fg = dimmed ? AppColors.textMuted : AppColors.textPrimary;
+    final fg = dimmed
+        ? AppColors.textMuted
+        : titleColor ?? AppColors.textPrimary;
     Widget row = InkWell(
       onTap: onTap,
       child: Container(
-        decoration: showDivider
-            ? const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
-              )
-            : null,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.s16,
           vertical: AppSpacing.s12,
@@ -50,7 +49,7 @@ class SettingsRow extends StatelessWidget {
             Icon(
               icon,
               size: AppSizing.iconMd,
-              color: dimmed ? AppColors.textMuted : iconColor ?? AppColors.primary,
+              color: dimmed ? AppColors.textMuted : iconColor ?? AppColors.textSecondary,
             ),
             const SizedBox(width: AppSpacing.s12),
             Expanded(
@@ -77,6 +76,20 @@ class SettingsRow extends StatelessWidget {
       ),
     );
     if (dimmed) row = Semantics(enabled: false, child: row);
-    return row;
+    if (!showDivider) return row;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Divider(
+          key: Key('settings-row-divider'),
+          height: 1,
+          thickness: 1,
+          indent: AppSpacing.s16,
+          endIndent: AppSpacing.s16,
+          color: AppColors.surfaceVariant,
+        ),
+        row,
+      ],
+    );
   }
 }

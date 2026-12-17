@@ -11,6 +11,8 @@ enum AppButtonVariant {
   income,
   expense,
   surface,
+  accent,
+  inset,
 }
 
 enum AppButtonSize { sm, md, lg }
@@ -43,6 +45,18 @@ _AppButtonColors _colorsFor(AppButtonVariant variant, {required bool disabled}) 
       return const _AppButtonColors(
         face: AppColors.surfaceVariant,
         label: AppColors.textPrimary,
+        border: AppColors.border,
+      );
+    case AppButtonVariant.accent:
+      return const _AppButtonColors(
+        face: AppColors.surfaceVariant,
+        label: AppColors.primary,
+        border: AppColors.goldBorder,
+      );
+    case AppButtonVariant.inset:
+      return const _AppButtonColors(
+        face: AppColors.background,
+        label: AppColors.textSecondary,
         border: AppColors.border,
       );
     case AppButtonVariant.ghost:

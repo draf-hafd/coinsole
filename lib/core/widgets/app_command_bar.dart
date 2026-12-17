@@ -29,6 +29,9 @@ class AppCommandBar extends StatelessWidget {
 
   static const cursorBlinkInterval = Duration(milliseconds: 530);
   static const double bentoSize = 46;
+
+  /// Inset horizontal isi bar; dipakai juga oleh [AppCommandGrid] agar lebarnya sama.
+  static const double horizontalInset = AppSpacing.s12;
   static const double _minBottomInset = 12;
 
   @override
@@ -42,9 +45,9 @@ class AppCommandBar extends StatelessWidget {
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       padding: EdgeInsets.fromLTRB(
-        safe.left + AppSpacing.s12,
+        safe.left + horizontalInset,
         AppSpacing.s8,
-        safe.right + AppSpacing.s12,
+        safe.right + horizontalInset,
         inset,
       ),
       child: SizedBox(
@@ -285,16 +288,16 @@ class AppCommandGrid extends StatelessWidget {
     return Container(
       key: const Key('command-grid'),
       margin: EdgeInsets.fromLTRB(
-        safe.left + AppSpacing.s12,
+        safe.left + AppCommandBar.horizontalInset,
         0,
-        safe.right + AppSpacing.s12,
+        safe.right + AppCommandBar.horizontalInset,
         AppSpacing.s8,
       ),
       padding: const EdgeInsets.all(AppSpacing.s8),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppSizing.radiusModal),
+        border: Border.all(color: AppColors.goldFrame, width: 1.5),
+        borderRadius: BorderRadius.circular(AppSizing.radiusCard),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -338,7 +341,7 @@ class AppCommandGrid extends StatelessWidget {
                     horizontal: AppSpacing.s4,
                   ),
                   child: Text(
-                    'Lock app',
+                    'Lock app (PIN)',
                     style: AppTextStyles.bodySecondary,
                   ),
                 ),
@@ -390,17 +393,34 @@ class _GridCell extends StatelessWidget {
             border: Border.all(
               color: selected ? AppColors.goldBorder : AppColors.border,
             ),
-            borderRadius: BorderRadius.circular(AppSizing.radiusControl),
+            borderRadius: BorderRadius.circular(AppSizing.radiusCard),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                name,
-                style: AppTextStyles.bodyStrong.copyWith(
-                  color: selected ? AppColors.primary : AppColors.textPrimary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    Container(
+                      key: Key('grid-dot-$index'),
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s8),
+                  ],
+                  Text(
+                    name,
+                    style: AppTextStyles.bodyStrong.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.s4),
               Text(

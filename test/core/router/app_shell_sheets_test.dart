@@ -224,7 +224,7 @@ void main() {
     expect(find.text('3 entries'), findsOneWidget);
     expect(find.text('50% used'), findsOneWidget);
     // No PIN set in this harness → no Lock app.
-    expect(find.text('Lock app'), findsNothing);
+    expect(find.text('Lock app (PIN)'), findsNothing);
 
     await tester.tap(find.byKey(const Key('grid-cell-2')));
     await tester.pumpAndSettle();
@@ -310,7 +310,7 @@ void main() {
 
     await tester.tap(_bento);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lock app'));
+    await tester.tap(find.text('Lock app (PIN)'));
     await tester.pumpAndSettle();
 
     expect(container.read(authControllerProvider), isA<AuthLocked>());
@@ -324,6 +324,6 @@ void main() {
     await tester.tap(_bento);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('command-grid')), findsOneWidget);
-    expect(find.text('Lock app'), findsNothing);
+    expect(find.text('Lock app (PIN)'), findsNothing);
   });
 }

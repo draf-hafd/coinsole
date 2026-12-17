@@ -32,6 +32,8 @@ class AppColors {
   static const Color dotTrack = Color(0xFF34343A);
   static const Color receiptDash = Color(0xFF5C5652);
   static const Color goldBorder = Color(0xFF4A4024);
+  /// Bingkai panel grid bento.
+  static const Color goldFrame = Color(0xFF937D3C);
   static const Color incomeLow = Color(0xFF164A2C);
   static const Color expenseMid = Color(0xFFC94145);
   static const Color dangerBg = Color(0xFF2A1315);

@@ -12,6 +12,7 @@ double _labelWidth(WidgetTester tester, String label) =>
     tester.getSize(find.text(label)).width;
 
 void main() {
+  _variantTests();
   group('AppButton', () {
     testWidgets('renders the label uppercased', (tester) async {
       await tester.pumpWidget(
@@ -231,6 +232,54 @@ void main() {
       expect(d.borderRadius, BorderRadius.circular(2));
       expect(d.color, const Color(0x00000000));
       expect((d.border! as Border).top.color, AppColors.border);
+    });
+  });
+}
+
+void _variantTests() {
+  BoxDecoration deco(WidgetTester tester) => tester
+      .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+      .decoration! as BoxDecoration;
+
+  group('AppButton accent/inset variants', () {
+    testWidgets('accent uses surfaceVariant face, gold label and goldBorder',
+        (tester) async {
+      await tester.pumpWidget(_host(AppButton(
+        label: 'Backup Now',
+        variant: AppButtonVariant.accent,
+        onPressed: () {},
+      )));
+      final d = deco(tester);
+      expect(d.color, AppColors.surfaceVariant);
+      expect((d.border! as Border).top.color, AppColors.goldBorder);
+      expect(tester.widget<Text>(find.text('BACKUP NOW')).style!.color,
+          AppColors.primary);
+    });
+
+    testWidgets('inset uses background face, secondary label and border',
+        (tester) async {
+      await tester.pumpWidget(_host(AppButton(
+        label: 'Restore',
+        variant: AppButtonVariant.inset,
+        onPressed: () {},
+      )));
+      final d = deco(tester);
+      expect(d.color, AppColors.background);
+      expect((d.border! as Border).top.color, AppColors.border);
+      expect(tester.widget<Text>(find.text('RESTORE')).style!.color,
+          AppColors.textSecondary);
+    });
+
+    testWidgets('disabled accent stays muted', (tester) async {
+      await tester.pumpWidget(_host(const AppButton(
+        label: 'Backup Now',
+        variant: AppButtonVariant.accent,
+        onPressed: null,
+      )));
+      expect(deco(tester).color, AppColors.surfaceVariant);
+      expect(tester.widget<Text>(find.text('BACKUP NOW')).style!.color,
+          AppColors.textMuted);
+      expect((deco(tester).border! as Border).top.color, AppColors.border);
     });
   });
 }

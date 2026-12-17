@@ -375,7 +375,7 @@ class _DateGroupCard extends StatelessWidget {
             ),
           ),
 
-          AppCard(child: Column(children: items)),
+          AppCard(bordered: true, child: Column(children: items)),
         ],
       ),
     );

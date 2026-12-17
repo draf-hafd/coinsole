@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/router/bento_stats.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/widgets/app_command_bar.dart';
 
 const _stats = BentoStats(
@@ -244,14 +245,74 @@ void main() {
 
     testWidgets('Lock app is hidden without onLock', (tester) async {
       await tester.pumpWidget(_host());
-      expect(find.text('Lock app'), findsNothing);
+      expect(find.text('Lock app (PIN)'), findsNothing);
     });
 
     testWidgets('Lock app shows and fires with onLock', (tester) async {
       var locked = 0;
       await tester.pumpWidget(_host(onLock: () => locked++));
-      await tester.tap(find.text('Lock app'));
+      expect(find.text('Lock app (PIN)'), findsOneWidget);
+      await tester.tap(find.text('Lock app (PIN)'));
       expect(locked, 1);
+    });
+
+    testWidgets('panel is square with a gold frame', (tester) async {
+      await tester.pumpWidget(_host());
+      final d = tester
+          .widget<Container>(find.byKey(const Key('command-grid')))
+          .decoration! as BoxDecoration;
+      expect(d.borderRadius, BorderRadius.circular(AppSizing.radiusCard));
+      final b = d.border! as Border;
+      expect(b.top.color, AppColors.goldFrame);
+      expect(b.top.width, 1.5);
+    });
+
+    testWidgets('cells are square; only the active cell has a dot',
+        (tester) async {
+      await tester.pumpWidget(_host(currentIndex: 1));
+      for (var i = 0; i < 4; i++) {
+        final d = tester
+            .widget<Container>(
+              find.descendant(
+                of: find.byKey(Key('grid-cell-$i')),
+                matching: find.byType(Container),
+              ).first,
+            )
+            .decoration! as BoxDecoration;
+        expect(d.borderRadius, BorderRadius.circular(AppSizing.radiusCard));
+        expect(
+          (d.border! as Border).top.color,
+          i == 1 ? AppColors.goldBorder : AppColors.border,
+        );
+        expect(find.byKey(Key('grid-dot-$i')),
+            i == 1 ? findsOneWidget : findsNothing);
+      }
+      final dot = tester.getSize(find.byKey(const Key('grid-dot-1')));
+      expect(dot, const Size(8, 8));
+      final dotDeco = tester
+          .widget<Container>(find.byKey(const Key('grid-dot-1')))
+          .decoration! as BoxDecoration;
+      expect(dotDeco.shape, BoxShape.circle);
+      expect(dotDeco.color, AppColors.primary);
+      expect(
+        tester.widget<Text>(find.text('History')).style!.color,
+        AppColors.textPrimary,
+      );
+    });
+
+    testWidgets('panel is as wide as the bar content', (tester) async {
+      await tester.pumpWidget(_host());
+      final panel = tester.getRect(
+        find.descendant(
+          of: find.byKey(const Key('command-grid')),
+          matching: find.byType(DecoratedBox),
+        ).first,
+      );
+      final prompt = tester.getRect(find.byKey(const Key('command-bar-bento')));
+      final screen = tester.getSize(find.byType(Scaffold));
+      expect(panel.left, AppCommandBar.horizontalInset);
+      expect(panel.right, screen.width - AppCommandBar.horizontalInset);
+      expect(prompt.right, panel.right);
     });
   });
 }

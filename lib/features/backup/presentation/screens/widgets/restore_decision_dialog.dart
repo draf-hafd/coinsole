@@ -35,6 +35,7 @@ Future<RestoreDecision?> showRestoreDecisionDialog(
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       child: AppCard(
+        bordered: true,
         padding: AppSpacing.card,
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -1,5 +1,7 @@
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/router/app_router.dart';
+import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -178,5 +180,42 @@ void main() {
     await tester.tap(find.text('CANCEL'));
     await tester.pumpAndSettle();
     expect(_pin.clears, 0);
+  });
+
+  testWidgets('kartu DATA dan SECURITY tanpa border, pemisah inset',
+      (tester) async {
+    await _pump(tester);
+    final cards = tester.widgetList<AppCard>(find.byType(AppCard)).toList();
+    // DATA, BACKUP (belum terhubung, berborder), SECURITY
+    expect(cards.where((c) => c.bordered), isEmpty);
+    final dividers = find.byKey(const Key('settings-row-divider'));
+    expect(dividers, findsNWidgets(4)); // 2 di DATA, 2 di SECURITY
+    for (final d in tester.widgetList<Divider>(dividers)) {
+      expect(d.indent, greaterThan(0));
+      expect(d.endIndent, greaterThan(0));
+    }
+    expect(tester.widget<Divider>(dividers.first).color,
+        AppColors.surfaceVariant);
+  });
+
+  testWidgets('warna ikon dan judul baris Security', (tester) async {
+    await _pump(tester);
+    Color? iconOf(String title) {
+      final row = find.ancestor(
+        of: find.text(title),
+        matching: find.byType(Row),
+      ).first;
+      return tester
+          .widget<Icon>(find.descendant(of: row, matching: find.byType(Icon)).first)
+          .color;
+    }
+
+    expect(iconOf('Lock App'), AppColors.primary);
+    expect(iconOf('Reset PIN'), AppColors.expense);
+    expect(tester.widget<Text>(find.text('Reset PIN')).style!.color,
+        AppColors.expense);
+    expect(tester.widget<Text>(find.text('Lock App')).style!.color,
+        AppColors.textPrimary);
+    expect(iconOf('Salary Periods'), AppColors.textSecondary);
   });
 }

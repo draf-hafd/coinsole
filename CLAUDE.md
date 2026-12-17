@@ -97,10 +97,10 @@ lib/
 │   │   ├── currency_formatter.dart
 │   │   └── thousands_input_formatter.dart ← format ribuan, jaga kursor, batas 12 digit
 │   └── widgets/                    ← komponen bersama dipakai lintas-feature
-│       ├── app_card.dart
+│       ├── app_card.dart           ← `AppCard`; permukaan datar tanpa border secara default, `bordered: true` hanya untuk kartu di atas permukaan selain kanvas (bottom sheet, dialog, kartu bersarang)
 │       ├── app_data_card.dart      ← `AppDataCard` (kartu data + tombol tambah), `AppChipsLoading`, `AppEmptyHint`
 │       ├── app_sub_view_scaffold.dart ← kerangka sub-view: top bar 50px (kembali + judul + slot aksi) di atas body
-│       ├── app_button.dart         ← 7 varian datar (tanpa bayangan), umpan balik tekan lewat warna
+│       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `inset` untuk tombol Backup), umpan balik tekan lewat warna
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
 │       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
 │       ├── app_brand_mark.dart     ← mark pixel `~$_` 63x33 (`CustomPainter`; geometri murni `brandMarkRects`), dipakai `PinScaffold`
@@ -472,6 +472,7 @@ AppColors.keyboardTray   // 0xFF09090A
 AppColors.dotTrack       // 0xFF34343A — titik jalur AppDitherBar
 AppColors.receiptDash    // 0xFF5C5652
 AppColors.goldBorder     // 0xFF4A4024
+AppColors.goldFrame      // 0xFF937D3C — bingkai panel grid bento
 AppColors.incomeLow      // 0xFF164A2C
 AppColors.expenseMid     // 0xFFC94145
 AppColors.dangerBg       // 0xFF2A1315

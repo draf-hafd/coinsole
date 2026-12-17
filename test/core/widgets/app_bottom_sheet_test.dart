@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 
 Widget _host({bool? enableDrag}) => MaterialApp(
   home: Scaffold(
@@ -91,5 +92,16 @@ void main() {
     final style = _route(tester).sheetAnimationStyle!;
     expect(style.curve, Easing.emphasizedDecelerate);
     expect(style.reverseCurve, const FlippedCurve(Easing.emphasizedAccelerate));
+  });
+
+  testWidgets('the sheet surface keeps its border over the scrim',
+      (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final card = tester.widget<AppCard>(
+      find.ancestor(of: find.text('body'), matching: find.byType(AppCard)).first,
+    );
+    expect(card.bordered, isTrue);
   });
 }

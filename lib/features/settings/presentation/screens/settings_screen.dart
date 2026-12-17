@@ -173,6 +173,7 @@ class _SecurityCard extends ConsumerWidget {
       VoidCallback? onTap,
       bool dimmed = false,
       Color? iconColor,
+      Color? titleColor,
     }) {
       final divider = !first;
       first = false;
@@ -183,6 +184,7 @@ class _SecurityCard extends ConsumerWidget {
         onTap: onTap,
         dimmed: dimmed,
         iconColor: iconColor,
+        titleColor: titleColor,
         showDivider: divider,
       );
     }
@@ -194,6 +196,7 @@ class _SecurityCard extends ConsumerWidget {
             row(
               icon: Pixel.lock,
               title: 'Lock App',
+              iconColor: AppColors.primary,
               trailing: const _Chevron(),
               onTap: () => ref.read(authControllerProvider.notifier).lock(),
             ),
@@ -210,6 +213,7 @@ class _SecurityCard extends ConsumerWidget {
             icon: Pixel.lock,
             title: 'Reset PIN',
             iconColor: AppColors.expense,
+            titleColor: AppColors.expense,
             trailing: const _Chevron(),
             onTap: () => _resetPin(context, ref),
           ),
