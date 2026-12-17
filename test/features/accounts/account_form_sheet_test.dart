@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/widgets/app_color_picker.dart';
+import 'package:coinsole/core/widgets/app_toggle.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_form_sheet.dart';
@@ -150,7 +151,7 @@ void main() {
   testWidgets('a new account is not a savings account by default',
       (tester) async {
     await open(tester);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(tester.widget<AppToggle>(find.byType(AppToggle)).value, isFalse);
     await tester.enterText(find.byType(TextFormField).at(0), 'BCA');
     await save(tester);
     expect(controller.createdSavings, [false]);
@@ -160,8 +161,8 @@ void main() {
       (tester) async {
     await open(tester);
     await tester.enterText(find.byType(TextFormField).at(0), 'Jago');
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
+    await tester.ensureVisible(find.byType(AppToggle));
+    await tester.tap(find.byType(AppToggle));
     await tester.pump();
     await save(tester);
     expect(controller.createdSavings, [true]);
@@ -173,9 +174,9 @@ void main() {
       tester,
       existing: const AccountModel(id: 4, name: 'Jago', isSavings: true),
     );
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
+    expect(tester.widget<AppToggle>(find.byType(AppToggle)).value, isTrue);
+    await tester.ensureVisible(find.byType(AppToggle));
+    await tester.tap(find.byType(AppToggle));
     await tester.pump();
     await tester.ensureVisible(find.text('SAVE CHANGES'));
     await tester.tap(find.text('SAVE CHANGES'));

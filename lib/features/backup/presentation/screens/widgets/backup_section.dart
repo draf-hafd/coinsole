@@ -9,6 +9,7 @@ import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_toggle.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/backup/presentation/controllers/backup_controller.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/restore_decision_dialog.dart';
@@ -80,14 +81,10 @@ class BackupSection extends ConsumerWidget {
               Expanded(
                 child: Text('Auto-backup', style: AppTextStyles.bodyNormal),
               ),
-              Switch(
+              AppToggle(
                 value: autoBackupStatus.enabled,
                 onChanged: (value) =>
                     ref.read(autoBackupCoordinatorProvider).setEnabled(value),
-                activeThumbColor: AppColors.primary,
-                activeTrackColor: AppColors.primary.withValues(alpha: 0.35),
-                inactiveThumbColor: AppColors.textMuted,
-                inactiveTrackColor: AppColors.surfaceVariant,
               ),
             ],
           ),

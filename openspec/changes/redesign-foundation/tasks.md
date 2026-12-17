@@ -19,9 +19,9 @@
 
 ## 3. Toggle (commit 3)
 
-- [ ] 3.1 Buat `lib/core/widgets/app_toggle.dart` (`AppToggle(value, onChanged)`) sesuai design.md keputusan 6, dengan area sentuh 44x44 dan semantik `toggled`. Tulis `test/core/widgets/app_toggle_test.dart` untuk skenario spec (menyalakan, mematikan, nonaktif tanpa callback, semantik, ukuran area sentuh). Verifikasi: test baru lulus.
-- [ ] 3.2 Ganti dua `Switch` di `backup_section.dart` dan `account_form_sheet.dart` dengan `AppToggle`, dan perbarui `account_form_sheet_test.dart` agar memakai `AppToggle` dengan maksud assertion yang sama. Verifikasi: `grep -rn "Switch(" lib` kosong dan `flutter test test/features/accounts test/features/backup` lulus.
-- [ ] 3.3 Jalankan `flutter analyze` dan `flutter test` penuh, lalu commit (`feat(widgets): add AppToggle and replace Switch`). Verifikasi: analyze bersih, semua test lulus, identitas dan pesan commit benar.
+- [x] 3.1 Buat `lib/core/widgets/app_toggle.dart` (`AppToggle(value, onChanged)`) sesuai design.md keputusan 6, dengan area sentuh 44x44 dan semantik `toggled`. Tulis `test/core/widgets/app_toggle_test.dart` untuk skenario spec (menyalakan, mematikan, nonaktif tanpa callback, semantik, ukuran area sentuh). Verifikasi: test baru lulus.
+- [x] 3.2 Ganti dua `Switch` di `backup_section.dart` dan `account_form_sheet.dart` dengan `AppToggle`, dan perbarui `account_form_sheet_test.dart` agar memakai `AppToggle` dengan maksud assertion yang sama. Verifikasi: `grep -rn "Switch(" lib` kosong dan `flutter test test/features/accounts test/features/backup` lulus.
+- [x] 3.3 Jalankan `flutter analyze` dan `flutter test` penuh, lalu commit (`feat(widgets): add AppToggle and replace Switch`). Verifikasi: analyze bersih, semua test lulus, identitas dan pesan commit benar.
 
 ## 4. Dialog, bar dither, dan dokumentasi (commit 4)
 

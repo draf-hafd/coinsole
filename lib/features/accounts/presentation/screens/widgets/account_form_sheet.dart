@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
-import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
@@ -11,6 +10,7 @@ import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_color_picker.dart';
 import 'package:coinsole/core/widgets/app_field_label.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_toggle.dart';
 import 'package:coinsole/features/accounts/domain/models/account_brand_colors.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
@@ -150,13 +150,9 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                       style: AppTextStyles.bodyNormal,
                     ),
                   ),
-                  Switch(
+                  AppToggle(
                     value: _isSavings,
                     onChanged: (value) => setState(() => _isSavings = value),
-                    activeThumbColor: AppColors.primary,
-                    activeTrackColor: AppColors.primary.withValues(alpha: 0.35),
-                    inactiveThumbColor: AppColors.textMuted,
-                    inactiveTrackColor: AppColors.surfaceVariant,
                   ),
                 ],
               ),
