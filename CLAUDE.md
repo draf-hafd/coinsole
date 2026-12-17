@@ -80,7 +80,7 @@ lib/
 │   ├── database/
 │   │   ├── app_database.dart       ← Drift database + DAO registrations (schemaVersion 6: v1→v2 rekening, v2→v3 urutan rekening, v3→v4 budgets, v4→v5 pace budget, v5→v6 rekening tabungan + target tabungan)
 │   │   ├── tables.dart             ← definisi tabel: Categories, SalaryPeriods, Transactions, Accounts, Budgets, SavingsTargets
-│   │   └── default_categories.dart ← seed 19 kategori default (termasuk Admin Fee)
+│   │   └── default_categories.dart ← seed 12 kategori default (termasuk Admin Fee)
 │   ├── error/
 │   │   └── failure.dart
 │   ├── router/

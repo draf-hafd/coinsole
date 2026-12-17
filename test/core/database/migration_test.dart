@@ -234,7 +234,7 @@ void main() {
 
     expect(await db.select(db.categories).get(), isEmpty);
     await db.seedDefaultCategoriesIfEmpty();
-    expect((await db.select(db.categories).get()).length, 19);
+    expect((await db.select(db.categories).get()).length, 12);
   });
 
   test('accounts can be written after the upgrade', () async {

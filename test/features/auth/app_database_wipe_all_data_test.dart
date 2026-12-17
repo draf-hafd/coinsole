@@ -9,7 +9,7 @@ void main() {
   tearDown(() => db.close());
 
   test('wipeAllData clears transactions, salary periods, accounts and '
-      'categories, then reseeds the 19 default categories', () async {
+      'categories, then reseeds the 12 default categories', () async {
     await db.seedDefaultCategoriesIfEmpty();
     await db.into(db.salaryPeriods).insert(
           SalaryPeriodsCompanion.insert(
@@ -46,13 +46,13 @@ void main() {
     expect(await db.select(db.salaryPeriods).get(), isEmpty);
     expect(await db.select(db.accounts).get(), isEmpty);
     final cats = await db.select(db.categories).get();
-    expect(cats.length, 19);
+    expect(cats.length, 12);
   });
 
   test('wipeAllData works even when called on an already-empty database', () async {
     await db.wipeAllData();
 
     final cats = await db.select(db.categories).get();
-    expect(cats.length, 19);
+    expect(cats.length, 12);
   });
 }
