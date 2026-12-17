@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
-import 'package:coinsole/core/widgets/app_card.dart';
 
-
+/// Dialog konfirmasi. [preview] opsional (mis. Mini Receipt Preview) tampil di
+/// antara pesan dan tombol; tanpa [preview] isi dialog tidak berubah.
 Future<bool> showAppConfirm(
   BuildContext context, {
   required String title,
@@ -14,6 +15,7 @@ Future<bool> showAppConfirm(
   String cancelLabel = 'Cancel',
   AppButtonVariant confirmVariant = AppButtonVariant.primary,
   IconData? icon,
+  Widget? preview,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -25,6 +27,7 @@ Future<bool> showAppConfirm(
       cancelLabel: cancelLabel,
       confirmVariant: confirmVariant,
       icon: icon,
+      preview: preview,
     ),
   );
   return result ?? false;
@@ -38,6 +41,7 @@ class _AppConfirmDialog extends StatelessWidget {
     required this.cancelLabel,
     required this.confirmVariant,
     this.icon,
+    this.preview,
   });
 
   final String title;
@@ -46,6 +50,7 @@ class _AppConfirmDialog extends StatelessWidget {
   final String cancelLabel;
   final AppButtonVariant confirmVariant;
   final IconData? icon;
+  final Widget? preview;
 
   @override
   Widget build(BuildContext context) {
@@ -53,8 +58,16 @@ class _AppConfirmDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32),
-      child: AppCard(
-        padding: AppSpacing.card,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.s20),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(
+            color: AppColors.border,
+            width: AppSizing.borderThin,
+          ),
+          borderRadius: BorderRadius.circular(AppSizing.radiusModal),
+        ),
         child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +79,7 @@ class _AppConfirmDialog extends StatelessWidget {
                     const SizedBox(width: AppSpacing.s8),
                   ],
                   Expanded(
-                    child: Text(title, style: AppTextStyles.headingSmall),
+                    child: Text(title, style: AppTextStyles.dialogTitle),
                   ),
                 ],
               ),
@@ -77,6 +90,22 @@ class _AppConfirmDialog extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
+              if (preview != null) ...[
+                const SizedBox(height: AppSpacing.s12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    border: Border.all(
+                      color: AppColors.surfaceVariant,
+                      width: AppSizing.borderThin,
+                    ),
+                    borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+                  ),
+                  child: preview,
+                ),
+              ],
               const SizedBox(height: AppSpacing.s24),
               Row(
                 children: [

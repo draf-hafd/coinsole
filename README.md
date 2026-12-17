@@ -88,7 +88,7 @@ From left to right:
 | Local metadata | `shared_preferences` |
 | Security | `crypto` (salted SHA-256), `flutter_secure_storage` |
 | Formatting | `intl` |
-| UI, fonts, icons | `google_fonts`, `pixelarticons`, `skeletonizer` |
+| UI, icons | `pixelarticons`, `skeletonizer` (IBM Plex Mono is bundled in `assets/fonts/`) |
 | Launch screen & icon | `flutter_native_splash`, `flutter_launcher_icons` |
 
 **Models are pure domain entities** — no `fromJson` / `toJson`, no `freezed`. Code generation is used *only* for Drift (`drift_dev` + `build_runner`).

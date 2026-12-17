@@ -86,8 +86,8 @@ lib/
 │   ├── router/
 │   │   └── app_router.dart         ← go_router
 │   ├── theme/
-│   │   ├── app_theme.dart
-│   │   ├── app_color.dart          ← retro color scheme (lihat bagian Theme)
+│   │   ├── app_theme.dart          ← AppTheme.dark (ColorScheme dark dari token, font IBMPlexMono)
+│   │   ├── app_color.dart          ← palet Deep Obsidian (lihat bagian Theme)
 │   │   ├── app_sizing.dart
 │   │   ├── app_spacing.dart
 │   │   └── app_text_style.dart
@@ -97,9 +97,11 @@ lib/
 │   │   └── thousands_input_formatter.dart ← format ribuan, jaga kursor, batas 12 digit
 │   └── widgets/                    ← komponen bersama dipakai lintas-feature
 │       ├── app_card.dart
-│       ├── app_button.dart
+│       ├── app_button.dart         ← 7 varian datar (tanpa bayangan), umpan balik tekan lewat warna
+│       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
+│       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
 │       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
-│       └── …                       ← chip, bottom nav, bottom sheet, color picker, confirm dialog, error view
+│       └── …                       ← chip, bottom nav, bottom sheet, color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
 ├── features/
 │   ├── accounts/       ← rekening: saldo, transfer, adjust balance
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
@@ -441,33 +443,42 @@ ref.read(transactionFilterProvider.notifier).state = TransactionFilter(
 
 ---
 
-## Theme — Retro Color Scheme
+## Theme — Deep Obsidian
 
-Semua warna ada di `AppColors` (`core/theme/app_color.dart`), bukan top-level constant.
+Semua warna ada di `AppColors` (`core/theme/app_color.dart`), bukan top-level constant. Tema satu-satunya adalah `AppTheme.dark` (dipakai `main.dart`).
 
 ```dart
-// Expense
-AppColors.groceries     // 0xFF7D9B76 — sage green
-AppColors.beverage      // 0xFF5F8A8B — teal
-AppColors.coffee        // 0xFF8B6355 — warm brown
-AppColors.cigarettes    // 0xFF8C7B6B — taupe
-AppColors.dailyNeeds    // 0xFFC4A882 — warm tan
-AppColors.ecommerce     // 0xFF6B7C8D — slate blue
-AppColors.entertainment // 0xFF9B6B8C — dusty mauve
-AppColors.housing       // 0xFFB5847A — dusty rose
-AppColors.meal          // 0xFFCC7358 — terracotta
-AppColors.selfcare      // 0xFFA0856C — sand
-AppColors.subscription  // 0xFF7B6D8D — muted purple
-AppColors.transport     // 0xFF4A7C8C — dark teal
-AppColors.other         // 0xFF8C8C7B — warm gray
-AppColors.adminFee      // 0xFF8C6B6B — biaya admin transfer
-// Income
-AppColors.salary        // 0xFF6B8C5F — muted green
-AppColors.freelance     // 0xFF5B7A8C — dusty blue
-AppColors.investment    // 0xFF8C7A3D — golden brown
-AppColors.bonus         // 0xFF8C5B3D — burnt sienna
-AppColors.otherIncome   // 0xFF7A8C6B — sage olive
+// Kanvas & permukaan
+AppColors.background     // 0xFF0E0E0F
+AppColors.surface        // 0xFF171719 — kartu
+AppColors.surfaceVariant // 0xFF222225
+AppColors.border         // 0xFF2C2C30 — garis 1px kartu, tombol, divider
+// Teks (kontras >= 4,5:1 terhadap background dan surface, dijaga test)
+AppColors.textPrimary    // 0xFFF0ECE4
+AppColors.textSecondary  // 0xFFB0A898
+AppColors.textMuted      // 0xFF968C82
+// Aksen & semantik
+AppColors.primary        // 0xFFFFD65A — emas
+AppColors.textDark       // 0xFF0E0E0F — tinta di atas emas
+AppColors.income         // 0xFF2EA043
+AppColors.expense        // 0xFFF06464
+// Token pendukung
+AppColors.keyboardTray   // 0xFF09090A
+AppColors.dotTrack       // 0xFF34343A — titik jalur AppDitherBar
+AppColors.receiptDash    // 0xFF5C5652
+AppColors.goldBorder     // 0xFF4A4024
+AppColors.incomeLow      // 0xFF164A2C
+AppColors.expenseMid     // 0xFFC94145
+AppColors.dangerBg       // 0xFF2A1315
+AppColors.dangerBorder   // 0xFFC84E50
+AppColors.other          // 0xFF8C8C7B — fallback fromHex
 ```
+
+Warna kategori dan rekening datang dari data (kolom `color` di tabel), bukan konstanta; tidak ada konstanta warna per kategori.
+
+**Font dibundel.** IBM Plex Mono (Regular 400, Medium 500, SemiBold 600, Bold 700) ada di `assets/fonts/` beserta lisensi OFL, dideklarasikan sebagai keluarga `IBMPlexMono` di `pubspec.yaml` dan dipasang lewat `ThemeData(fontFamily: ...)`. Tidak ada unduhan font saat runtime dan tidak ada paket font pihak ketiga (app jalan offline sejak instalasi pertama).
+
+**Tipografi.** Gaya teks baru di `AppTextStyles` (`hero`, `net`, `brand`, `screenTitle`, `dialogTitle`, `bodyPrimary`, `bodyStrong`, `bodySecondary`, `meta`, `micro`, semuanya berangka tabular) bersifat *tambahan*; gaya lama (`bodyNormal`, `overlineSm`, dan seterusnya) tidak diubah dan dimigrasikan layar demi layar. Radius ada di `AppSizing` (`radiusPixel` 1, `radiusCard` 2, `radiusControl` 4, `radiusModal` 8).
 
 Parse hex string (kolom `color` dari tabel `categories`) ke `Color`:
 ```dart
