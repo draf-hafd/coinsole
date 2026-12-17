@@ -1,11 +1,11 @@
 # SCREEN SPEC — Settings (`Configuration, Backup & Security` — Phase 3)
 
 - **Project**: `coinsole`
-- **Frame Set in FigCraft**: `Settings / 1. Hub (Data + Backup + Security)` & `Settings / 2. Manage Accounts (Reorder + Archived)` (`P1`)
+- **Frame Set in FigCraft**: `Settings / 1. Hub (Data + Backup + Security)`, `Settings / 2. Manage Accounts (Reorder + Archived)`, `Settings / 3. Manage Categories (Expense + Income)`, & `Settings / 4. Manage Salary Periods (Active + Year Groups)` (`P1` — Locked)
 - **Viewport**: `390×844`
 - **Surface Mode**: `Operate`
 - **Palette**: **Deep Obsidian** (`#0E0E0F` canvas · `#171719` card surface · `#222225` hairlines · `#2C2C30` subtle border · `#F0ECE4` primary · `#B0A898` secondary · `#968C82` muted · `#FFD65A` active accent · `#2EA043` synced/healthy · `#F06464` danger/reset)
-- **Iconography**: `pixelarticons.com` (`Pixel.calendar`, `Pixel.tag`, `Pixel.wallet`, `Pixel.clouddone`, `Pixel.lock`, `Pixel.clock`, `Pixel.arrowleft`, `Pixel.plus`, `Pixel.menu`, `Pixel.archive`, `Pixel.chevronright`, `Pixel.chevrondown`, `Pixel.cornerdownleft`) + 4-square Live Mini-Map Bento Menu (kotak **kanan-bawah** menyala kuning `#FFD65A`)
+- **Iconography**: `pixelarticons.com` (`Pixel.calendar`, `Pixel.label`, `Pixel.wallet`, `Pixel.clouddone`, `Pixel.lock`, `Pixel.clock`, `Pixel.arrowleft`, `Pixel.plus`, `Pixel.menu`, `Pixel.archive`, `Pixel.chevronright`, `Pixel.chevrondown`, `Pixel.chevronup`, `Pixel.cornerdownleft`) + 4-square Live Mini-Map Bento Menu (kotak **kanan-bawah** menyala kuning `#FFD65A`)
 - **Primary User Goal**: Mengelola data master (`Salary Periods`, `Categories`, `Accounts`), memantau & menjalankan backup Google Sheets, serta mengontrol keamanan PIN (`Lock App`, `Auto-lock`, `Reset PIN`) dalam satu hub ringkas tanpa scroll 3 layar penuh tombol kuning besar.
 
 ---
@@ -41,3 +41,29 @@
    - 5 baris dipisah hairline `#222225` (`BCA`, `Bank Jago`, `GoPay`, `DANA`, `Cash`): kotak pixel warna `8×8px` + nama akun + saldo saat ini (`#968C82`, `tnum`) + drag handle `Pixel.menu` (`#5C5652`).
 4. **Kartu `ARCHIVED · 1` (`#171719`, tenang & tidak mengganggu daftar aktif)**
    - `■ OVO` (redup `55%`, sublabel `Archived · has transactions`) + aksi kanan **`Restore`** (`#FFD65A`).
+
+### 3. `Settings / 3. Manage Categories (Expense + Income)`
+1. **Sub-View Top Bar (`50px`, identik dengan `Accounts`)**
+   - Kiri: tombol `←` (`Pixel.arrowleft`, `32×32`) + **`Categories`** (`16px` `#F0ECE4`).
+   - Kanan: tombol kompak **`+ Add`** (`#FFD65A`, teks `#0E0E0F` SemiBold, `h: 30px`, radius `2px`).
+2. **Helper Bar & Segmented Filter (`30px`)**
+   - Helper: `Tap to edit · swipe left to delete` (`10px` `#968C82`).
+   - Filter bar `#171719` (`border #2C2C30`, radius `2px`): **`All (12)`** (aktif `#222225` / teks `#FFD65A`) · `Expense (9)` · `Income (3)`.
+3. **Kartu `EXPENSE · 9` (`#171719`, hairline `#222225`)**
+   - 9 baris kategori pengeluaran (`Housing`, `Meal`, `Coffee`, `Groceries`, `Transport`, `Shopping`, `Subscription`, `Daily needs`, `Admin Fee` dengan tag halus `system`): kotak pixel warna `8×8px` + nama kategori (`12px` `#F0ECE4`) + `›` (`Pixel.chevronright`).
+4. **Kartu `INCOME · 3` (`#171719`, hairline `#222225`)**
+   - 3 baris kategori pemasukan (`Salary`, `Freelance`, `Other Income`): kotak pixel warna `8×8px` + nama + `›`.
+
+### 4. `Settings / 4. Manage Salary Periods (Active + Year Groups)`
+1. **Sub-View Top Bar (`50px`)**
+   - Kiri: tombol `←` (`Pixel.arrowleft`, `32×32`) + **`Salary Periods`** (`16px` `#F0ECE4`).
+   - Kanan: tombol kompak **`+ Add`** (`#FFD65A`, teks `#0E0E0F` SemiBold, `h: 30px`, radius `2px`).
+2. **Helper Bar:** `Tap to edit · swipe left to delete` (`10px` `#968C82`).
+3. **Kartu `ACTIVE PERIOD` (`#171719`, border aksen emas halus `1px #4A4024`, radius `2px`)**
+   - Baris atas: **`December 2026`** (`13px` Med `#FFD65A`) + badge **`ACTIVE`** (`#332B14` bg, `#FFD65A` text `9px`) · `›`.
+   - Baris bawah: `25 Nov – 24 Dec · 30 days` (`10px` `#968C82`) · kanan nominal gaji opsional **`Rp 12.500.000`** (`11px` `#F0ECE4`, `tnum`).
+4. **Grup Tahun `2026` (Expanded — default tahun berjalan)**
+   - Header tahun: `2026 · 11 past` (kiri `#968C82`) · `▴` (`Pixel.chevronup`).
+   - Kartu `#171719` hairline `#222225`: daftar periode 2-lapis (`November 2026` / `25 Oct – 24 Nov` · `Rp 12.500.000 ›`, `October 2026`, `September 2026`, `August 2026`, serta contoh `July 2026` tanpa nominal gaji `— ›`).
+5. **Grup Tahun `2025` (Collapsed — default tahun sebelumnya)**
+   - Kartu `#171719` satu baris: **`2025`** (`12px` `#B0A898`) · kanan `12 periods` (`10px` `#968C82`) + `▾` (`Pixel.chevrondown`).

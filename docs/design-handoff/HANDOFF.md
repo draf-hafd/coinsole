@@ -1,6 +1,6 @@
 # Coinsole (`~$ coinsole`) — Flutter Engineering Handoff (Phase 6)
 
-- **Source of Truth (Design File):** [coinsole.figcraft](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/coinsole.figcraft) — 2 clean production pages (`Mobile Screens`: 28 screens · `Components`: Design System Board, 52 live icon/brand components, 3 Component Sets, 35 Variables, 19 Styles)
+- **Source of Truth (Design File):** [coinsole.figcraft](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/coinsole.figcraft) — 2 clean production pages (`Mobile Screens`: 30 screens · `Components`: Design System Board, 52 live icon/brand components, 3 Component Sets, 35 Variables, 19 Styles)
 - **Exported Flutter Tokens:** [coinsole_tokens.dart](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/assets/coinsole_tokens.dart)
 - **Exported Assets & Flow Previews:** `projects/coinsole/assets/handoff/` (`brand_pixel_mark.svg`, `00_design_system_board.png`, `01_unlock_flow.png` – `07_settings_flow.png`)
 - **Target Flutter Codebase:** `/Users/admin/Desktop/Connecthink/personal-space/coinsole/coinsole-app`
@@ -72,7 +72,7 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
 
 ---
 
-## 4. Screen-by-Screen Flutter Mapping (28 Frames → Codebase)
+## 4. Screen-by-Screen Flutter Mapping (30 Frames → Codebase)
 
 ### Flow 01 · Unlock & Security (`01_unlock_flow.png`)
 - **Spec:** [unlock-pin.spec.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/screens/unlock-pin.spec.md)
@@ -164,7 +164,9 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
     - `DATA`: `Salary Periods` (`Dec 2026 active · 12 total`) › · `Categories` (`9 expense · 3 income`) › · `Accounts` (`5 active · 1 archived` + 5 color squares preview) ›.
     - `BACKUP` (`Google Sheets`): `Pixel.clouddone` `#2EA043`, email, `Synced · 2m`, `Auto-backup` `PixelToggle`, inline `Backup Now` / `Restore` buttons.
     - `SECURITY`: `Lock App` (`Pixel.lock` `#FFD65A`), `Auto-lock` (`Pixel.clock` · `After 1 min ▾` — `Immediately / 1 min / 5 min / Off`), `Reset PIN` (`Pixel.lock` `#F06464`).
-  - **Manage Accounts Sub-View:** `← Accounts` + compact top-right `+ Add` (`#FFD65A`), single `#171719` hairline card (`ACTIVE · 5` with `Pixel.menu` drag handles, zero double-border boxes) + quiet `ARCHIVED · 1` card (`Restore` `#FFD65A`).
+  - **Manage Accounts Sub-View (`Settings / 2`):** `← Accounts` + compact top-right `+ Add` (`#FFD65A`), single `#171719` hairline card (`ACTIVE · 5` with `Pixel.menu` drag handles, zero double-border boxes) + quiet `ARCHIVED · 1` card (`Restore` `#FFD65A`).
+  - **Manage Categories Sub-View (`Settings / 3`):** `← Categories` + `+ Add`, helper `Tap to edit · swipe left to delete`, segmented filter (`All (12) | Expense (9) | Income (3)`), hairline cards `EXPENSE · 9` (with muted `system` tag on `Admin Fee`) & `INCOME · 3`.
+  - **Manage Salary Periods Sub-View (`Settings / 4`):** `← Salary Periods` + `+ Add`, gold-bordered `ACTIVE PERIOD` highlight card (`December 2026 [ACTIVE] · 25 Nov – 24 Dec · 30 days · Rp 12.500.000`), collapsible year groups (`2026 · 11 PAST` expanded showing 2-line range + optional salary amount or `—`, and `2025 · 12 periods ▾` collapsed).
 
 ---
 
