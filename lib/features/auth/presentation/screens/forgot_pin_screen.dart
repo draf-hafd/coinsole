@@ -21,6 +21,12 @@ class ForgotPinScreen extends ConsumerStatefulWidget {
 class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
   static const _confirmWord = 'DELETE';
 
+  static const _erasedPoints = [
+    'All transactions, accounts, budgets and salary periods on this device',
+    'Your PIN, so you can create a new one',
+    'Google Sheets backup connection; files already in Drive stay safe',
+  ];
+
   final _controller = TextEditingController();
   bool _submitting = false;
   String? _error;
@@ -70,26 +76,36 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
               children: [
                 const Icon(
                   Pixel.warningbox,
-                  size: 48,
+                  size: 40,
                   color: AppColors.expense,
                 ),
                 SizedBox(height: AppSpacing.s16),
                 Text(
-                  'Forgot PIN?',
+                  'Erase data & reset PIN?',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.titleLg,
+                  style: AppTextStyles.screenTitle,
                 ),
-                SizedBox(height: AppSpacing.s8),
+                SizedBox(height: AppSpacing.s4),
+                Text(
+                  'Permanent action · Cannot be undone',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.meta,
+                ),
+                SizedBox(height: AppSpacing.s20),
                 AppCard(
                   padding: AppSpacing.card,
-                  child: Text(
-                    'This will permanently erase all transactions, categories, '
-                    'and salary periods on this device, and reset your PIN. '
-                    'If Google Sheets backup is connected, it will be '
-                    'disconnected too. This cannot be undone.',
-                    style: AppTextStyles.bodyNormal.copyWith(
-                      color: AppColors.secondary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'WHAT WILL BE ERASED',
+                        style: AppTextStyles.overlineSm.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      SizedBox(height: AppSpacing.s12),
+                      for (final point in _erasedPoints) _ErasedPoint(point),
+                    ],
                   ),
                 ),
                 SizedBox(height: AppSpacing.section),
@@ -117,10 +133,44 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                   isLoading: _submitting,
                   onPressed: _canSubmit ? _submit : null,
                 ),
+                SizedBox(height: AppSpacing.s12),
+                AppButton(
+                  label: 'Cancel · Keep my data',
+                  variant: AppButtonVariant.secondary,
+                  isFullWidth: true,
+                  onPressed: _submitting
+                      ? null
+                      : () => Navigator.of(context).pop(),
+                ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ErasedPoint extends StatelessWidget {
+  const _ErasedPoint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 5, right: AppSpacing.s10),
+            child: Container(width: 6, height: 6, color: AppColors.expense),
+          ),
+          Expanded(
+            child: Text(text, style: AppTextStyles.bodySecondary),
+          ),
+        ],
       ),
     );
   }

@@ -77,12 +77,12 @@ void main() {
       final router = GoRouter.of(tester.element(find.byType(UnlockPinScreen)));
       router.go(AppRoutes.resetPin);
       await tester.pumpAndSettle();
-      expect(find.text('Forgot PIN?'), findsOneWidget);
+      expect(find.text('Erase data & reset PIN?'), findsOneWidget);
 
       // A different arbitrary in-app location is not exempted — it still
       // bounces back to unlock, proving the redirect exception is scoped to
       // exactly /unlock and /reset-pin.
-      final forgotPinContext = tester.element(find.text('Forgot PIN?'));
+      final forgotPinContext = tester.element(find.text('Erase data & reset PIN?'));
       GoRouter.of(forgotPinContext).go(AppRoutes.settings);
       await tester.pumpAndSettle();
       expect(find.byType(UnlockPinScreen), findsOneWidget);

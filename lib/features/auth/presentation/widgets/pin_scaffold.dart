@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
+import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_brand_mark.dart';
+import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/features/auth/presentation/widgets/pin_prompt.dart';
 import 'package:coinsole/features/auth/presentation/widgets/pin_pad.dart';
 
@@ -19,7 +22,7 @@ class PinLine {
 class PinScaffold extends StatefulWidget {
   const PinScaffold({
     super.key,
-    required this.lines,
+    required this.prompt,
     required this.length,
     required this.filled,
     required this.onDigit,
@@ -27,9 +30,10 @@ class PinScaffold extends StatefulWidget {
     this.error = false,
     this.keypadEnabled = true,
     this.footer,
+    this.slotsOverride,
   });
 
-  final List<PinLine> lines;
+  final PinLine prompt;
   final int length;
   final int filled;
 
@@ -41,6 +45,9 @@ class PinScaffold extends StatefulWidget {
   final bool keypadEnabled;
 
   final Widget? footer;
+
+  /// Pengganti baris slot (mis. bar lockout); keypad tetap mengikuti [keypadEnabled].
+  final Widget? slotsOverride;
 
   @override
   State<PinScaffold> createState() => _PinScaffoldState();
@@ -72,139 +79,122 @@ class _PinScaffoldState extends State<PinScaffold>
 
   @override
   Widget build(BuildContext context) {
-    final lineStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontSize: 13,
-      height: 1.7,
-      color: AppColors.textSecondary,
-    );
+    final prompt = widget.prompt;
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Padding(
-              padding: AppSpacing.screenAll,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: AppSpacing.s24),
-                  Text(
-                    'COINSOLE',
-                    style: lineStyle?.copyWith(color: AppColors.textMuted),
-                  ),
-                  SizedBox(height: AppSpacing.s4),
-                  Container(height: 1, color: AppColors.border),
-                  SizedBox(height: AppSpacing.s8),
-                  for (final line in widget.lines) _line(line, lineStyle),
-                  SizedBox(height: AppSpacing.s16),
-                  AnimatedBuilder(
-                    animation: _shake,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(_shakeOffset(_shake.value), 0),
-                      child: child,
-                    ),
-                    child: PinPrompt(
-                      length: widget.length,
-                      filled: widget.filled,
-                      error: widget.error,
-                      enabled: widget.keypadEnabled,
-                    ),
-                  ),
-                  if (widget.footer != null) ...[
-                    SizedBox(height: AppSpacing.s16),
-                    widget.footer!,
-                  ],
-                  const Spacer(),
-                  AnimatedOpacity(
-                    opacity: widget.keypadEnabled ? 1 : 0.35,
-                    duration: const Duration(milliseconds: 200),
-                    child: PinPad(
-                      onDigit: widget.onDigit,
-                      onBackspace: widget.onBackspace,
-                      enabled: widget.keypadEnabled,
-                    ),
-                  ),
-                  SizedBox(height: AppSpacing.s16),
-                ],
+      body: SafeArea(
+        child: Padding(
+          padding: AppSpacing.screenAll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              const Center(child: AppBrandMark()),
+              SizedBox(height: AppSpacing.s16),
+              Text(
+                'Coinsole',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.brand,
               ),
-            ),
-          ),
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _ScanlinePainter()),
+              SizedBox(height: AppSpacing.s8),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  prompt.text,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySecondary.copyWith(
+                    color: prompt.error
+                        ? AppColors.expense
+                        : AppColors.textSecondary,
+                  ),
+                ),
               ),
-            ),
+              SizedBox(height: AppSpacing.s24),
+              AnimatedBuilder(
+                animation: _shake,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(_shakeOffset(_shake.value), 0),
+                  child: child,
+                ),
+                child: Center(
+                  child:
+                      widget.slotsOverride ??
+                      PinPrompt(
+                        length: widget.length,
+                        filled: widget.filled,
+                        error: widget.error,
+                        enabled: widget.keypadEnabled,
+                      ),
+                ),
+              ),
+              SizedBox(height: AppSpacing.s16),
+              SizedBox(
+                height: 44,
+                child: Center(child: widget.footer ?? const SizedBox.shrink()),
+              ),
+              const Spacer(),
+              AnimatedOpacity(
+                opacity: widget.keypadEnabled ? 1 : 0.35,
+                duration: const Duration(milliseconds: 200),
+                child: PinPad(
+                  onDigit: widget.onDigit,
+                  onBackspace: widget.onBackspace,
+                  enabled: widget.keypadEnabled,
+                ),
+              ),
+              SizedBox(height: AppSpacing.s16),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _line(PinLine line, TextStyle? style) {
-    if (line.error) {
-      return Text(
-        '> ${line.text}',
-        style: style?.copyWith(
-          color: AppColors.expense,
-          fontWeight: FontWeight.w700,
         ),
-      );
-    }
-    return Text.rich(
-      TextSpan(
-        children: [
-          const TextSpan(
-            text: '> ',
-            style: TextStyle(color: AppColors.primary),
-          ),
-          TextSpan(text: line.text),
-        ],
       ),
-      style: style,
     );
   }
 }
 
+/// Tautan bantuan: `Forgot PIN?` muted, atau CTA emas (`Reset PIN`) bila [cta].
 class PinLink extends StatelessWidget {
-  const PinLink({super.key, required this.label, required this.onTap});
+  const PinLink({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.cta = false,
+  });
 
   final String label;
   final VoidCallback onTap;
+  final bool cta;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
+    final color = cta ? AppColors.primary : AppColors.textMuted;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
-          child: Text(
-            '> [ $label ]',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                label,
+                style: AppTextStyles.bodySecondary.copyWith(
+                  color: color,
+                  fontWeight: cta ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+              if (cta) ...[
+                SizedBox(width: AppSpacing.s4),
+                Icon(Pixel.chevronright, size: 16, color: color),
+              ],
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _ScanlinePainter extends CustomPainter {
-  const _ScanlinePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0x38000000);
-    for (var y = 0.0; y < size.height; y += 3) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 1), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ScanlinePainter oldDelegate) => false;
 }

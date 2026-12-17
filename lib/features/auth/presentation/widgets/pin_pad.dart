@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
+import 'package:pixelarticons/pixel.dart';
 
 class PinPad extends StatelessWidget {
   const PinPad({
@@ -51,11 +53,7 @@ class PinPad extends StatelessWidget {
   Widget _key(String key) {
     if (key.isEmpty) return const SizedBox(height: _PinKey.height);
     if (key == 'DEL') {
-      return _PinKey(
-        label: key,
-        danger: true,
-        onTap: enabled ? onBackspace : null,
-      );
+      return _PinKey(label: key, isDelete: true, onTap: enabled ? onBackspace : null);
     }
     return _PinKey(label: key, onTap: enabled ? () => onDigit(key) : null);
   }
@@ -65,14 +63,14 @@ class _PinKey extends StatefulWidget {
   const _PinKey({
     required this.label,
     required this.onTap,
-    this.danger = false,
+    this.isDelete = false,
   });
 
-  static const height = 52.0;
+  static const height = 58.0;
 
   final String label;
   final VoidCallback? onTap;
-  final bool danger;
+  final bool isDelete;
 
   @override
   State<_PinKey> createState() => _PinKeyState();
@@ -89,39 +87,47 @@ class _PinKeyState extends State<_PinKey> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
-    final accent = widget.danger ? AppColors.expense : AppColors.primary;
-    final idleLabel = widget.danger
-        ? AppColors.expense
-        : AppColors.textSecondary;
-    final pressedLabel = widget.danger ? Colors.white : AppColors.textDark;
+    final labelColor = _pressed ? AppColors.textDark : AppColors.textPrimary;
+    final face = widget.isDelete
+        ? Icon(
+            Pixel.delete,
+            size: 24,
+            color: _pressed ? AppColors.textDark : AppColors.textSecondary,
+          )
+        : Text(
+            widget.label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontSize: 20,
+              fontWeight: _pressed ? FontWeight.w700 : FontWeight.w400,
+              color: labelColor,
+            ),
+          );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: enabled
-          ? (_) {
-              HapticFeedback.lightImpact();
-              _setPressed(true);
-            }
-          : null,
-      onTapUp: enabled ? (_) => _setPressed(false) : null,
-      onTapCancel: enabled ? () => _setPressed(false) : null,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.isDelete ? 'Delete' : widget.label,
+      excludeSemantics: true,
       onTap: widget.onTap,
-      child: Container(
-        height: _PinKey.height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: _pressed ? accent : Colors.transparent,
-          border: Border.all(
-            color: widget.danger ? AppColors.expense : AppColors.border,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled
+            ? (_) {
+                HapticFeedback.lightImpact();
+                _setPressed(true);
+              }
+            : null,
+        onTapUp: enabled ? (_) => _setPressed(false) : null,
+        onTapCancel: enabled ? () => _setPressed(false) : null,
+        onTap: widget.onTap,
+        child: Container(
+          height: _PinKey.height,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _pressed ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSizing.radiusCard),
           ),
-        ),
-        child: Text(
-          widget.label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontSize: 16,
-            fontWeight: _pressed ? FontWeight.w700 : FontWeight.w400,
-            color: _pressed ? pressedLabel : idleLabel,
-          ),
+          child: face,
         ),
       ),
     );
