@@ -84,7 +84,8 @@ lib/
 │   ├── error/
 │   │   └── failure.dart
 │   ├── router/
-│   │   └── app_router.dart         ← go_router
+│   │   ├── app_router.dart         ← go_router, `AppShell` (bar + grid), `buildBentoStats`
+│   │   └── bento_stats.dart        ← 4 string ringkasan untuk grid (tanpa dependensi feature)
 │   ├── theme/
 │   │   ├── app_theme.dart          ← AppTheme.dark (ColorScheme dark dari token, font IBMPlexMono)
 │   │   ├── app_color.dart          ← palet Deep Obsidian (lihat bagian Theme)
@@ -101,7 +102,8 @@ lib/
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
 │       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
 │       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
-│       └── …                       ← chip, bottom nav, bottom sheet, color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
+│       ├── app_command_bar.dart  ← bar bawah (prompt tambah transaksi + tombol bento) dan `AppCommandGrid` 2x2 ringkasan tab + Lock app; murni, data lewat `BentoStats`
+│       └── …                       ← chip, bottom sheet, color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
 ├── features/
 │   ├── accounts/       ← rekening: saldo, transfer, adjust balance
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
