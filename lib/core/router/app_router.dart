@@ -63,19 +63,20 @@ DateTime? addTransactionInitialDate({
     ? null
     : DateTime(now.year, now.month, now.day);
 
-/// Sub-view Settings; anak dari `/settings` di dalam shell sehingga bar
-/// perintah tetap tampil dan tab Settings tetap aktif.
+/// Sub-view Settings; rute tingkat atas di luar shell sehingga bar perintah
+/// tidak tampil. Dibuka dari hub lewat `push`, jadi tombol kembali menutup
+/// layar dan mengembalikan ke hub.
 final List<RouteBase> settingsChildRoutes = [
   GoRoute(
-    path: 'salary-periods',
+    path: AppRoutes.salaryPeriods,
     builder: (context, state) => const SalaryPeriodsScreen(),
   ),
   GoRoute(
-    path: 'categories',
+    path: AppRoutes.categories,
     builder: (context, state) => const CategoriesScreen(),
   ),
   GoRoute(
-    path: 'accounts',
+    path: AppRoutes.accounts,
     builder: (context, state) => const AccountsScreen(),
   ),
 ];
@@ -145,6 +146,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           accountId: int.parse(state.pathParameters['id']!),
         ),
       ),
+      ...settingsChildRoutes,
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) {
           return AppShell(shell: shell);
@@ -183,7 +185,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
-                routes: settingsChildRoutes,
               ),
             ],
           ),

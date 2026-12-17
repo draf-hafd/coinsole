@@ -1,4 +1,6 @@
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/widgets/app_command_bar.dart';
+import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/controllers/salary_period_controller.dart';
@@ -7,6 +9,7 @@ import 'package:coinsole/features/salary_period/presentation/states/salary_perio
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pixelarticons/pixel.dart';
 
 class _FakeSalaryPeriodController implements SalaryPeriodController {
   _FakeSalaryPeriodController(this.items);
@@ -228,10 +231,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No salary periods yet'), findsOneWidget);
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.byType(AppFab), findsOneWidget);
   });
 
-  testWidgets('error menampilkan tombol coba lagi dan + Add tetap tersedia',
+  testWidgets('error menampilkan tombol coba lagi dan FAB tetap tersedia',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -247,6 +250,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Failed periods'), findsOneWidget);
     expect(find.text('TRY AGAIN'), findsOneWidget);
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.byType(AppFab), findsOneWidget);
+  });
+
+  testWidgets('FAB membuka sheet New salary period; tanpa bar perintah', (
+    tester,
+  ) async {
+    await _pumpScreen(tester);
+    expect(find.byType(AppCommandBar), findsNothing);
+    await tester.tap(find.byType(AppFab));
+    await tester.pumpAndSettle();
+    expect(find.text('New salary period'), findsOneWidget);
+  });
+
+  testWidgets('hapus dari sheet Edit: konfirmasi, hapus, Salary period deleted', (
+    tester,
+  ) async {
+    final (:fake, container: _) = await _pumpScreen(tester);
+    await tester.tap(find.text('July 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit salary period'), findsOneWidget);
+    await tester.tap(find.byIcon(Pixel.trash));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit salary period'), findsNothing);
+    expect(find.text('Delete period?'), findsOneWidget);
+    await tester.tap(find.text('DELETE'));
+    await tester.pumpAndSettle();
+
+    expect(fake.deletedIds, [102]);
+    expect(find.text('Salary period deleted'), findsOneWidget);
   });
 }

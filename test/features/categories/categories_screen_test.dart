@@ -1,4 +1,6 @@
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/widgets/app_fab.dart';
+import 'package:coinsole/core/widgets/app_command_bar.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
 import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
@@ -7,6 +9,7 @@ import 'package:coinsole/features/categories/presentation/states/category_state.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pixelarticons/pixel.dart';
 
 class _FakeCategoryController implements CategoryController {
   _FakeCategoryController(this.items);
@@ -187,7 +190,7 @@ void main() {
     expect(find.text('Admin Fee'), findsOneWidget);
   });
 
-  testWidgets('error menampilkan tombol coba lagi dan + Add tetap tersedia',
+  testWidgets('error menampilkan tombol coba lagi dan FAB tetap tersedia',
       (tester) async {
     var fail = true;
     await tester.pumpWidget(
@@ -203,7 +206,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Add'), findsOneWidget);
+    expect(find.byType(AppFab), findsOneWidget);
     expect(find.text('Load failed'), findsOneWidget);
     final retryBtn = find.text('TRY AGAIN');
     expect(retryBtn, findsOneWidget);
@@ -213,5 +216,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Housing'), findsOneWidget);
+  });
+
+  testWidgets('FAB membuka sheet New category; tanpa bar perintah', (
+    tester,
+  ) async {
+    await _pumpScreen(tester);
+    expect(find.byType(AppCommandBar), findsNothing);
+    await tester.tap(find.byType(AppFab));
+    await tester.pumpAndSettle();
+    expect(find.text('New category'), findsOneWidget);
+  });
+
+  testWidgets('hapus dari sheet Edit: konfirmasi, hapus, Category deleted', (
+    tester,
+  ) async {
+    final fake = await _pumpScreen(tester);
+    await tester.tap(find.text('Coffee'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit category'), findsOneWidget);
+    await tester.tap(find.byIcon(Pixel.trash));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit category'), findsNothing);
+    expect(find.text('Delete category?'), findsOneWidget);
+    await tester.tap(find.text('DELETE'));
+    await tester.pumpAndSettle();
+
+    expect(fake.deletedIds, [2]);
+    expect(find.text('Category deleted'), findsOneWidget);
+  });
+
+  testWidgets('sheet Edit kategori sistem tanpa tombol hapus', (tester) async {
+    await _pumpScreen(tester);
+    await tester.tap(find.text('Admin Fee'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit category'), findsOneWidget);
+    expect(find.byIcon(Pixel.trash), findsNothing);
   });
 }

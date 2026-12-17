@@ -35,6 +35,8 @@ class AppColors {
   static const Color goldBadge = Color(0xFF332B14);
   /// Bingkai panel grid bento.
   static const Color goldFrame = Color(0xFF937D3C);
+  /// Border tombol tambah mengambang (`AppFab`).
+  static const Color goldDeep = Color(0xFFB8922A);
   static const Color incomeLow = Color(0xFF164A2C);
   static const Color expenseMid = Color(0xFFC94145);
   static const Color dangerBg = Color(0xFF2A1315);

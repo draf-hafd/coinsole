@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
@@ -39,10 +40,20 @@ class AppBottomSheetFrame extends StatelessWidget {
     super.key,
     required this.child,
     required this.title,
+    this.docked = false,
+    this.trailing,
   });
 
   final Widget child;
   final String title;
+
+  /// Varian form: menempel di dasar selebar layar, sudut atas bulat, handle,
+  /// header `[x]` + judul tengah + [trailing] opsional. Default `false`:
+  /// kartu melayang seperti sebelumnya.
+  final bool docked;
+
+  /// Aksi kanan header (hanya varian [docked]), mis. [AppSheetDeleteAction].
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +62,48 @@ class AppBottomSheetFrame extends StatelessWidget {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    if (docked) {
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: keyboard),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: size.height * 0.85),
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: AppColors.background,
+                border: Border(
+                  top: BorderSide(
+                    color: AppColors.border,
+                    width: AppSizing.borderNormal,
+                  ),
+                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: AppSpacing.s8),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  _DockedHeader(title: title, trailing: trailing),
+                  Flexible(child: child),
+                  SizedBox(height: bottomInset),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -75,6 +128,132 @@ class AppBottomSheetFrame extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Header varian docked: `[x]` berbingkai 32x32 di kiri, judul di tengah,
+/// ruang 32x32 di kanan untuk aksi opsional.
+class _DockedHeader extends StatelessWidget {
+  const _DockedHeader({required this.title, this.trailing});
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+              ),
+              child: const Icon(
+                Pixel.close,
+                size: AppSizing.iconMd,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyPrimary,
+            ),
+          ),
+          SizedBox(width: 32, height: 32, child: trailing),
+        ],
+      ),
+    );
+  }
+}
+
+/// Isi standar sheet form `docked`: [children] bergulir (papan ketik tidak
+/// menutupi), [cta] (tombol utama) tetap di dasar.
+class AppSheetFormBody extends StatelessWidget {
+  const AppSheetFormBody({super.key, required this.children, required this.cta});
+
+  final List<Widget> children;
+  final Widget cta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s4,
+              AppSpacing.s16,
+              AppSpacing.s16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            0,
+            AppSpacing.s16,
+            AppSpacing.s16,
+          ),
+          child: cta,
+        ),
+      ],
+    );
+  }
+}
+
+/// Tombol hapus merah 32x32 untuk slot `trailing` sheet docked.
+class AppSheetDeleteAction extends StatelessWidget {
+  const AppSheetDeleteAction({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Delete',
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: InkWell(
+        onTap: onPressed,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: AppColors.dangerBg,
+            border: Border.all(color: AppColors.dangerBorder),
+            borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+          ),
+          child: const Icon(
+            Pixel.trash,
+            size: AppSizing.iconMd,
+            color: AppColors.expense,
           ),
         ),
       ),

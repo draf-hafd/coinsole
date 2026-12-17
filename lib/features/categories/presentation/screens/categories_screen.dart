@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
-import 'package:coinsole/core/widgets/app_add_button.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_data_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/core/widgets/app_helper_text.dart';
 import 'package:coinsole/core/widgets/app_list_card.dart';
 import 'package:coinsole/core/widgets/app_list_section.dart';
@@ -46,13 +46,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
     return AppSubViewScaffold(
       title: 'Categories',
-      action: AppAddButton(onPressed: () => _open(context)),
+      fab: AppFab(onPressed: () => _open(context)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.s16,
           AppSpacing.section,
           AppSpacing.s16,
-          AppSpacing.bottomInset(context),
+          AppSubViewScaffold.fabClearance +
+              MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           const AppHelperText('Tap to edit · swipe left to delete'),
@@ -145,11 +146,19 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
 
   Future<void> _open(BuildContext context, {CategoryModel? existing}) async {
     final messenger = ScaffoldMessenger.of(context);
-    final saved = await CategoryFormSheet.show(context, existing: existing);
-    if (saved == true) {
-      messenger.showAppSnackBar(
-        existing == null ? 'Category created' : 'Category updated',
-      );
+    final result = await CategoryFormSheet.show(context, existing: existing);
+    if (!context.mounted) return;
+    switch (result) {
+      case CategoryFormResult.saved:
+        messenger.showAppSnackBar(
+          existing == null ? 'Category created' : 'Category updated',
+        );
+      case CategoryFormResult.deleted:
+        if (existing != null && await _confirmDelete(context, existing)) {
+          await _delete(existing);
+        }
+      case null:
+        break;
     }
   }
 

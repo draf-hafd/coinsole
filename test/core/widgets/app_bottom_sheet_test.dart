@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:pixelarticons/pixel.dart';
 
-Widget _host({bool? enableDrag}) => MaterialApp(
+Widget _host({bool? enableDrag, bool docked = false, Widget? trailing}) => MaterialApp(
   home: Scaffold(
     body: Builder(
       builder: (context) => TextButton(
         onPressed: () {
           Widget sheet(BuildContext _) =>
-              const AppBottomSheetFrame(title: 'SHEET', child: Text('body'));
+              AppBottomSheetFrame(
+                title: 'SHEET',
+                docked: docked,
+                trailing: trailing,
+                child: const Text('body'),
+              );
           if (enableDrag == null) {
             showAppBottomSheet<void>(context: context, builder: sheet);
           } else {
@@ -103,5 +109,68 @@ void main() {
       find.ancestor(of: find.text('body'), matching: find.byType(AppCard)).first,
     );
     expect(card.bordered, isTrue);
+  });
+
+  group('docked', () {
+    Future<void> open(
+      WidgetTester tester, {
+      Widget? trailing,
+    }) async {
+      await tester.pumpWidget(_host(docked: true, trailing: trailing));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('selebar layar, menempel di dasar, tanpa AppCard', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      final screen = tester.getRect(find.byType(MaterialApp));
+      final sheet = tester.getRect(
+        find.ancestor(
+          of: find.text('body'),
+          matching: find.byType(Container),
+        ).first,
+      );
+      expect(sheet.left, screen.left);
+      expect(sheet.right, screen.right);
+      expect(sheet.bottom, screen.bottom);
+      expect(find.byType(AppCard), findsNothing);
+    });
+
+    testWidgets('[x] menutup tanpa menyimpan', (tester) async {
+      await open(tester);
+      await tester.tap(find.byIcon(Pixel.close));
+      await tester.pumpAndSettle();
+      expect(find.text('body'), findsNothing);
+    });
+
+    testWidgets('trailing tampil bila diberikan, kosong bila tidak', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(find.byIcon(Pixel.trash), findsNothing);
+      await tester.tap(find.byIcon(Pixel.close));
+      await tester.pumpAndSettle();
+
+      var deletes = 0;
+      await open(
+        tester,
+        trailing: AppSheetDeleteAction(onPressed: () => deletes++),
+      );
+      await tester.tap(find.byIcon(Pixel.trash));
+      expect(deletes, 1);
+    });
+  });
+
+  testWidgets('sheet non-docked tetap kartu melayang', (tester) async {
+    await tester.pumpWidget(_host());
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppCard), findsOneWidget);
+    expect(find.byIcon(Pixel.trash), findsNothing);
   });
 }

@@ -99,6 +99,7 @@ class AppButton extends StatefulWidget {
     this.isFullWidth = false,
     this.pressed = false,
     this.foregroundColor,
+    this.uppercase = true,
   }) : assert(
          label != null || icon != null,
          'AppButton butuh minimal label atau icon',
@@ -116,6 +117,9 @@ class AppButton extends StatefulWidget {
   final bool pressed;
 
   final Color? foregroundColor;
+
+  /// Label huruf kapital (default). CTA sheet `docked` memakai `false`.
+  final bool uppercase;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -267,7 +271,9 @@ class _AppButtonState extends State<AppButton>
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          (widget.label ?? '').toUpperCase(),
+                          widget.uppercase
+                              ? (widget.label ?? '').toUpperCase()
+                              : (widget.label ?? ''),
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: _fontSize,

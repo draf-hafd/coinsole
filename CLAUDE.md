@@ -65,7 +65,7 @@ Empat penyimpangan berikut **disengaja** — jangan "dirapikan" tanpa alasan kua
 
 - **`backup` tanpa `domain/`.** `backup_serialization.dart` men-serialize row class Drift secara langsung, karena backup adalah snapshot database, bukan entity bisnis. Alasan yang sama membuatnya berada di root `data/`, bukan di `datasources/`.
 - **`backup/application/auto_backup_coordinator.dart`** di root `application/`, bukan `services/` — dia scheduler (debounce timer + dirty flag), bukan business service.
-- **`settings` presentation-only.** `settings_screen.dart` kini hub ringkas (kartu `DATA`, `BACKUP`, `SECURITY`) yang menautkan ke sub-view lewat rute anak `/settings/salary-periods`, `/settings/categories`, `/settings/accounts` (`settingsChildRoutes` di `app_router.dart`). Sub-view tinggal di feature masing-masing (`salary_period/.../salary_periods_screen.dart`, `categories/.../categories_screen.dart`, `accounts/.../accounts_screen.dart`) dan memakai `AppSubViewScaffold`. Settings hanya punya fungsi ringkasan murni (`states/settings_summary.dart`), tanpa provider sendiri.
+- **`settings` presentation-only.** `settings_screen.dart` kini hub ringkas (kartu `DATA`, `BACKUP`, `SECURITY`) yang menautkan ke sub-view lewat rute `/settings/salary-periods`, `/settings/categories`, `/settings/accounts` (`settingsChildRoutes` di `app_router.dart`). Rute ini tingkat atas di luar shell, jadi bar perintah dan grid tidak tampil di sub-view; hub membukanya dengan `push` sehingga tombol kembali mengembalikan ke hub. Sub-view tinggal di feature masing-masing (`salary_period/.../salary_periods_screen.dart`, `categories/.../categories_screen.dart`, `accounts/.../accounts_screen.dart`) dan memakai `AppSubViewScaffold`. Settings hanya punya fungsi ringkasan murni (`states/settings_summary.dart`), tanpa provider sendiri.
 - **`auth` menaruh widget di `presentation/widgets/`** (sejajar `screens/`), karena `PinScaffold`, `PinPrompt`, dan `PinPad` dipakai bersama oleh Set PIN dan Unlock screen.
 
 ---
@@ -99,8 +99,8 @@ lib/
 │   └── widgets/                    ← komponen bersama dipakai lintas-feature
 │       ├── app_card.dart           ← `AppCard`; permukaan datar tanpa border secara default, `bordered: true` hanya untuk kartu di atas permukaan selain kanvas (bottom sheet, dialog, kartu bersarang)
 │       ├── app_data_card.dart      ← `AppDataCard` (kartu data + tombol tambah), `AppChipsLoading`, `AppEmptyHint`
-│       ├── app_sub_view_scaffold.dart ← kerangka sub-view: top bar 50px (kembali + judul + slot aksi) di atas body
-│       ├── app_add_button.dart     ← `AppAddButton`; tombol kompak `+ Add` (h: 30px, emas) untuk slot aksi top bar sub-view
+│       ├── app_sub_view_scaffold.dart ← kerangka sub-view: top bar 50px (kembali berbingkai 32x32 + judul, tanpa slot aksi) di atas body, slot `fab` kanan bawah (20/24 + inset aman), `fabClearance` 84 untuk ruang bawah daftar
+│       ├── app_fab.dart            ← `AppFab`; tombol tambah persegi 48x48 (emas, border `goldDeep`, radius 4, semantik `Add`) untuk slot `fab` sub-view
 │       ├── app_helper_text.dart    ← `AppHelperText`; teks bantuan 10px `textMuted` di atas daftar sub-view
 │       ├── app_list_section.dart   ← `AppListSection`; label seksi kapital + `trailing` opsional + child
 │       ├── app_list_card.dart      ← `AppListCard`; kartu daftar dengan pemisah 1px `surfaceVariant` inset 16/16 + opsi `borderColor`
@@ -111,7 +111,7 @@ lib/
 │       ├── app_brand_mark.dart     ← mark pixel `~$_` 63x33 (`CustomPainter`; geometri murni `brandMarkRects`), dipakai `PinScaffold`
 │       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
 │       ├── app_command_bar.dart  ← bar bawah (prompt tambah transaksi + tombol bento) dan `AppCommandGrid` 2x2 ringkasan tab + Lock app; murni, data lewat `BentoStats`
-│       └── …                       ← chip, bottom sheet, color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
+│       └── …                       ← chip, bottom sheet (`AppBottomSheetFrame`: kartu melayang secara default, varian `docked: true` untuk form Settings: penuh lebar, sudut atas 14, handle, header `[x]` + judul tengah + `trailing` seperti `AppSheetDeleteAction`; isi form lewat `AppSheetFormBody`), color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
 ├── features/
 │   ├── accounts/       ← rekening: saldo, transfer, adjust balance
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
@@ -479,6 +479,7 @@ AppColors.receiptDash    // 0xFF5C5652
 AppColors.goldBorder     // 0xFF4A4024
 AppColors.goldBadge      // 0xFF332B14 — latar badge ACTIVE
 AppColors.goldFrame      // 0xFF937D3C — bingkai panel grid bento
+AppColors.goldDeep       // 0xFFB8922A — border `AppFab`
 AppColors.incomeLow      // 0xFF164A2C
 AppColors.expenseMid     // 0xFFC94145
 AppColors.dangerBg       // 0xFF2A1315

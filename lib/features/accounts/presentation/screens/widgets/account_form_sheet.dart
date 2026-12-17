@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
@@ -15,6 +17,10 @@ import 'package:coinsole/features/accounts/domain/models/account_brand_colors.da
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 
+/// Hasil sheet account: `saved` bila tersimpan, `deleted` bila pengguna menekan
+/// tombol hapus di header (layar pemanggil menjalankan alur arsip/hapus).
+enum AccountFormResult { saved, deleted }
+
 class AccountFormSheet extends ConsumerStatefulWidget {
   const AccountFormSheet({super.key, this.existing});
 
@@ -22,8 +28,11 @@ class AccountFormSheet extends ConsumerStatefulWidget {
 
   bool get isEditing => existing != null;
 
-  static Future<bool?> show(BuildContext context, {AccountModel? existing}) {
-    return showAppBottomSheet<bool>(
+  static Future<AccountFormResult?> show(
+    BuildContext context, {
+    AccountModel? existing,
+  }) {
+    return showAppBottomSheet<AccountFormResult>(
       context: context,
       builder: (_) => AccountFormSheet(existing: existing),
     );
@@ -96,7 +105,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(AccountFormResult.saved);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -108,46 +117,95 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
   @override
   Widget build(BuildContext context) {
     return AppBottomSheetFrame(
-      title: widget.isEditing ? 'EDIT ACCOUNT' : 'NEW ACCOUNT',
-      child: SingleChildScrollView(
-        padding: AppSpacing.form,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const AppFieldLabel('NAME'),
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                onChanged: _onNameChanged,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+      docked: true,
+      title: widget.isEditing ? 'Edit account' : 'New account',
+      trailing: widget.isEditing
+          ? AppSheetDeleteAction(
+              onPressed: _saving
+                  ? null
+                  : () => Navigator.of(context).pop(AccountFormResult.deleted),
+            )
+          : null,
+      child: Form(
+        key: _formKey,
+        child: AppSheetFormBody(
+          cta: AppButton(
+            label: widget.isEditing ? 'Save changes' : 'Save account',
+            uppercase: false,
+            isFullWidth: true,
+            isLoading: _saving,
+            onPressed: _saving ? null : _submit,
+          ),
+          children: [
+            const AppFieldLabel('NAME'),
+            TextFormField(
+              controller: _nameController,
+              autofocus: !widget.isEditing,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(hintText: 'e.g. SeaBank, OVO...'),
+              onChanged: _onNameChanged,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+            ),
+            const SizedBox(height: AppSpacing.section),
+            const AppFieldLabel('OPENING BALANCE'),
+            AppAmountField(
+              controller: _openingController,
+              allowNegative: true,
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Row(
+              children: [
+                const Expanded(child: AppFieldLabel('COLOR')),
+                if (!widget.isEditing)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                    child: Text(
+                      'auto-matched from name',
+                      style: AppTextStyles.meta.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            AppColorPicker(
+              palette: _palette,
+              selected: _color,
+              swatchSize: 30,
+              onChanged: (hex) => setState(() {
+                _color = hex;
+                _colorPicked = true;
+              }),
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s12,
+                vertical: AppSpacing.s8,
               ),
-              const SizedBox(height: AppSpacing.section),
-              const AppFieldLabel('OPENING BALANCE'),
-              AppAmountField(
-                controller: _openingController,
-                allowNegative: true,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppSizing.radiusCard),
               ),
-              const SizedBox(height: AppSpacing.section),
-              const AppFieldLabel('COLOR'),
-              AppColorPicker(
-                palette: _palette,
-                selected: _color,
-                onChanged: (hex) => setState(() {
-                  _color = hex;
-                  _colorPicked = true;
-                }),
-              ),
-              const SizedBox(height: AppSpacing.section),
-              Row(
+              child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Savings account',
-                      style: AppTextStyles.bodyNormal,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Savings account',
+                          style: AppTextStyles.bodyPrimary,
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(
+                          'Excluded from daily allowance',
+                          style: AppTextStyles.meta.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   AppToggle(
@@ -156,22 +214,8 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.s24),
-              AppButton(
-                label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE ACCOUNT',
-                isFullWidth: true,
-                isLoading: _saving,
-                onPressed: _saving ? null : _submit,
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              AppButton(
-                label: 'CANCEL',
-                variant: AppButtonVariant.secondary,
-                isFullWidth: true,
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -29,11 +29,13 @@ class AppColorPicker extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.palette = appColorPalette,
+    this.swatchSize = 36,
   });
 
   final String selected;
   final ValueChanged<String> onChanged;
   final List<String> palette;
+  final double swatchSize;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +48,7 @@ class AppColorPicker extends StatelessWidget {
             key: ValueKey(hex),
             hex: hex,
             selected: hex == selected,
+            size: swatchSize,
             onTap: () => onChanged(hex),
           ),
       ],
@@ -58,11 +61,13 @@ class _ColorSwatch extends StatelessWidget {
     super.key,
     required this.hex,
     required this.selected,
+    required this.size,
     required this.onTap,
   });
 
   final String hex;
   final bool selected;
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -70,8 +75,8 @@ class _ColorSwatch extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        width: 36,
-        height: 36,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           color: AppColors.fromHex(hex),
           border: Border.all(

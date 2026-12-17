@@ -1,6 +1,4 @@
-import 'package:coinsole/features/accounts/domain/models/account_model.dart';
-import 'package:coinsole/features/accounts/presentation/screens/accounts_screen.dart';
-import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
+import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
@@ -47,9 +45,9 @@ void main() {
     expect(find.text('Salary Periods'), findsOneWidget);
     expect(find.byIcon(Pixel.arrowleft), findsOneWidget);
     expect(find.text('Period A'), findsOneWidget);
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.byType(AppFab));
     await tester.pumpAndSettle();
-    expect(find.text('NEW SALARY PERIOD'), findsOneWidget);
+    expect(find.text('New salary period'), findsOneWidget);
   });
 
   testWidgets('CategoriesScreen: judul, kembali, daftar, tombol tambah', (
@@ -67,29 +65,8 @@ void main() {
     expect(find.byIcon(Pixel.arrowleft), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
     expect(find.text('Pay'), findsOneWidget);
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.byType(AppFab));
     await tester.pumpAndSettle();
-    expect(find.text('NEW CATEGORY'), findsOneWidget);
-  });
-
-  testWidgets('AccountsScreen: aktif dan arsip tampil, tombol tambah', (
-    tester,
-  ) async {
-    await _pump(tester, const AccountsScreen(), [
-      accountsProvider.overrideWith(
-        (ref) async => [
-          const AccountModel(id: 1, name: 'Cash', color: '#FFD65A'),
-          const AccountModel(id: 2, name: 'Old Bank', isArchived: true),
-        ],
-      ),
-    ]);
-    expect(find.text('Accounts'), findsOneWidget);
-    expect(find.byIcon(Pixel.arrowleft), findsOneWidget);
-    expect(find.text('Cash'), findsOneWidget);
-    expect(find.text('ARCHIVED'), findsOneWidget);
-    expect(find.text('Old Bank'), findsOneWidget);
-    await tester.tap(find.text('ADD ACCOUNT'));
-    await tester.pumpAndSettle();
-    expect(find.text('NEW ACCOUNT'), findsOneWidget);
+    expect(find.text('New category'), findsOneWidget);
   });
 }

@@ -5,11 +5,11 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/app_add_button.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_data_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/core/widgets/app_helper_text.dart';
 import 'package:coinsole/core/widgets/app_list_card.dart';
 import 'package:coinsole/core/widgets/app_list_section.dart';
@@ -55,13 +55,14 @@ class _SalaryPeriodsScreenState extends ConsumerState<SalaryPeriodsScreen> {
 
     return AppSubViewScaffold(
       title: 'Salary Periods',
-      action: AppAddButton(onPressed: () => _open(context)),
+      fab: AppFab(onPressed: () => _open(context)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.s16,
           AppSpacing.section,
           AppSpacing.s16,
-          AppSpacing.bottomInset(context),
+          AppSubViewScaffold.fabClearance +
+              MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           const AppHelperText('Tap to edit · swipe left to delete'),
@@ -203,11 +204,22 @@ class _SalaryPeriodsScreenState extends ConsumerState<SalaryPeriodsScreen> {
     SalaryPeriodModel? existing,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final saved = await SalaryPeriodFormSheet.show(context, existing: existing);
-    if (saved == true) {
-      messenger.showAppSnackBar(
-        existing == null ? 'Period created' : 'Period updated',
-      );
+    final result = await SalaryPeriodFormSheet.show(
+      context,
+      existing: existing,
+    );
+    if (!context.mounted) return;
+    switch (result) {
+      case SalaryPeriodFormResult.saved:
+        messenger.showAppSnackBar(
+          existing == null ? 'Period created' : 'Period updated',
+        );
+      case SalaryPeriodFormResult.deleted:
+        if (existing != null && await _confirmDelete(context, existing)) {
+          await _delete(existing);
+        }
+      case null:
+        break;
     }
   }
 

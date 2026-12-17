@@ -23,6 +23,7 @@ Widget _app() {
   final router = GoRouter(
     initialLocation: AppRoutes.settings,
     routes: [
+      ...settingsChildRoutes,
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
@@ -59,7 +60,6 @@ Widget _app() {
                     ],
                   ),
                 ),
-                routes: settingsChildRoutes,
               ),
             ],
           ),
@@ -108,17 +108,19 @@ void main() {
     await tester.tap(find.text(button));
     await tester.pumpAndSettle();
     expect(find.byType(screen), findsOneWidget);
-    // Bar perintah tetap ada dengan tab Settings (indeks 3) aktif.
-    expect(find.byType(AppCommandBar), findsOneWidget);
-    expect(
-      tester.widget<AppCommandBar>(find.byType(AppCommandBar)).currentIndex,
-      3,
-    );
+    // Sub-view berada di luar shell: bar perintah tidak tampil.
+    expect(find.byType(AppCommandBar), findsNothing);
 
     await tester.tap(find.byIcon(Pixel.arrowleft));
     await tester.pumpAndSettle();
     expect(find.text('HUB'), findsOneWidget);
     expect(find.byType(screen), findsNothing);
+    // Hub tetap berbar perintah dengan tab Settings (indeks 3) aktif.
+    expect(find.byType(AppCommandBar), findsOneWidget);
+    expect(
+      tester.widget<AppCommandBar>(find.byType(AppCommandBar)).currentIndex,
+      3,
+    );
   }
 
   testWidgets('rute salary-periods membuka layarnya dan kembali ke hub', (

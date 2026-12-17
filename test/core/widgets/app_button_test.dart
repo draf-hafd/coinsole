@@ -21,6 +21,16 @@ void main() {
       expect(find.text('KEEP LOCAL'), findsOneWidget);
     });
 
+    testWidgets('uppercase: false keeps the label as written', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          AppButton(label: 'Save account', uppercase: false, onPressed: () {}),
+        ),
+      );
+      expect(find.text('Save account'), findsOneWidget);
+      expect(find.text('SAVE ACCOUNT'), findsNothing);
+    });
+
     testWidgets('a long label scales down instead of overflowing',
         (tester) async {
       await tester.pumpWidget(

@@ -57,8 +57,8 @@ Future<ProviderContainer> _pump(
       GoRoute(
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsScreen(),
-        routes: settingsChildRoutes,
       ),
+      ...settingsChildRoutes,
     ],
   );
   final container = ProviderContainer(
