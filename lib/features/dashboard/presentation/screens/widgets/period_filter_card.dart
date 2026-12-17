@@ -5,7 +5,7 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
@@ -104,10 +104,10 @@ class _PeriodFilterCardState extends ConsumerState<PeriodFilterCard> {
 
   Future<void> _openPicker() async {
     setState(() => _sheetOpen = true);
-    await showPixelBottomSheet<void>(
+    await showAppBottomSheet<void>(
       context: context,
       builder: (_) {
-        return const PixelBottomSheetFrame(
+        return const AppBottomSheetFrame(
           title: 'SELECT PERIOD',
           child: _PeriodPickerSheet(),
         );

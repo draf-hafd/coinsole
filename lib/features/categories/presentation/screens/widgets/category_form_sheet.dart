@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_color_picker.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_color_picker.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
 
@@ -18,7 +18,7 @@ class CategoryFormSheet extends ConsumerStatefulWidget {
   bool get isEditing => existing != null;
 
   static Future<bool?> show(BuildContext context, {CategoryModel? existing}) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<bool>(
       context: context,
       builder: (_) => CategoryFormSheet(existing: existing),
     );
@@ -41,7 +41,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
     super.initState();
     final existing = widget.existing;
     _type = existing?.type ?? 'expense';
-    _color = existing?.color ?? pixelColorPalette.first;
+    _color = existing?.color ?? appColorPalette.first;
     _nameController.text = existing?.name ?? '';
   }
 
@@ -75,13 +75,13 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to save category';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: widget.isEditing ? 'EDIT CATEGORY' : 'NEW CATEGORY',
       child: SingleChildScrollView(
         padding: AppSpacing.form,
@@ -91,7 +91,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PixelFieldLabel('NAME'),
+              const AppFieldLabel('NAME'),
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
@@ -100,35 +100,35 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
               ),
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('TYPE'),
+              const AppFieldLabel('TYPE'),
               Row(
                 children: [
-                  _typeButton('expense', 'EXPENSE', PixelButtonVariant.expense),
+                  _typeButton('expense', 'EXPENSE', AppButtonVariant.expense),
                   const SizedBox(width: AppSpacing.s8),
-                  _typeButton('income', 'INCOME', PixelButtonVariant.income),
+                  _typeButton('income', 'INCOME', AppButtonVariant.income),
                   const SizedBox(width: AppSpacing.s8),
-                  _typeButton('both', 'BOTH', PixelButtonVariant.primary),
+                  _typeButton('both', 'BOTH', AppButtonVariant.primary),
                 ],
               ),
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('COLOR'),
-              PixelColorPicker(
+              const AppFieldLabel('COLOR'),
+              AppColorPicker(
                 selected: _color,
                 onChanged: (hex) => setState(() => _color = hex),
               ),
               const SizedBox(height: AppSpacing.s24),
 
-              PixelButton(
+              AppButton(
                 label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE CATEGORY',
                 isFullWidth: true,
                 isLoading: _saving,
                 onPressed: _saving ? null : _submit,
               ),
               const SizedBox(height: AppSpacing.s12),
-              PixelButton(
+              AppButton(
                 label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
+                variant: AppButtonVariant.secondary,
                 isFullWidth: true,
                 onPressed: _saving ? null : () => Navigator.of(context).pop(),
               ),
@@ -139,13 +139,13 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
     );
   }
 
-  Widget _typeButton(String value, String label, PixelButtonVariant variant) {
+  Widget _typeButton(String value, String label, AppButtonVariant variant) {
     final selected = _type == value;
     return Expanded(
-      child: PixelButton(
+      child: AppButton(
         label: label,
         isFullWidth: true,
-        variant: selected ? variant : PixelButtonVariant.surface,
+        variant: selected ? variant : AppButtonVariant.surface,
         pressed: selected,
         onPressed: () => setState(() => _type = value),
       ),

@@ -3,7 +3,7 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
 
 class ChartSummaryRow extends StatelessWidget {
@@ -64,7 +64,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prefix = signed && value < 0 ? '-' : '';
-    return PixelCard(
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.s12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

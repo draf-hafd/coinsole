@@ -5,8 +5,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/chart/domain/models/account_expense.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 
@@ -17,7 +17,7 @@ class ExpenseByAccountSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(expenseByAccountProvider);
     if (async.hasError && !async.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(async.error),
         onRetry: () => ref.invalidate(expenseByAccountProvider),
         compact: true,
@@ -46,7 +46,7 @@ class ExpenseByAccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         child: Padding(
           padding: AppSpacing.card,
           child: Column(

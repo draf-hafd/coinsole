@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:coinsole/core/widgets/pixel_expandable.dart';
+import 'package:coinsole/core/widgets/app_expandable.dart';
 
 Future<void> _pump(WidgetTester tester, {required bool expanded}) =>
     tester.pumpWidget(
@@ -8,7 +8,7 @@ Future<void> _pump(WidgetTester tester, {required bool expanded}) =>
         home: Scaffold(
           body: Column(
             children: [
-              PixelExpandable(
+              AppExpandable(
                 expanded: expanded,
                 child: const SizedBox(height: 100, child: Text('inside')),
               ),

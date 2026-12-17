@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class PixelExpandable extends StatefulWidget {
-  const PixelExpandable({
+class AppExpandable extends StatefulWidget {
+  const AppExpandable({
     super.key,
     required this.expanded,
     required this.child,
@@ -13,14 +13,14 @@ class PixelExpandable extends StatefulWidget {
   final Widget child;
 
   @override
-  State<PixelExpandable> createState() => _PixelExpandableState();
+  State<AppExpandable> createState() => _AppExpandableState();
 }
 
-class _PixelExpandableState extends State<PixelExpandable>
+class _AppExpandableState extends State<AppExpandable>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: PixelExpandable.duration,
+    duration: AppExpandable.duration,
     value: widget.expanded ? 1 : 0,
   );
 
@@ -31,7 +31,7 @@ class _PixelExpandableState extends State<PixelExpandable>
   );
 
   @override
-  void didUpdateWidget(PixelExpandable oldWidget) {
+  void didUpdateWidget(AppExpandable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.expanded == oldWidget.expanded) return;
     widget.expanded ? _controller.forward() : _controller.reverse();

@@ -7,12 +7,12 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -37,7 +37,7 @@ class TransactionFormSheet extends ConsumerStatefulWidget {
     TransactionModel? existing,
     DateTime? initialDate,
   }) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<bool>(
       context: context,
       builder: (_) =>
           TransactionFormSheet(existing: existing, initialDate: initialDate),
@@ -215,7 +215,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showPixelSnackBar(message, isError: isError);
+    ScaffoldMessenger.of(context).showAppSnackBar(message, isError: isError);
   }
 
   @override
@@ -231,7 +231,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ? accounts.where((a) => !a.isArchived).length >= 2
         : existing.isTransfer;
 
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: widget.isEditing ? 'EDIT TRANSACTION' : 'NEW TRANSACTION',
       child: SingleChildScrollView(
         padding: AppSpacing.form,
@@ -247,10 +247,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     _typeButton(
                       'expense',
                       'EXPENSE',
-                      PixelButtonVariant.expense,
+                      AppButtonVariant.expense,
                     ),
                     const SizedBox(width: AppSpacing.s12),
-                    _typeButton('income', 'INCOME', PixelButtonVariant.income),
+                    _typeButton('income', 'INCOME', AppButtonVariant.income),
                   ],
                   if (showIncomeExpense && showTransfer)
                     const SizedBox(width: AppSpacing.s12),
@@ -258,14 +258,14 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     _typeButton(
                       'transfer',
                       'TRANSFER',
-                      PixelButtonVariant.primary,
+                      AppButtonVariant.primary,
                     ),
                 ],
               ),
 
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('DATE'),
+              const AppFieldLabel('DATE'),
               InkWell(
                 onTap: _pickDate,
                 child: InputDecorator(
@@ -278,18 +278,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
 
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('AMOUNT'),
+              const AppFieldLabel('AMOUNT'),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  PixelIconButton(
+                  AppIconButton(
                     icon: Pixel.minus,
-                    variant: PixelButtonVariant.primary,
+                    variant: AppButtonVariant.primary,
                     onPressed: () => _amountController.add(-1000),
                   ),
                   const SizedBox(width: AppSpacing.s8),
                   Expanded(
-                    child: PixelAmountField(
+                    child: AppAmountField(
                       controller: _amountController,
                       showClear: true,
                       validator: (_) => _amountController.amount <= 0
@@ -298,9 +298,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s8),
-                  PixelIconButton(
+                  AppIconButton(
                     icon: Pixel.plus,
-                    variant: PixelButtonVariant.primary,
+                    variant: AppButtonVariant.primary,
                     onPressed: () => _amountController.add(1000),
                   ),
                 ],
@@ -315,10 +315,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                 runSpacing: AppSpacing.s6,
                 children: [
                   for (final (label, value) in _quickAmounts)
-                    PixelButton(
+                    AppButton(
                       label: label,
-                      variant: PixelButtonVariant.surface,
-                      size: PixelButtonSize.sm,
+                      variant: AppButtonVariant.surface,
+                      size: AppButtonSize.sm,
                       onPressed: () => _amountController.add(value.toDouble()),
                     ),
                 ],
@@ -331,20 +331,20 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
               else
                 ..._entryFields(categoriesAsync, options),
 
-              const PixelFieldLabel('DESCRIPTION (OPTIONAL)'),
+              const AppFieldLabel('DESCRIPTION (OPTIONAL)'),
               TextFormField(controller: _descriptionController, maxLines: 2),
               const SizedBox(height: AppSpacing.s24),
 
-              PixelButton(
+              AppButton(
                 label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE TRANSACTION',
                 isFullWidth: true,
                 isLoading: isSubmitting,
                 onPressed: isSubmitting ? null : _submit,
               ),
               const SizedBox(height: AppSpacing.s12),
-              PixelButton(
+              AppButton(
                 label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
+                variant: AppButtonVariant.secondary,
                 isFullWidth: true,
                 onPressed: isSubmitting
                     ? null
@@ -363,7 +363,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   ) {
     return [
       if (options.isNotEmpty) ...[
-        const PixelFieldLabel('ACCOUNT'),
+        const AppFieldLabel('ACCOUNT'),
         _AccountChips(
           accounts: options,
           selectedId: _accountId,
@@ -372,7 +372,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ),
         const SizedBox(height: AppSpacing.section),
       ],
-      const PixelFieldLabel('CATEGORY'),
+      const AppFieldLabel('CATEGORY'),
       categoriesAsync.when(
         loading: () => const LinearProgressIndicator(),
         error: (e, _) => Text(
@@ -414,7 +414,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
 
   List<Widget> _transferFields(List<AccountModel> options) {
     return [
-      const PixelFieldLabel('FROM'),
+      const AppFieldLabel('FROM'),
       _AccountChips(
         accounts: options,
         selectedId: _accountId,
@@ -424,26 +424,26 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         }),
       ),
       const SizedBox(height: AppSpacing.section),
-      const PixelFieldLabel('TO'),
+      const AppFieldLabel('TO'),
       _AccountChips(
         accounts: options.where((a) => a.id != _accountId).toList(),
         selectedId: _toAccountId,
         onSelected: (id) => setState(() => _toAccountId = id),
       ),
       const SizedBox(height: AppSpacing.section),
-      const PixelFieldLabel('ADMIN FEE (OPTIONAL)'),
-      PixelAmountField(controller: _feeController),
+      const AppFieldLabel('ADMIN FEE (OPTIONAL)'),
+      AppAmountField(controller: _feeController),
       const SizedBox(height: AppSpacing.section),
     ];
   }
 
-  Widget _typeButton(String value, String label, PixelButtonVariant variant) {
+  Widget _typeButton(String value, String label, AppButtonVariant variant) {
     final selected = _type == value;
     return Expanded(
-      child: PixelButton(
+      child: AppButton(
         label: label,
         isFullWidth: true,
-        variant: selected ? variant : PixelButtonVariant.surface,
+        variant: selected ? variant : AppButtonVariant.surface,
         pressed: selected,
         onPressed: () => _setType(value),
       ),
@@ -486,13 +486,13 @@ class _AccountChips extends StatelessWidget {
       runSpacing: AppSpacing.s6,
       children: [
         if (noAccount != null)
-          PixelSelectChip(
+          AppSelectChip(
             label: noAccount,
             selected: selectedId == null,
             onTap: () => onSelected(null),
           ),
         for (final a in accounts)
-          PixelSelectChip(
+          AppSelectChip(
             label: a.name,
             selected: a.id == selectedId,
             onTap: () => onSelected(a.id),

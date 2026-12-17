@@ -2,23 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 
 
-Future<bool> showPixelConfirm(
+Future<bool> showAppConfirm(
   BuildContext context, {
   required String title,
   required String message,
   String confirmLabel = 'OK',
   String cancelLabel = 'Cancel',
-  PixelButtonVariant confirmVariant = PixelButtonVariant.primary,
+  AppButtonVariant confirmVariant = AppButtonVariant.primary,
   IconData? icon,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     barrierColor: AppColors.background.withValues(alpha: 0.72),
-    builder: (ctx) => _PixelConfirmDialog(
+    builder: (ctx) => _AppConfirmDialog(
       title: title,
       message: message,
       confirmLabel: confirmLabel,
@@ -30,8 +30,8 @@ Future<bool> showPixelConfirm(
   return result ?? false;
 }
 
-class _PixelConfirmDialog extends StatelessWidget {
-  const _PixelConfirmDialog({
+class _AppConfirmDialog extends StatelessWidget {
+  const _AppConfirmDialog({
     required this.title,
     required this.message,
     required this.confirmLabel,
@@ -44,7 +44,7 @@ class _PixelConfirmDialog extends StatelessWidget {
   final String message;
   final String confirmLabel;
   final String cancelLabel;
-  final PixelButtonVariant confirmVariant;
+  final AppButtonVariant confirmVariant;
   final IconData? icon;
 
   @override
@@ -53,7 +53,7 @@ class _PixelConfirmDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s32),
-      child: PixelCard(
+      child: AppCard(
         elevated: true,
         padding: AppSpacing.card,
         child: Column(
@@ -82,16 +82,16 @@ class _PixelConfirmDialog extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: PixelButton(
+                    child: AppButton(
                       label: cancelLabel,
-                      variant: PixelButtonVariant.secondary,
+                      variant: AppButtonVariant.secondary,
                       isFullWidth: true,
                       onPressed: () => Navigator.pop(context, false),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s12),
                   Expanded(
-                    child: PixelButton(
+                    child: AppButton(
                       label: confirmLabel,
                       variant: confirmVariant,
                       isFullWidth: true,

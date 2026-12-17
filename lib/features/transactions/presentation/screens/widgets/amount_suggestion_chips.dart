@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
 class AmountSuggestionChips extends ConsumerWidget {
@@ -27,10 +27,10 @@ class AmountSuggestionChips extends ConsumerWidget {
         runSpacing: AppSpacing.s6,
         children: [
           for (final amount in amounts)
-            PixelButton(
+            AppButton(
               label: CurrencyFormatter.input(amount),
-              variant: PixelButtonVariant.surface,
-              size: PixelButtonSize.sm,
+              variant: AppButtonVariant.surface,
+              size: AppButtonSize.sm,
               onPressed: () => onSelected(amount),
             ),
         ],

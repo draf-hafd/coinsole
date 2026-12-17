@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/widgets/pixel_bottom_nav.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
 const _items = [
@@ -49,9 +49,9 @@ void main() {
     testWidgets('two tabs, the + button, then two tabs', (tester) async {
       await tester.pumpWidget(_host());
       final txn = tester.getCenter(find.byTooltip('TXN')).dx;
-      final add = tester.getCenter(find.byType(PixelButton)).dx;
+      final add = tester.getCenter(find.byType(AppButton)).dx;
       final chart = tester.getCenter(find.byTooltip('CHART')).dx;
-      expect(find.byType(PixelButton), findsOneWidget);
+      expect(find.byType(AppButton), findsOneWidget);
       expect(txn, lessThan(add));
       expect(add, lessThan(chart));
     });
@@ -73,7 +73,7 @@ void main() {
     testWidgets('tapping + calls onAdd', (tester) async {
       var added = 0;
       await tester.pumpWidget(_host(onAdd: () => added++));
-      await tester.tap(find.byType(PixelButton));
+      await tester.tap(find.byType(AppButton));
       expect(added, 1);
     });
 
@@ -215,7 +215,7 @@ void main() {
       await tester.pumpWidget(_host());
       final bar = tester.getRect(find.byType(PixelBottomNav));
       final icon = tester.getCenter(find.byIcon(Pixel.home)).dy;
-      final add = tester.getCenter(find.byType(PixelButton)).dy;
+      final add = tester.getCenter(find.byType(AppButton)).dy;
       expect(icon, closeTo(bar.center.dy, 0.5));
       expect(add, closeTo(bar.center.dy, 0.5));
     });
@@ -244,7 +244,7 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_host());
       final icon = tester.getCenter(find.byIcon(Pixel.home)).dy;
-      final add = tester.getCenter(find.byType(PixelButton)).dy;
+      final add = tester.getCenter(find.byType(AppButton)).dy;
       expect(icon, closeTo(add, 0.5));
     });
   });

@@ -5,10 +5,10 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_confirm_dialog.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/backup/presentation/controllers/backup_controller.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/restore_decision_dialog.dart';
@@ -27,7 +27,7 @@ class BackupSection extends ConsumerWidget {
     final busy = isLoading || autoBackupStatus.running;
 
     if (!status.connected) {
-      return PixelCard(
+      return AppCard(
         onTap: isLoading ? null : () => _connect(context, ref),
         padding: AppSpacing.card,
         child: Row(
@@ -57,7 +57,7 @@ class BackupSection extends ConsumerWidget {
       );
     }
 
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +108,7 @@ class BackupSection extends ConsumerWidget {
               isBackingUp: busy,
             ),
           const SizedBox(height: AppSpacing.section),
-          PixelButton(
+          AppButton(
             label: 'Backup Now',
             icon: Pixel.cloudupload,
             isFullWidth: true,
@@ -117,19 +117,19 @@ class BackupSection extends ConsumerWidget {
             onPressed: busy ? null : () => _backup(context, ref),
           ),
           const SizedBox(height: AppSpacing.s8),
-          PixelButton(
+          AppButton(
             label: 'Restore',
             icon: Pixel.clouddownload,
-            variant: PixelButtonVariant.secondary,
+            variant: AppButtonVariant.secondary,
             isFullWidth: true,
             isLoading: running == BackupAction.restore,
             onPressed: busy ? null : () => _restore(context, ref),
           ),
           const SizedBox(height: AppSpacing.s8),
-          PixelButton(
+          AppButton(
             label: 'Disconnect',
             icon: Pixel.unlink,
-            variant: PixelButtonVariant.danger,
+            variant: AppButtonVariant.danger,
             isFullWidth: true,
             isLoading: running == BackupAction.disconnect,
             onPressed: busy ? null : () => _disconnect(context, ref),
@@ -182,14 +182,14 @@ class BackupSection extends ConsumerWidget {
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Restore data?',
       message:
           'Your local data will be replaced with the data from Google Sheets. '
           'This cannot be undone.',
       confirmLabel: 'Restore',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.clouddownload,
     );
     if (!confirmed || !context.mounted) return;
@@ -215,11 +215,11 @@ class BackupSection extends ConsumerWidget {
     required String success,
   }) {
     if (ok) {
-      messenger.showPixelSnackBar(success);
+      messenger.showAppSnackBar(success);
       return;
     }
     final error = ref.read(backupControllerProvider).error;
-    messenger.showPixelSnackBar(asFailure(error).toString(), isError: true);
+    messenger.showAppSnackBar(asFailure(error).toString(), isError: true);
   }
 }
 
@@ -306,10 +306,10 @@ class _RestoreDecisionBanner extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: PixelButton(
+                child: AppButton(
                   label: 'Keep Local',
-                  variant: PixelButtonVariant.secondary,
-                  size: PixelButtonSize.sm,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.sm,
                   isFullWidth: true,
 
                   isLoading: keepingLocal,
@@ -318,9 +318,9 @@ class _RestoreDecisionBanner extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s8),
               Expanded(
-                child: PixelButton(
+                child: AppButton(
                   label: 'Restore',
-                  size: PixelButtonSize.sm,
+                  size: AppButtonSize.sm,
                   isFullWidth: true,
                   isLoading: restoring,
                   onPressed: busy ? null : onRestore,

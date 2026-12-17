@@ -5,12 +5,12 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_chip.dart';
-import 'package:coinsole/core/widgets/pixel_confirm_dialog.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_chip.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/accounts/application/services/account_service.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
@@ -58,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             Expanded(
               child: allFailed
-                  ? PixelErrorView(
+                  ? AppErrorView(
                       failure: asFailure(salaryAsync.error),
                       onRetry: () {
                         ref.invalidate(salaryPeriodProvider);
@@ -96,14 +96,14 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _resetPin(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Reset PIN?',
       message:
           'Your current PIN will be removed. '
           'You\'ll be asked to create a new one.',
       confirmLabel: 'Reset',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.lock,
     );
     if (!confirmed) return;
@@ -132,7 +132,7 @@ class _SalaryPeriodSectionState extends ConsumerState<_SalaryPeriodSection> {
       onAdd: () => _open(context),
       child: async.when(
         loading: () => const _ChipsLoading(),
-        error: (e, _) => PixelErrorView(
+        error: (e, _) => AppErrorView(
           failure: asFailure(e),
           onRetry: () => ref.invalidate(salaryPeriodProvider),
           compact: true,
@@ -192,7 +192,7 @@ class _SalaryPeriodSectionState extends ConsumerState<_SalaryPeriodSection> {
                     runSpacing: AppSpacing.s8,
                     children: [
                       for (final p in byYear[year]!)
-                        PixelChip(
+                        AppChip(
                           label: p.name,
                           onTap: () => _open(context, existing: p),
                           onDelete: () => _delete(context, p),
@@ -216,7 +216,7 @@ class _SalaryPeriodSectionState extends ConsumerState<_SalaryPeriodSection> {
     final messenger = ScaffoldMessenger.of(context);
     final saved = await SalaryPeriodFormSheet.show(context, existing: existing);
     if (saved == true) {
-      messenger.showPixelSnackBar(
+      messenger.showAppSnackBar(
         existing == null ? 'Period created' : 'Period updated',
       );
     }
@@ -224,20 +224,20 @@ class _SalaryPeriodSectionState extends ConsumerState<_SalaryPeriodSection> {
 
   Future<void> _delete(BuildContext context, SalaryPeriodModel period) async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Delete period?',
       message: '"${period.name}" will be removed.',
       confirmLabel: 'Delete',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.trash,
     );
     if (!confirmed) return;
     try {
       await ref.read(salaryPeriodControllerProvider).delete(period.id);
-      messenger.showPixelSnackBar('Salary period deleted');
+      messenger.showAppSnackBar('Salary period deleted');
     } catch (_) {
-      messenger.showPixelSnackBar('Failed to delete', isError: true);
+      messenger.showAppSnackBar('Failed to delete', isError: true);
     }
   }
 }
@@ -288,7 +288,7 @@ class _CategorySection extends ConsumerWidget {
       onAdd: () => _open(context),
       child: async.when(
         loading: () => const _ChipsLoading(),
-        error: (e, _) => PixelErrorView(
+        error: (e, _) => AppErrorView(
           failure: asFailure(e),
           onRetry: () => ref.invalidate(categoriesProvider),
           compact: true,
@@ -324,7 +324,7 @@ class _CategorySection extends ConsumerWidget {
           runSpacing: AppSpacing.s8,
           children: [
             for (final c in items)
-              PixelChip(
+              AppChip(
                 label: c.name,
                 leadingColor: AppColors.fromHex(c.color),
                 onTap: () => _open(context, existing: c),
@@ -344,7 +344,7 @@ class _CategorySection extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final saved = await CategoryFormSheet.show(context, existing: existing);
     if (saved == true) {
-      messenger.showPixelSnackBar(
+      messenger.showAppSnackBar(
         existing == null ? 'Category created' : 'Category updated',
       );
     }
@@ -356,20 +356,20 @@ class _CategorySection extends ConsumerWidget {
     CategoryModel category,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Delete category?',
       message: '"${category.name}" will be removed.',
       confirmLabel: 'Delete',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.trash,
     );
     if (!confirmed) return;
     try {
       await ref.read(categoryControllerProvider).delete(category.id);
-      messenger.showPixelSnackBar('Category deleted');
+      messenger.showAppSnackBar('Category deleted');
     } catch (_) {
-      messenger.showPixelSnackBar('Failed to delete', isError: true);
+      messenger.showAppSnackBar('Failed to delete', isError: true);
     }
   }
 }
@@ -386,7 +386,7 @@ class _AccountSection extends ConsumerWidget {
       onAdd: () => _open(context),
       child: async.when(
         loading: () => const _ChipsLoading(),
-        error: (e, _) => PixelErrorView(
+        error: (e, _) => AppErrorView(
           failure: asFailure(e),
           onRetry: () => ref.invalidate(accountsProvider),
           compact: true,
@@ -425,7 +425,7 @@ class _AccountSection extends ConsumerWidget {
               for (final a in archived)
                 Opacity(
                   opacity: 0.5,
-                  child: PixelChip(
+                  child: AppChip(
                     label: a.name,
                     leadingColor: AppColors.fromHex(a.color),
                     onTap: () => _unarchive(context, ref, a),
@@ -442,7 +442,7 @@ class _AccountSection extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final saved = await AccountFormSheet.show(context, existing: existing);
     if (saved == true) {
-      messenger.showPixelSnackBar(
+      messenger.showAppSnackBar(
         existing == null ? 'Account created' : 'Account updated',
       );
     }
@@ -457,7 +457,7 @@ class _AccountSection extends ConsumerWidget {
     final controller = ref.read(accountControllerProvider);
     final used = await controller.hasTransactions(account.id);
     if (!context.mounted) return;
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: used ? 'Archive account?' : 'Delete account?',
       message: used
@@ -465,19 +465,19 @@ class _AccountSection extends ConsumerWidget {
               'and hidden from new transactions.'
           : '"${account.name}" will be removed.',
       confirmLabel: used ? 'Archive' : 'Delete',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: used ? Pixel.archive : Pixel.trash,
     );
     if (!confirmed) return;
     try {
       final result = await controller.remove(account.id);
-      messenger.showPixelSnackBar(
+      messenger.showAppSnackBar(
         result == AccountRemoval.archived
             ? 'Account archived'
             : 'Account deleted',
       );
     } catch (_) {
-      messenger.showPixelSnackBar('Failed to remove account', isError: true);
+      messenger.showAppSnackBar('Failed to remove account', isError: true);
     }
   }
 
@@ -494,7 +494,7 @@ class _AccountSection extends ConsumerWidget {
           .read(accountControllerProvider)
           .move(ids: [for (final a in active) a.id], from: from, to: to);
     } catch (_) {
-      messenger.showPixelSnackBar('Failed to reorder accounts', isError: true);
+      messenger.showAppSnackBar('Failed to reorder accounts', isError: true);
     }
   }
 
@@ -504,7 +504,7 @@ class _AccountSection extends ConsumerWidget {
     AccountModel account,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Unarchive account?',
       message: '"${account.name}" will be available for new transactions again.',
@@ -514,9 +514,9 @@ class _AccountSection extends ConsumerWidget {
     if (!confirmed) return;
     try {
       await ref.read(accountControllerProvider).unarchive(account.id);
-      messenger.showPixelSnackBar('Account restored');
+      messenger.showAppSnackBar('Account restored');
     } catch (_) {
-      messenger.showPixelSnackBar('Failed to restore account', isError: true);
+      messenger.showAppSnackBar('Failed to restore account', isError: true);
     }
   }
 }
@@ -674,7 +674,7 @@ class _DataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -683,7 +683,7 @@ class _DataCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.s12),
           child,
           const SizedBox(height: AppSpacing.section),
-          PixelButton(
+          AppButton(
             label: addLabel,
             icon: Pixel.plus,
             isFullWidth: true,
@@ -705,9 +705,9 @@ class _ChipsLoading extends StatelessWidget {
         spacing: AppSpacing.s8,
         runSpacing: AppSpacing.s8,
         children: const [
-          PixelChip(label: 'Placeholder'),
-          PixelChip(label: 'Category'),
-          PixelChip(label: 'Item'),
+          AppChip(label: 'Placeholder'),
+          AppChip(label: 'Category'),
+          AppChip(label: 'Item'),
         ],
       ),
     );
@@ -749,7 +749,7 @@ class _ResetPinTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PixelCard(
+    return AppCard(
       onTap: onTap,
       padding: AppSpacing.card,
       child: Row(

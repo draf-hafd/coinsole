@@ -5,12 +5,12 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_color_picker.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_color_picker.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_brand_colors.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
@@ -23,7 +23,7 @@ class AccountFormSheet extends ConsumerStatefulWidget {
   bool get isEditing => existing != null;
 
   static Future<bool?> show(BuildContext context, {AccountModel? existing}) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<bool>(
       context: context,
       builder: (_) => AccountFormSheet(existing: existing),
     );
@@ -34,7 +34,7 @@ class AccountFormSheet extends ConsumerStatefulWidget {
 }
 
 class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
-  static const _palette = [...accountBrandPalette, ...pixelColorPalette];
+  static const _palette = [...accountBrandPalette, ...appColorPalette];
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -50,7 +50,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
     super.initState();
     final existing = widget.existing;
     _nameController.text = existing?.name ?? '';
-    _color = existing?.color ?? pixelColorPalette.first;
+    _color = existing?.color ?? appColorPalette.first;
     _colorPicked = existing != null;
     _isSavings = existing?.isSavings ?? false;
     _openingController = AmountEditingController(
@@ -60,7 +60,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
 
   void _onNameChanged(String name) {
     if (_colorPicked) return;
-    setState(() => _color = brandColorFor(name) ?? pixelColorPalette.first);
+    setState(() => _color = brandColorFor(name) ?? appColorPalette.first);
   }
 
   @override
@@ -101,13 +101,13 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to save account';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: widget.isEditing ? 'EDIT ACCOUNT' : 'NEW ACCOUNT',
       child: SingleChildScrollView(
         padding: AppSpacing.form,
@@ -117,7 +117,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PixelFieldLabel('NAME'),
+              const AppFieldLabel('NAME'),
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
@@ -126,14 +126,14 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                     (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
               ),
               const SizedBox(height: AppSpacing.section),
-              const PixelFieldLabel('OPENING BALANCE'),
-              PixelAmountField(
+              const AppFieldLabel('OPENING BALANCE'),
+              AppAmountField(
                 controller: _openingController,
                 allowNegative: true,
               ),
               const SizedBox(height: AppSpacing.section),
-              const PixelFieldLabel('COLOR'),
-              PixelColorPicker(
+              const AppFieldLabel('COLOR'),
+              AppColorPicker(
                 palette: _palette,
                 selected: _color,
                 onChanged: (hex) => setState(() {
@@ -161,16 +161,16 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
                 ],
               ),
               const SizedBox(height: AppSpacing.s24),
-              PixelButton(
+              AppButton(
                 label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE ACCOUNT',
                 isFullWidth: true,
                 isLoading: _saving,
                 onPressed: _saving ? null : _submit,
               ),
               const SizedBox(height: AppSpacing.s12),
-              PixelButton(
+              AppButton(
                 label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
+                variant: AppButtonVariant.secondary,
                 isFullWidth: true,
                 onPressed: _saving ? null : () => Navigator.of(context).pop(),
               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/accounts_card.dart';
@@ -127,7 +127,7 @@ void main() {
 
     testWidgets('the list folds open and closed', (tester) async {
       await _pumpCollapsible(tester);
-      final card = find.byType(PixelCard);
+      final card = find.byType(AppCard);
       double height() => tester.getSize(card).height;
       double turns() =>
           tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns;

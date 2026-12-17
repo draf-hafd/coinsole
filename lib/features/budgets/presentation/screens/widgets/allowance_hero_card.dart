@@ -6,8 +6,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -31,7 +31,7 @@ class AllowanceHeroCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         elevated: true,
         padding: AppSpacing.card,
         child: allowance.mode == AllowanceMode.noPeriod
@@ -337,7 +337,7 @@ class _NoPeriod extends StatelessWidget {
           style: AppTextStyles.bodyNormal,
         ),
         const SizedBox(height: AppSpacing.section),
-        PixelButton(
+        AppButton(
           label: 'SET UP PERIOD',
           icon: Pixel.calendar,
           isFullWidth: true,

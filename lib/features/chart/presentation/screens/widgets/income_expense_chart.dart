@@ -6,8 +6,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 
@@ -75,7 +75,7 @@ class _IncomeExpenseChartState extends ConsumerState<IncomeExpenseChart> {
     final maxY = data.maxValue <= 0 ? 1.0 : data.maxValue * 1.2;
     final count = data.labels.length;
 
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -327,13 +327,13 @@ class _ViewToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        PixelSelectChip(
+        AppSelectChip(
           label: 'LINE',
           selected: view == ChartView.line,
           onTap: () => onChanged(ChartView.line),
         ),
         const SizedBox(width: AppSpacing.s6),
-        PixelSelectChip(
+        AppSelectChip(
           label: 'BAR',
           selected: view == ChartView.bar,
           onTap: () => onChanged(ChartView.bar),

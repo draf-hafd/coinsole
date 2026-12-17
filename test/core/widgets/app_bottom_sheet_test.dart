@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 
 Widget _host({bool? enableDrag}) => MaterialApp(
   home: Scaffold(
@@ -8,11 +8,11 @@ Widget _host({bool? enableDrag}) => MaterialApp(
       builder: (context) => TextButton(
         onPressed: () {
           Widget sheet(BuildContext _) =>
-              const PixelBottomSheetFrame(title: 'SHEET', child: Text('body'));
+              const AppBottomSheetFrame(title: 'SHEET', child: Text('body'));
           if (enableDrag == null) {
-            showPixelBottomSheet<void>(context: context, builder: sheet);
+            showAppBottomSheet<void>(context: context, builder: sheet);
           } else {
-            showPixelBottomSheet<void>(
+            showAppBottomSheet<void>(
               context: context,
               enableDrag: enableDrag,
               builder: sheet,

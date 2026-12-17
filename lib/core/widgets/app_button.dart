@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 
-enum PixelButtonVariant {
+enum AppButtonVariant {
   primary,
   secondary,
   danger,
@@ -12,32 +12,32 @@ enum PixelButtonVariant {
   surface,
 }
 
-enum PixelButtonSize { sm, md, lg }
+enum AppButtonSize { sm, md, lg }
 
-class PixelButton extends StatefulWidget {
-  const PixelButton({
+class AppButton extends StatefulWidget {
+  const AppButton({
     super.key,
     this.label,
     required this.onPressed,
     this.icon,
     this.trailingIcon,
-    this.variant = PixelButtonVariant.primary,
-    this.size = PixelButtonSize.md,
+    this.variant = AppButtonVariant.primary,
+    this.size = AppButtonSize.md,
     this.isLoading = false,
     this.isFullWidth = false,
     this.pressed = false,
     this.foregroundColor,
   }) : assert(
          label != null || icon != null,
-         'PixelButton butuh minimal label atau icon',
+         'AppButton butuh minimal label atau icon',
        );
 
   final String? label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final IconData? trailingIcon;
-  final PixelButtonVariant variant;
-  final PixelButtonSize size;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
   final bool isLoading;
   final bool isFullWidth;
 
@@ -46,10 +46,10 @@ class PixelButton extends StatefulWidget {
   final Color? foregroundColor;
 
   @override
-  State<PixelButton> createState() => _PixelButtonState();
+  State<AppButton> createState() => _AppButtonState();
 }
 
-class _PixelButtonState extends State<PixelButton>
+class _AppButtonState extends State<AppButton>
     with SingleTickerProviderStateMixin {
   bool _pressed = false;
 
@@ -60,73 +60,73 @@ class _PixelButtonState extends State<PixelButton>
 
   double get _shadowDepth {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 3;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 4;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 5;
     }
   }
 
   double get _height {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 34;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 44;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 52;
     }
   }
 
   EdgeInsets get _padding {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return const EdgeInsets.symmetric(horizontal: 12);
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return const EdgeInsets.symmetric(horizontal: 16);
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return const EdgeInsets.symmetric(horizontal: 20);
     }
   }
 
   double get _fontSize {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 11;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 13;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 15;
     }
   }
 
   double get _iconSize {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 14;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 16;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 18;
     }
   }
 
   double get _loaderSize {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 12;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 14;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 16;
     }
   }
 
-  _PixelButtonColors get _colors {
+  _AppButtonColors get _colors {
     if (_disabled) {
-      return _PixelButtonColors(
+      return _AppButtonColors(
         face: AppColors.surfaceVariant,
         shadow: AppColors.border,
         label: AppColors.textMuted,
@@ -135,50 +135,50 @@ class _PixelButtonState extends State<PixelButton>
     }
 
     switch (widget.variant) {
-      case PixelButtonVariant.primary:
-        return _PixelButtonColors(
+      case AppButtonVariant.primary:
+        return _AppButtonColors(
           face: AppColors.primary,
           shadow: const Color(0xFFB8922A),
           label: AppColors.textDark,
           border: const Color(0xFFB8922A),
         );
-      case PixelButtonVariant.secondary:
-        return _PixelButtonColors(
+      case AppButtonVariant.secondary:
+        return _AppButtonColors(
           face: AppColors.secondary,
           shadow: const Color(0xFFB86A10),
           label: Colors.white,
           border: const Color(0xFFB86A10),
         );
-      case PixelButtonVariant.danger:
-        return _PixelButtonColors(
+      case AppButtonVariant.danger:
+        return _AppButtonColors(
           face: AppColors.expense,
           shadow: const Color(0xFFA83232),
           label: Colors.white,
           border: const Color(0xFFA83232),
         );
-      case PixelButtonVariant.income:
-        return _PixelButtonColors(
+      case AppButtonVariant.income:
+        return _AppButtonColors(
           face: AppColors.income,
           shadow: const Color(0xFF3A5424),
           label: Colors.white,
           border: const Color(0xFF3A5424),
         );
-      case PixelButtonVariant.expense:
-        return _PixelButtonColors(
+      case AppButtonVariant.expense:
+        return _AppButtonColors(
           face: AppColors.expense,
           shadow: const Color(0xFFA83232),
           label: Colors.white,
           border: const Color(0xFFA83232),
         );
-      case PixelButtonVariant.ghost:
-        return _PixelButtonColors(
+      case AppButtonVariant.ghost:
+        return _AppButtonColors(
           face: AppColors.surface,
           shadow: AppColors.border,
           label: AppColors.textPrimary,
           border: AppColors.border,
         );
-      case PixelButtonVariant.surface:
-        return _PixelButtonColors(
+      case AppButtonVariant.surface:
+        return _AppButtonColors(
           face: AppColors.surfaceVariant,
           shadow: AppColors.border,
           label: AppColors.textPrimary,
@@ -255,7 +255,7 @@ class _PixelButtonState extends State<PixelButton>
                     if (widget.icon != null && !widget.isLoading) ...[
                       Icon(widget.icon, size: _iconSize, color: fg),
                       SizedBox(
-                        width: widget.size == PixelButtonSize.sm ? 4 : 6,
+                        width: widget.size == AppButtonSize.sm ? 4 : 6,
                       ),
                     ],
 
@@ -269,7 +269,7 @@ class _PixelButtonState extends State<PixelButton>
                         ),
                       ),
                       SizedBox(
-                        width: widget.size == PixelButtonSize.sm ? 4 : 6,
+                        width: widget.size == AppButtonSize.sm ? 4 : 6,
                       ),
                     ],
 
@@ -292,7 +292,7 @@ class _PixelButtonState extends State<PixelButton>
 
                     if (widget.trailingIcon != null && !widget.isLoading) ...[
                       SizedBox(
-                        width: widget.size == PixelButtonSize.sm ? 4 : 6,
+                        width: widget.size == AppButtonSize.sm ? 4 : 6,
                       ),
                       Icon(widget.trailingIcon, size: _iconSize, color: fg),
                     ],
@@ -315,68 +315,68 @@ class _PixelButtonState extends State<PixelButton>
   }
 }
 
-class PixelIconButton extends StatefulWidget {
-  const PixelIconButton({
+class AppIconButton extends StatefulWidget {
+  const AppIconButton({
     super.key,
     required this.icon,
     required this.onPressed,
-    this.variant = PixelButtonVariant.ghost,
-    this.size = PixelButtonSize.md,
+    this.variant = AppButtonVariant.ghost,
+    this.size = AppButtonSize.md,
     this.foregroundColor,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
-  final PixelButtonVariant variant;
-  final PixelButtonSize size;
+  final AppButtonVariant variant;
+  final AppButtonSize size;
 
   final Color? foregroundColor;
 
   @override
-  State<PixelIconButton> createState() => _PixelIconButtonState();
+  State<AppIconButton> createState() => _AppIconButtonState();
 }
 
-class _PixelIconButtonState extends State<PixelIconButton> {
+class _AppIconButtonState extends State<AppIconButton> {
   bool _pressed = false;
 
   bool get _disabled => widget.onPressed == null;
 
   double get _boxSize {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 32;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 40;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 48;
     }
   }
 
   double get _iconSize {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 14;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 18;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 22;
     }
   }
 
   double get _shadowDepth {
     switch (widget.size) {
-      case PixelButtonSize.sm:
+      case AppButtonSize.sm:
         return 2;
-      case PixelButtonSize.md:
+      case AppButtonSize.md:
         return 3;
-      case PixelButtonSize.lg:
+      case AppButtonSize.lg:
         return 4;
     }
   }
 
-  _PixelButtonColors get _colors {
+  _AppButtonColors get _colors {
     if (_disabled) {
-      return _PixelButtonColors(
+      return _AppButtonColors(
         face: AppColors.surfaceVariant,
         shadow: AppColors.border,
         label: AppColors.textMuted,
@@ -384,44 +384,44 @@ class _PixelIconButtonState extends State<PixelIconButton> {
       );
     }
     switch (widget.variant) {
-      case PixelButtonVariant.primary:
-        return _PixelButtonColors(
+      case AppButtonVariant.primary:
+        return _AppButtonColors(
           face: AppColors.primary,
           shadow: const Color(0xFFB8922A),
           label: AppColors.textDark,
           border: const Color(0xFFB8922A),
         );
-      case PixelButtonVariant.secondary:
-        return _PixelButtonColors(
+      case AppButtonVariant.secondary:
+        return _AppButtonColors(
           face: AppColors.secondary,
           shadow: const Color(0xFFB86A10),
           label: Colors.white,
           border: const Color(0xFFB86A10),
         );
-      case PixelButtonVariant.danger:
-      case PixelButtonVariant.expense:
-        return _PixelButtonColors(
+      case AppButtonVariant.danger:
+      case AppButtonVariant.expense:
+        return _AppButtonColors(
           face: AppColors.expense,
           shadow: const Color(0xFFA83232),
           label: Colors.white,
           border: const Color(0xFFA83232),
         );
-      case PixelButtonVariant.income:
-        return _PixelButtonColors(
+      case AppButtonVariant.income:
+        return _AppButtonColors(
           face: AppColors.income,
           shadow: const Color(0xFF3A5424),
           label: Colors.white,
           border: const Color(0xFF3A5424),
         );
-      case PixelButtonVariant.ghost:
-        return _PixelButtonColors(
+      case AppButtonVariant.ghost:
+        return _AppButtonColors(
           face: AppColors.surface,
           shadow: AppColors.border,
           label: AppColors.textPrimary,
           border: AppColors.border,
         );
-      case PixelButtonVariant.surface:
-        return _PixelButtonColors(
+      case AppButtonVariant.surface:
+        return _AppButtonColors(
           face: AppColors.surfaceVariant,
           shadow: const Color(0xFF0D0D0D),
           label: AppColors.textPrimary,
@@ -478,8 +478,8 @@ class _PixelIconButtonState extends State<PixelIconButton> {
   }
 }
 
-class _PixelButtonColors {
-  const _PixelButtonColors({
+class _AppButtonColors {
+  const _AppButtonColors({
     required this.face,
     required this.shadow,
     required this.label,

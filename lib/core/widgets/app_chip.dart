@@ -4,11 +4,11 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:pixelarticons/pixel.dart';
 
-/// A pixel-style data chip: optional leading color dot, a label, and an
+/// A compact data chip: optional leading color dot, a label, and an
 /// optional trailing × delete button. Tapping the body fires [onTap]; tapping
 /// the × fires [onDelete] only.
-class PixelChip extends StatelessWidget {
-  const PixelChip({
+class AppChip extends StatelessWidget {
+  const AppChip({
     super.key,
     required this.label,
     this.leadingColor,

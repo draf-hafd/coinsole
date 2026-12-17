@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 
-const List<String> pixelColorPalette = [
+const List<String> appColorPalette = [
   '#7D9B76',
   '#5F8A8B',
   '#8B6355',
@@ -23,12 +23,12 @@ const List<String> pixelColorPalette = [
   '#8C8C7B',
 ];
 
-class PixelColorPicker extends StatelessWidget {
-  const PixelColorPicker({
+class AppColorPicker extends StatelessWidget {
+  const AppColorPicker({
     super.key,
     required this.selected,
     required this.onChanged,
-    this.palette = pixelColorPalette,
+    this.palette = appColorPalette,
   });
 
   final String selected;

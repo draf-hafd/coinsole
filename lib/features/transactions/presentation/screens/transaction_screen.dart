@@ -9,11 +9,11 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_confirm_dialog.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
 import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
@@ -52,7 +52,7 @@ class TransactionScreen extends ConsumerWidget {
             Expanded(
               child: switch (transactionsAsync) {
                 AsyncValue(:final value?) => _buildList(context, ref, value),
-                AsyncValue(:final error?) => PixelErrorView(
+                AsyncValue(:final error?) => AppErrorView(
                   failure: asFailure(error),
                   onRetry: () =>
                       ref.invalidate(transactionsControllerProvider),
@@ -210,7 +210,7 @@ class TransactionScreen extends ConsumerWidget {
       if (!context.mounted) return;
       await TransactionFormSheet.show(context, existing: parent);
     } on Failure catch (e) {
-      messenger.showPixelSnackBar(e.message, isError: true);
+      messenger.showAppSnackBar(e.message, isError: true);
     }
   }
 
@@ -224,12 +224,12 @@ class TransactionScreen extends ConsumerWidget {
   }
 
   Future<bool> _confirmDelete(BuildContext context) {
-    return showPixelConfirm(
+    return showAppConfirm(
       context,
       title: 'Delete transaction?',
       message: 'This action cannot be undone.',
       confirmLabel: 'Delete',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.trash,
     );
   }
@@ -244,13 +244,13 @@ class TransactionScreen extends ConsumerWidget {
         .read(transactionsControllerProvider.notifier)
         .delete(tx.id);
     if (ok) {
-      messenger.showPixelSnackBar('Transaction deleted');
+      messenger.showAppSnackBar('Transaction deleted');
       return;
     }
 
     final error = ref.read(transactionsControllerProvider).error;
     final message = error is Failure ? error.message : 'Failed to delete';
-    messenger.showPixelSnackBar(message, isError: true);
+    messenger.showAppSnackBar(message, isError: true);
     ref.invalidate(transactionsControllerProvider);
   }
 }
@@ -356,7 +356,7 @@ class _DateGroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PixelCard(
+    return AppCard(
       padding: const EdgeInsets.all(AppSpacing.s8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,7 +375,7 @@ class _DateGroupCard extends StatelessWidget {
             ),
           ),
 
-          PixelCard(child: Column(children: items)),
+          AppCard(child: Column(children: items)),
         ],
       ),
     );

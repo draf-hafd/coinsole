@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 
-class PixelPinPad extends StatelessWidget {
-  const PixelPinPad({
+class PinPad extends StatelessWidget {
+  const PinPad({
     super.key,
     required this.onDigit,
     required this.onBackspace,

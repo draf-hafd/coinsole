@@ -4,9 +4,9 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_expandable.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_expandable.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';
 import 'package:coinsole/features/budgets/presentation/screens/widgets/budget_form_sheet.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/category_transactions_sheet.dart';
@@ -39,7 +39,7 @@ class _BudgetCardState extends State<BudgetCard> {
 
     final sections = <Widget>[
       if (canSet)
-        PixelButton(
+        AppButton(
           label: 'SET BUDGET',
           icon: Pixel.plus,
           isFullWidth: true,
@@ -88,7 +88,7 @@ class _BudgetCardState extends State<BudgetCard> {
         const SizedBox(height: AppSpacing.s8),
         SizedBox(
           width: double.infinity,
-          child: PixelCard(
+          child: AppCard(
             padding: AppSpacing.card,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,7 +120,7 @@ class _BudgetCardState extends State<BudgetCard> {
           _row(item),
         ],
         if (hidden > 0) ...[
-          PixelExpandable(
+          AppExpandable(
             expanded: expanded,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -430,7 +430,7 @@ class _MoreButton extends StatelessWidget {
             const SizedBox(width: AppSpacing.s4),
             AnimatedRotation(
               turns: expanded ? 0.5 : 0,
-              duration: PixelExpandable.duration,
+              duration: AppExpandable.duration,
               curve: Curves.easeOut,
               child: const Icon(
                 Pixel.chevrondown,

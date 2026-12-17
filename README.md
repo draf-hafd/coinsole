@@ -144,7 +144,7 @@ Deliberate exceptions, so they are not mistaken for drift:
 - **`backup` has no `domain/`.** [`backup_serialization.dart`](lib/features/backup/data/backup_serialization.dart) serialises Drift row classes directly, since a backup is a snapshot of the database rather than a business entity. For the same reason it sits at the root of `data/` instead of under `datasources/`.
 - **`backup/application/auto_backup_coordinator.dart`** sits at the root of `application/` rather than in `services/`. It is a scheduler (debounce timer + dirty flag), not a business service.
 - **`settings` is presentation-only.** [`settings_screen.dart`](lib/features/settings/presentation/screens/settings_screen.dart) is a composition surface — it renders widgets and controllers owned by `accounts`, `auth`, `backup`, `categories`, and `salary_period`, and holds no state of its own.
-- **`auth` keeps widgets at `presentation/widgets/`** rather than nested under `screens/`, because `PinScaffold`, `PinPrompt`, and `PixelPinPad` are shared between the Set PIN and Unlock screens. Every other feature nests widgets under the screens that use them.
+- **`auth` keeps widgets at `presentation/widgets/`** rather than nested under `screens/`, because `PinScaffold`, `PinPrompt`, and `PinPad` are shared between the Set PIN and Unlock screens. Every other feature nests widgets under the screens that use them.
 
 The rules above are also documented for contributors in [CLAUDE.md](CLAUDE.md).
 
@@ -161,7 +161,7 @@ lib/
 │   ├── router/      app_router.dart (go_router)
 │   ├── theme/       app_theme, app_color, app_sizing, app_spacing, app_text_style
 │   ├── utils/       currency & thousands-separator formatters
-│   └── widgets/     shared pixel components (PixelCard, PixelButton, PixelChip, …)
+│   └── widgets/     shared components (AppCard, AppButton, AppChip, …)
 ├── features/
 │   ├── accounts/        account balances, transfers, adjust balance, account page
 │   ├── auth/            PIN lock + Google sign-in (for backup)
@@ -283,7 +283,7 @@ flutter analyze           # lint
 | DAOs | Transactions, categories, salary periods, accounts, budgets, savings transfers, chart, summary, plus range-filter behaviour |
 | Services & controllers | PIN hashing and verification, forgot-PIN reset orchestration, account balances and history, account brand colors, the daily allowance and savings calculation, budget progress and pace, dashboard aggregation, chart and transaction services, daily totals, auth and PIN controllers, refreshing every tab after a transaction changes |
 | Backup | Serialization, restore, full-database replace, disconnect, auto-backup coordinator, metadata store, the restore-decision guard, and the Settings backup card |
-| Widgets | Transaction form and list rows, the Home accounts card and budget card, the hero card, the budget and account form sheets, *Adjust balance*, PIN screens, and the shared pixel components (bottom nav, bottom sheet, button, color picker, `PixelErrorView`) |
+| Widgets | Transaction form and list rows, the Home accounts card and budget card, the hero card, the budget and account form sheets, *Adjust balance*, PIN screens, and the shared pixel components (bottom nav, bottom sheet, button, color picker, `AppErrorView`) |
 | Core | Database setup, schema migrations, full wipe, cache store, `Failure` mapping, router gating, the add button's initial date |
 
 ---

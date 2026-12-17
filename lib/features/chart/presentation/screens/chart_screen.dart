@@ -4,8 +4,8 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_filter_bar.dart';
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_summary_row.dart';
@@ -51,7 +51,7 @@ class ChartScreen extends ConsumerWidget {
     WidgetRef ref,
   ) {
     if (chartAsync.hasError && !chartAsync.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(chartAsync.error),
         onRetry: () => ref.invalidate(chartProvider),
         fill: true,
@@ -105,7 +105,7 @@ class _ChartLoading extends StatelessWidget {
         children: [
           ChartSummaryRow(data: placeholder),
           const SizedBox(height: AppSpacing.section),
-          PixelCard(
+          AppCard(
             padding: AppSpacing.card,
             child: SizedBox(
               height: 220,
@@ -136,7 +136,7 @@ class _CardMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Align(
         alignment: Alignment.centerLeft,

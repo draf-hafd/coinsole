@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/error/failure.dart';
-import 'package:coinsole/core/widgets/pixel_color_picker.dart';
+import 'package:coinsole/core/widgets/app_color_picker.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_form_sheet.dart';
@@ -90,7 +90,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'Dompet');
     await tester.enterText(find.byType(TextFormField).at(1), '85000');
     await save(tester);
-    expect(controller.created, [('Dompet', pixelColorPalette.first, 85000.0)]);
+    expect(controller.created, [('Dompet', appColorPalette.first, 85000.0)]);
     expect(find.text('NEW ACCOUNT'), findsNothing);
   });
 
@@ -125,18 +125,18 @@ void main() {
   testWidgets('a color picked by hand is kept when the name changes',
       (tester) async {
     await open(tester);
-    final swatch = find.byKey(ValueKey(pixelColorPalette[3]));
+    final swatch = find.byKey(ValueKey(appColorPalette[3]));
     await tester.ensureVisible(swatch);
     await tester.tap(swatch);
     await tester.pump();
     await tester.enterText(find.byType(TextFormField).at(0), 'Dana');
     await save(tester);
-    expect(controller.created.single.$2, pixelColorPalette[3]);
+    expect(controller.created.single.$2, appColorPalette[3]);
   });
 
   testWidgets('brand colors come first in the picker', (tester) async {
     await open(tester);
-    final picker = tester.widget<PixelColorPicker>(find.byType(PixelColorPicker));
+    final picker = tester.widget<AppColorPicker>(find.byType(AppColorPicker));
     expect(picker.palette.take(5), [
       '#386694',
       '#4791C2',
@@ -144,7 +144,7 @@ void main() {
       '#D8A246',
       '#46915F',
     ]);
-    expect(picker.palette.skip(5), pixelColorPalette);
+    expect(picker.palette.skip(5), appColorPalette);
   });
 
   testWidgets('a new account is not a savings account by default',

@@ -3,8 +3,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 
-class PixelSelectChip extends StatelessWidget {
-  const PixelSelectChip({
+class AppSelectChip extends StatelessWidget {
+  const AppSelectChip({
     super.key,
     required this.label,
     required this.selected,

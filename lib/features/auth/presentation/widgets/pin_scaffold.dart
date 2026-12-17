@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/features/auth/presentation/widgets/pin_prompt.dart';
-import 'package:coinsole/features/auth/presentation/widgets/pixel_pin_pad.dart';
+import 'package:coinsole/features/auth/presentation/widgets/pin_pad.dart';
 
 class PinLine {
   const PinLine(this.text) : error = false;
@@ -117,7 +117,7 @@ class _PinScaffoldState extends State<PinScaffold>
                   AnimatedOpacity(
                     opacity: widget.keypadEnabled ? 1 : 0.35,
                     duration: const Duration(milliseconds: 200),
-                    child: PixelPinPad(
+                    child: PinPad(
                       onDigit: widget.onDigit,
                       onBackspace: widget.onBackspace,
                       enabled: widget.keypadEnabled,

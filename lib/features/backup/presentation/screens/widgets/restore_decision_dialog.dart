@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:pixelarticons/pixel.dart';
 
 enum RestoreDecision { restore, keepLocal }
@@ -34,7 +34,7 @@ Future<RestoreDecision?> showRestoreDecisionDialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-      child: PixelCard(
+      child: AppCard(
         elevated: true,
         padding: AppSpacing.card,
         child: Column(
@@ -69,10 +69,10 @@ Future<RestoreDecision?> showRestoreDecisionDialog(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: PixelButton(
+                  child: AppButton(
                     label: 'Keep Local',
-                    variant: PixelButtonVariant.secondary,
-                    size: PixelButtonSize.sm,
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.sm,
                     isFullWidth: true,
                     onPressed: () =>
                         Navigator.pop(ctx, RestoreDecision.keepLocal),
@@ -80,9 +80,9 @@ Future<RestoreDecision?> showRestoreDecisionDialog(
                 ),
                 const SizedBox(width: AppSpacing.s12),
                 Expanded(
-                  child: PixelButton(
+                  child: AppButton(
                     label: 'Restore',
-                    size: PixelButtonSize.sm,
+                    size: AppButtonSize.sm,
                     isFullWidth: true,
                     onPressed: () =>
                         Navigator.pop(ctx, RestoreDecision.restore),

@@ -4,8 +4,8 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 
 /// Small uppercase label shown above a form field (AMOUNT, DATE, …).
-class PixelFieldLabel extends StatelessWidget {
-  const PixelFieldLabel(this.text, {super.key});
+class AppFieldLabel extends StatelessWidget {
+  const AppFieldLabel(this.text, {super.key});
 
   final String text;
 

@@ -66,7 +66,7 @@ Empat penyimpangan berikut **disengaja** — jangan "dirapikan" tanpa alasan kua
 - **`backup` tanpa `domain/`.** `backup_serialization.dart` men-serialize row class Drift secara langsung, karena backup adalah snapshot database, bukan entity bisnis. Alasan yang sama membuatnya berada di root `data/`, bukan di `datasources/`.
 - **`backup/application/auto_backup_coordinator.dart`** di root `application/`, bukan `services/` — dia scheduler (debounce timer + dirty flag), bukan business service.
 - **`settings` presentation-only.** `settings_screen.dart` adalah permukaan komposisi: merender widget dan controller milik `accounts`, `auth`, `backup`, `categories`, dan `salary_period`, tanpa state sendiri.
-- **`auth` menaruh widget di `presentation/widgets/`** (sejajar `screens/`), karena `PinScaffold`, `PinPrompt`, dan `PixelPinPad` dipakai bersama oleh Set PIN dan Unlock screen.
+- **`auth` menaruh widget di `presentation/widgets/`** (sejajar `screens/`), karena `PinScaffold`, `PinPrompt`, dan `PinPad` dipakai bersama oleh Set PIN dan Unlock screen.
 
 ---
 
@@ -92,13 +92,13 @@ lib/
 │   │   ├── app_spacing.dart
 │   │   └── app_text_style.dart
 │   ├── utils/
-│   │   ├── amount_editing_controller.dart ← nilai nominal bertanda untuk PixelAmountField
+│   │   ├── amount_editing_controller.dart ← nilai nominal bertanda untuk AppAmountField
 │   │   ├── currency_formatter.dart
 │   │   └── thousands_input_formatter.dart ← format ribuan, jaga kursor, batas 12 digit
-│   └── widgets/                    ← komponen pixel dipakai lintas-feature
-│       ├── pixel_card.dart
-│       ├── pixel_button.dart
-│       ├── pixel_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
+│   └── widgets/                    ← komponen bersama dipakai lintas-feature
+│       ├── app_card.dart
+│       ├── app_button.dart
+│       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
 │       └── …                       ← chip, bottom nav, bottom sheet, color picker, confirm dialog, error view
 ├── features/
 │   ├── accounts/       ← rekening: saldo, transfer, adjust balance
@@ -114,7 +114,7 @@ lib/
 └── main.dart
 ```
 
-Widget di `core/widgets/` dipakai lintas-feature. Widget yang cuma dipakai satu feature tetap tinggal di `features/<feature>/presentation/screens/widgets/`.
+Widget di `core/widgets/` dipakai lintas-feature dan memakai awalan `App*` (`AppCard`, `AppButton`, …). Widget yang cuma dipakai satu feature tetap tinggal di `features/<feature>/presentation/screens/widgets/`.
 
 ---
 

@@ -9,13 +9,13 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_confirm_dialog.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_model.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_pace.dart';
 import 'package:coinsole/features/budgets/presentation/controllers/budget_controller.dart';
@@ -34,7 +34,7 @@ class BudgetFormSheet extends ConsumerWidget {
     BuildContext context, {
     required SalaryPeriodModel period,
   }) {
-    return showPixelBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       enableDrag: false,
       builder: (_) => BudgetFormSheet(period: period),
@@ -48,7 +48,7 @@ class BudgetFormSheet extends ConsumerWidget {
     final target = ref.watch(savingsTargetProvider(period.id));
     final error = categories.error ?? budgets.error ?? target.error;
 
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: 'BUDGET · ${period.name.toUpperCase()}',
       child: switch ((
         categories.valueOrNull,
@@ -61,7 +61,7 @@ class BudgetFormSheet extends ConsumerWidget {
           budgets: current,
           savingsTarget: savings,
         ),
-        _ when error != null => PixelErrorView(
+        _ when error != null => AppErrorView(
           failure: asFailure(error),
           onRetry: () {
             ref.invalidate(categoriesProvider);
@@ -143,13 +143,13 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       _savingsTarget != _initialSavings;
 
   Future<void> _confirmDiscard() async {
-    final discard = await showPixelConfirm(
+    final discard = await showAppConfirm(
       context,
       title: 'Discard changes?',
       message: 'Your budget changes have not been saved.',
       confirmLabel: 'Discard',
       cancelLabel: 'Keep editing',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
     );
     if (discard && mounted) Navigator.of(context).pop();
   }
@@ -182,7 +182,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to save budget';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
   }
 
@@ -231,7 +231,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
         ),
         Padding(
           padding: AppSpacing.form,
-          child: PixelButton(
+          child: AppButton(
             label: 'SAVE BUDGET',
             isFullWidth: true,
             isLoading: _saving,
@@ -263,7 +263,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
         children: [
           Text('SAVINGS', style: AppTextStyles.overlineLg),
           const SizedBox(height: AppSpacing.s6),
-          PixelAmountField(controller: _savings, showClear: true),
+          AppAmountField(controller: _savings, showClear: true),
         ],
       ),
     );
@@ -290,7 +290,7 @@ class _BudgetFormState extends ConsumerState<_BudgetForm> {
             ],
           ),
           const SizedBox(height: AppSpacing.s6),
-          PixelAmountField(
+          AppAmountField(
             controller: _controllers[category.id]!,
             showClear: true,
           ),
@@ -382,7 +382,7 @@ class _PaceChoice extends StatelessWidget {
         children: [
           Text('PACE', style: AppTextStyles.overlineSm),
           for (final pace in BudgetPace.values)
-            PixelSelectChip(
+            AppSelectChip(
               label: pace.name.toUpperCase(),
               selected: pace == selected,
               onTap: () => onSelect(pace),

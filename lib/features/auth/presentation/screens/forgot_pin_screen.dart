@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
 import 'package:coinsole/features/auth/presentation/controllers/pin_controller.dart';
 import 'package:pixelarticons/pixel.dart';
 
@@ -80,7 +80,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                   style: AppTextStyles.titleLg,
                 ),
                 SizedBox(height: AppSpacing.s8),
-                PixelCard(
+                AppCard(
                   padding: AppSpacing.card,
                   child: Text(
                     'This will permanently erase all transactions, categories, '
@@ -93,7 +93,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                   ),
                 ),
                 SizedBox(height: AppSpacing.section),
-                const PixelFieldLabel('TYPE DELETE TO CONFIRM'),
+                const AppFieldLabel('TYPE DELETE TO CONFIRM'),
                 TextField(
                   controller: _controller,
                   textCapitalization: TextCapitalization.characters,
@@ -110,9 +110,9 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                   ),
                 ],
                 SizedBox(height: AppSpacing.section),
-                PixelButton(
+                AppButton(
                   label: 'Erase & Reset PIN',
-                  variant: PixelButtonVariant.danger,
+                  variant: AppButtonVariant.danger,
                   isFullWidth: true,
                   isLoading: _submitting,
                   onPressed: _canSubmit ? _submit : null,

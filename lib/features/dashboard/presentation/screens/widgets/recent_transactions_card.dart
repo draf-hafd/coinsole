@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_list_item.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -16,7 +16,7 @@ class RecentTransactionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         child: Column(
           children: [
             for (var i = 0; i < items.length; i++) ...[

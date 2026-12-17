@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
@@ -46,13 +46,13 @@ class ChartFilterBar extends ConsumerWidget {
               for (final (unit, label) in _units)
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.s6),
-                  child: PixelSelectChip(
+                  child: AppSelectChip(
                     label: label,
                     selected: !filter.isSalaryPeriod && filter.unit == unit,
                     onTap: () => set(ChartFilter(unit: unit)),
                   ),
                 ),
-              PixelSelectChip(
+              AppSelectChip(
                 label: 'PERIOD',
                 selected: filter.isSalaryPeriod,
                 onTap: () => _selectCurrentPeriod(ref),
@@ -122,11 +122,11 @@ class _PeriodNavigator extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
       child: Row(
         children: [
-          PixelButton(
+          AppButton(
             onPressed: onPrev,
             icon: Pixel.chevronleft,
-            variant: PixelButtonVariant.ghost,
-            size: PixelButtonSize.sm,
+            variant: AppButtonVariant.ghost,
+            size: AppButtonSize.sm,
             foregroundColor: AppColors.primary,
           ),
           Expanded(
@@ -141,11 +141,11 @@ class _PeriodNavigator extends StatelessWidget {
               ),
             ),
           ),
-          PixelButton(
+          AppButton(
             onPressed: onNext,
             icon: Pixel.chevronright,
-            variant: PixelButtonVariant.ghost,
-            size: PixelButtonSize.sm,
+            variant: AppButtonVariant.ghost,
+            size: AppButtonSize.sm,
             foregroundColor: AppColors.primary,
           ),
         ],

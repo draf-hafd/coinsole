@@ -4,11 +4,11 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
 import 'package:coinsole/core/utils/thousands_input_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
-class PixelAmountField extends StatefulWidget {
-  const PixelAmountField({
+class AppAmountField extends StatefulWidget {
+  const AppAmountField({
     super.key,
     required this.controller,
     this.allowNegative = false,
@@ -22,10 +22,10 @@ class PixelAmountField extends StatefulWidget {
   final FormFieldValidator<String>? validator;
 
   @override
-  State<PixelAmountField> createState() => _PixelAmountFieldState();
+  State<AppAmountField> createState() => _AppAmountFieldState();
 }
 
-class _PixelAmountFieldState extends State<PixelAmountField> {
+class _AppAmountFieldState extends State<AppAmountField> {
   final _focusNode = FocusNode();
 
   @override
@@ -91,12 +91,12 @@ class _PixelAmountFieldState extends State<PixelAmountField> {
         if (!widget.allowNegative) return field;
         return Row(
           children: [
-            PixelButton(
+            AppButton(
               label: '+/-',
-              size: PixelButtonSize.sm,
+              size: AppButtonSize.sm,
               variant: controller.isNegative
-                  ? PixelButtonVariant.expense
-                  : PixelButtonVariant.surface,
+                  ? AppButtonVariant.expense
+                  : AppButtonVariant.surface,
               onPressed: controller.toggleSign,
             ),
             const SizedBox(width: AppSpacing.s8),

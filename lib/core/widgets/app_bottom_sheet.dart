@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:pixelarticons/pixel.dart';
 
-Future<T?> showPixelBottomSheet<T>({
+Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool enableDrag = true,
@@ -34,8 +34,8 @@ Future<T?> showPixelBottomSheet<T>({
   );
 }
 
-class PixelBottomSheetFrame extends StatelessWidget {
-  const PixelBottomSheetFrame({
+class AppBottomSheetFrame extends StatelessWidget {
+  const AppBottomSheetFrame({
     super.key,
     required this.child,
     required this.title,
@@ -65,12 +65,12 @@ class PixelBottomSheetFrame extends StatelessWidget {
           constraints: BoxConstraints(maxHeight: size.height * 0.85),
           child: SizedBox(
             width: double.infinity,
-            child: PixelCard(
+            child: AppCard(
               elevated: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _PixelSheetHeader(title: title),
+                  _AppSheetHeader(title: title),
                   Flexible(child: child),
                 ],
               ),
@@ -82,8 +82,8 @@ class PixelBottomSheetFrame extends StatelessWidget {
   }
 }
 
-class _PixelSheetHeader extends StatelessWidget {
-  const _PixelSheetHeader({required this.title});
+class _AppSheetHeader extends StatelessWidget {
+  const _AppSheetHeader({required this.title});
   final String title;
 
   @override

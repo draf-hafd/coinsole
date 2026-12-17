@@ -5,10 +5,10 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_history_controller.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_amount.dart';
@@ -55,7 +55,7 @@ class AccountDetailScreen extends ConsumerWidget {
           children: [
             Row(
               children: [
-                PixelIconButton(
+                AppIconButton(
                   icon: Pixel.chevronleft,
                   onPressed: () => context.pop(),
                 ),
@@ -70,7 +70,7 @@ class AccountDetailScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.section),
-            PixelCard(
+            AppCard(
               elevated: true,
               padding: AppSpacing.card,
               child: Column(
@@ -95,7 +95,7 @@ class AccountDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.section),
-            PixelButton(
+            AppButton(
               label: 'ADJUST BALANCE',
               icon: Pixel.edit,
               isFullWidth: true,
@@ -122,7 +122,7 @@ class AccountDetailScreen extends ConsumerWidget {
   Future<void> _adjust(BuildContext context, AccountBalance balance) async {
     final messenger = ScaffoldMessenger.of(context);
     final adjusted = await AdjustBalanceSheet.show(context, balance: balance);
-    if (adjusted == true) messenger.showPixelSnackBar('Balance adjusted');
+    if (adjusted == true) messenger.showAppSnackBar('Balance adjusted');
   }
 }
 
@@ -144,7 +144,7 @@ class _History extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (async.hasError && !async.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(async.error),
         onRetry: onRetry,
         compact: true,
@@ -153,7 +153,7 @@ class _History extends StatelessWidget {
     final items = async.valueOrNull;
     if (items == null) return const LinearProgressIndicator();
     if (items.isEmpty) {
-      return PixelCard(
+      return AppCard(
         padding: AppSpacing.card,
         child: Text(
           'No transactions yet.',
@@ -164,7 +164,7 @@ class _History extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PixelCard(
+        AppCard(
           child: Column(
             children: [
               for (var i = 0; i < items.length; i++) ...[
@@ -179,9 +179,9 @@ class _History extends StatelessWidget {
         ),
         if (hasMore) ...[
           const SizedBox(height: AppSpacing.s12),
-          PixelButton(
+          AppButton(
             label: 'LOAD MORE',
-            variant: PixelButtonVariant.surface,
+            variant: AppButtonVariant.surface,
             isFullWidth: true,
             onPressed: onLoadMore,
           ),

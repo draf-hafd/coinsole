@@ -7,10 +7,10 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_expandable.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_expandable.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_amount.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_form_sheet.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -29,7 +29,7 @@ class AccountsCard extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
 
     if (async.hasError && !async.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(async.error),
         onRetry: () => ref.invalidate(accountBalancesProvider),
         compact: true,
@@ -39,7 +39,7 @@ class AccountsCard extends ConsumerWidget {
     if (items == null) {
       return const SizedBox(
         width: double.infinity,
-        child: PixelCard(
+        child: AppCard(
           padding: AppSpacing.card,
           child: LinearProgressIndicator(),
         ),
@@ -71,7 +71,7 @@ class AccountsCard extends ConsumerWidget {
 
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: collapsible
@@ -84,7 +84,7 @@ class AccountsCard extends ConsumerWidget {
                     onTap: () =>
                         ref.read(accountsExpandedProvider.notifier).toggle(),
                   ),
-                  PixelExpandable(
+                  AppExpandable(
                     expanded: expanded,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -160,7 +160,7 @@ class _SummaryRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.s4),
             AnimatedRotation(
               turns: expanded ? 0.5 : 0,
-              duration: PixelExpandable.duration,
+              duration: AppExpandable.duration,
               curve: Curves.easeOut,
               child: const Icon(
                 Pixel.chevrondown,
@@ -240,7 +240,7 @@ class _EmptyAccounts extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         padding: AppSpacing.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +252,7 @@ class _EmptyAccounts extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.section),
-            PixelButton(
+            AppButton(
               label: 'ADD ACCOUNT',
               icon: Pixel.plus,
               isFullWidth: true,

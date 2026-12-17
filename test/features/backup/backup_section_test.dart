@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/backup_section.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/restore_decision_dialog.dart';
 import 'package:coinsole/features/backup/presentation/states/backup_state.dart';
@@ -34,7 +34,7 @@ Future<void> _setNarrowSurface(WidgetTester tester) async {
 Finder _spinnerInsideButton(String label) => find.descendant(
       of: find.ancestor(
         of: find.text(label),
-        matching: find.byType(PixelButton),
+        matching: find.byType(AppButton),
       ),
       matching: find.byType(CircularProgressIndicator),
     );

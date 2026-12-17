@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
-class PixelErrorView extends StatelessWidget {
-  const PixelErrorView({
+class AppErrorView extends StatelessWidget {
+  const AppErrorView({
     required this.failure,
     required this.onRetry,
     this.compact = false,
@@ -52,12 +52,12 @@ class PixelErrorView extends StatelessWidget {
               const SizedBox(height: AppSpacing.s12),
               Text(failure.message, textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.s12),
-              PixelButton(
+              AppButton(
                 onPressed: onRetry,
                 icon: Pixel.reload,
                 label: 'Try Again',
-                variant: PixelButtonVariant.ghost,
-                size: PixelButtonSize.sm,
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.sm,
               ),
             ],
           ),
@@ -75,7 +75,7 @@ class PixelErrorView extends StatelessWidget {
             const SizedBox(height: AppSpacing.s12),
             Text(failure.message, textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.section),
-            PixelButton(
+            AppButton(
               onPressed: onRetry,
               icon: Pixel.reload,
               label: 'Try Again',

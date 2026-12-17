@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
 class PixelNavItem {
@@ -74,7 +74,7 @@ class PixelBottomNav extends StatelessWidget {
                 button: true,
                 excludeSemantics: true,
                 onTap: onAdd,
-                child: PixelButton(icon: Pixel.plus, onPressed: onAdd),
+                child: AppButton(icon: Pixel.plus, onPressed: onAdd),
               ),
             ),
             for (var i = half; i < items.length; i++) tab(i),

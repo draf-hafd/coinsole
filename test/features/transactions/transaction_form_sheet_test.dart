@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
@@ -53,11 +53,11 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
 }
 
-Finder _chip(String label) => find.widgetWithText(PixelSelectChip, label);
+Finder _chip(String label) => find.widgetWithText(AppSelectChip, label);
 
 int _smallButtons(WidgetTester tester) => tester
-    .widgetList<PixelButton>(find.byType(PixelButton))
-    .where((b) => b.size == PixelButtonSize.sm)
+    .widgetList<AppButton>(find.byType(AppButton))
+    .where((b) => b.size == AppButtonSize.sm)
     .length;
 
 String? _amountText(WidgetTester tester) => tester
@@ -66,7 +66,7 @@ String? _amountText(WidgetTester tester) => tester
     ?.text;
 
 bool _selected(WidgetTester tester, String label) =>
-    tester.widget<PixelSelectChip>(_chip(label)).selected;
+    tester.widget<AppSelectChip>(_chip(label)).selected;
 
 void main() {
   testWidgets('initialDate wins over the range-based default', (tester) async {

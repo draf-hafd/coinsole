@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:pixelarticons/pixel.dart';
 
 Widget _host(Widget child) => MaterialApp(
@@ -11,10 +11,10 @@ double _labelWidth(WidgetTester tester, String label) =>
     tester.getSize(find.text(label)).width;
 
 void main() {
-  group('PixelButton', () {
+  group('AppButton', () {
     testWidgets('renders the label uppercased', (tester) async {
       await tester.pumpWidget(
-        _host(PixelButton(label: 'Keep Local', onPressed: () {})),
+        _host(AppButton(label: 'Keep Local', onPressed: () {})),
       );
       expect(find.text('KEEP LOCAL'), findsOneWidget);
     });
@@ -25,7 +25,7 @@ void main() {
         _host(
           SizedBox(
             width: 96,
-            child: PixelButton(
+            child: AppButton(
               label: 'Keep Local',
               isFullWidth: true,
               onPressed: () {},
@@ -47,18 +47,18 @@ void main() {
             child: Row(
               children: [
                 Expanded(
-                  child: PixelButton(
+                  child: AppButton(
                     label: 'Keep Local',
-                    size: PixelButtonSize.sm,
+                    size: AppButtonSize.sm,
                     isFullWidth: true,
                     onPressed: () {},
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: PixelButton(
+                  child: AppButton(
                     label: 'Restore',
-                    size: PixelButtonSize.sm,
+                    size: AppButtonSize.sm,
                     isFullWidth: true,
                     onPressed: () {},
                   ),
@@ -77,7 +77,7 @@ void main() {
     testWidgets('a label that already fits is not scaled down',
         (tester) async {
       await tester.pumpWidget(
-        _host(PixelButton(label: 'Keep Local', onPressed: () {})),
+        _host(AppButton(label: 'Keep Local', onPressed: () {})),
       );
       final natural = _labelWidth(tester, 'KEEP LOCAL');
 
@@ -85,7 +85,7 @@ void main() {
         _host(
           SizedBox(
             width: 400,
-            child: PixelButton(
+            child: AppButton(
               label: 'Keep Local',
               isFullWidth: true,
               onPressed: () {},
@@ -102,7 +102,7 @@ void main() {
       var taps = 0;
       await tester.pumpWidget(
         _host(
-          PixelButton(
+          AppButton(
             label: 'Restore',
             icon: Pixel.clouddownload,
             onPressed: () => taps++,
@@ -114,7 +114,7 @@ void main() {
 
       await tester.pumpWidget(
         _host(
-          PixelButton(
+          AppButton(
             label: 'Restore',
             icon: Pixel.clouddownload,
             isLoading: true,

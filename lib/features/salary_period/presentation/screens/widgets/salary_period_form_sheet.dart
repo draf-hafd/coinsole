@@ -4,11 +4,11 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/controllers/salary_period_controller.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -24,7 +24,7 @@ class SalaryPeriodFormSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     SalaryPeriodModel? existing,
   }) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<bool>(
       context: context,
       builder: (_) => SalaryPeriodFormSheet(existing: existing),
     );
@@ -91,7 +91,7 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
     if (_end.isBefore(_start)) {
       ScaffoldMessenger.of(
         context,
-      ).showPixelSnackBar('End date must be after start date');
+      ).showAppSnackBar('End date must be after start date');
       return;
     }
     setState(() => _saving = true);
@@ -125,13 +125,13 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to save period';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: widget.isEditing ? 'EDIT SALARY PERIOD' : 'NEW SALARY PERIOD',
       child: SingleChildScrollView(
         padding: AppSpacing.form,
@@ -141,7 +141,7 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const PixelFieldLabel('NAME'),
+              const AppFieldLabel('NAME'),
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
@@ -150,34 +150,34 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
               ),
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('START DATE'),
+              const AppFieldLabel('START DATE'),
               _DateField(
                 value: _dateFormat.format(_start),
                 onTap: () => _pickDate(isStart: true),
               ),
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('END DATE'),
+              const AppFieldLabel('END DATE'),
               _DateField(
                 value: _dateFormat.format(_end),
                 onTap: () => _pickDate(isStart: false),
               ),
               const SizedBox(height: AppSpacing.section),
 
-              const PixelFieldLabel('SALARY AMOUNT (OPTIONAL)'),
-              PixelAmountField(controller: _amountController),
+              const AppFieldLabel('SALARY AMOUNT (OPTIONAL)'),
+              AppAmountField(controller: _amountController),
               const SizedBox(height: AppSpacing.s24),
 
-              PixelButton(
+              AppButton(
                 label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE PERIOD',
                 isFullWidth: true,
                 isLoading: _saving,
                 onPressed: _saving ? null : _submit,
               ),
               const SizedBox(height: AppSpacing.s12),
-              PixelButton(
+              AppButton(
                 label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
+                variant: AppButtonVariant.secondary,
                 isFullWidth: true,
                 onPressed: _saving ? null : () => Navigator.of(context).pop(),
               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/theme/app_color.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_model.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_pace.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
@@ -168,11 +168,11 @@ void main() {
 
   Finder chips(int categoryId) => find.descendant(
     of: find.byKey(ValueKey('budget-field-$categoryId')),
-    matching: find.byType(PixelSelectChip),
+    matching: find.byType(AppSelectChip),
   );
 
   String? selectedPace(WidgetTester tester, int categoryId) => tester
-      .widgetList<PixelSelectChip>(chips(categoryId))
+      .widgetList<AppSelectChip>(chips(categoryId))
       .where((c) => c.selected)
       .map((c) => c.label)
       .singleOrNull;

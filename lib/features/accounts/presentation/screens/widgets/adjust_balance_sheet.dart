@@ -6,11 +6,11 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 
@@ -23,7 +23,7 @@ class AdjustBalanceSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required AccountBalance balance,
   }) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<bool>(
       context: context,
       builder: (_) => AdjustBalanceSheet(balance: balance),
     );
@@ -68,13 +68,13 @@ class _AdjustBalanceSheetState extends ConsumerState<AdjustBalanceSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to adjust balance';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: 'ADJUST BALANCE',
       child: SingleChildScrollView(
         padding: AppSpacing.form,
@@ -82,14 +82,14 @@ class _AdjustBalanceSheetState extends ConsumerState<AdjustBalanceSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PixelFieldLabel('CURRENT BALANCE'),
+            const AppFieldLabel('CURRENT BALANCE'),
             Text(
               _signed(widget.balance.balance),
               style: AppTextStyles.numericMd,
             ),
             const SizedBox(height: AppSpacing.section),
-            const PixelFieldLabel('ACTUAL BALANCE'),
-            PixelAmountField(controller: _controller, allowNegative: true),
+            const AppFieldLabel('ACTUAL BALANCE'),
+            AppAmountField(controller: _controller, allowNegative: true),
             const SizedBox(height: AppSpacing.s12),
             ListenableBuilder(
               listenable: _controller,
@@ -106,16 +106,16 @@ class _AdjustBalanceSheetState extends ConsumerState<AdjustBalanceSheet> {
               },
             ),
             const SizedBox(height: AppSpacing.s24),
-            PixelButton(
+            AppButton(
               label: 'SAVE',
               isFullWidth: true,
               isLoading: _saving,
               onPressed: _saving ? null : _submit,
             ),
             const SizedBox(height: AppSpacing.s12),
-            PixelButton(
+            AppButton(
               label: 'CANCEL',
-              variant: PixelButtonVariant.secondary,
+              variant: AppButtonVariant.secondary,
               isFullWidth: true,
               onPressed: _saving ? null : () => Navigator.of(context).pop(),
             ),

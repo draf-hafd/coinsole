@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 
-class PixelCard extends StatelessWidget {
-  const PixelCard({
+class AppCard extends StatelessWidget {
+  const AppCard({
     super.key,
     required this.child,
     this.padding,

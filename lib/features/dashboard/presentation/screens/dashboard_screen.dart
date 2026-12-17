@@ -7,9 +7,9 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/accounts_card.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';
@@ -145,12 +145,12 @@ class _DashboardHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text('~\$ Coinsole', style: AppTextStyles.displayMedium),
-          PixelButton(
+          AppButton(
             onPressed: onLock,
-            variant: PixelButtonVariant.secondary,
+            variant: AppButtonVariant.secondary,
             icon: Pixel.lock,
             foregroundColor: AppColors.surface,
-            size: PixelButtonSize.sm,
+            size: AppButtonSize.sm,
           ),
         ],
       ),
@@ -181,7 +181,7 @@ class _OfflineBody extends StatelessWidget {
         SizedBox(height: AppSpacing.section),
         const PeriodFilterCard(),
         Expanded(
-          child: PixelErrorView(failure: failure, onRetry: onRetry, fill: true),
+          child: AppErrorView(failure: failure, onRetry: onRetry, fill: true),
         ),
       ],
     );
@@ -240,7 +240,7 @@ class _RecentTransactionsSection extends StatelessWidget {
 
   Widget _buildContent() {
     if (recentAsync.hasError && !recentAsync.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(recentAsync.error),
         onRetry: onRetry,
         compact: true,
@@ -269,7 +269,7 @@ class _AllowanceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (allowanceAsync.hasError && !allowanceAsync.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(allowanceAsync.error),
         onRetry: onRetry,
         compact: true,
@@ -295,7 +295,7 @@ class _BudgetSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (budgetAsync.hasError && !budgetAsync.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(budgetAsync.error),
         onRetry: onRetry,
         compact: true,
@@ -316,7 +316,7 @@ class _CardMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Align(
         alignment: Alignment.centerLeft,

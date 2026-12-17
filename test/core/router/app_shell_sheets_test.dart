@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/widgets/pixel_bottom_nav.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
@@ -97,7 +97,7 @@ bool _hits(WidgetTester tester, Offset point, Finder target) {
 
 Finder get _addButton => find.descendant(
   of: find.byType(PixelBottomNav),
-  matching: find.byType(PixelButton),
+  matching: find.byType(AppButton),
 );
 
 void main() {
