@@ -105,31 +105,43 @@ class BackupSection extends ConsumerWidget {
               isBackingUp: busy,
             ),
           const SizedBox(height: AppSpacing.section),
-          AppButton(
-            label: 'Backup Now',
-            icon: Pixel.cloudupload,
-            isFullWidth: true,
-            isLoading:
-                running == BackupAction.backup || autoBackupStatus.running,
-            onPressed: busy ? null : () => _backup(context, ref),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Backup Now',
+                  icon: Pixel.cloudupload,
+                  isFullWidth: true,
+                  isLoading:
+                      running == BackupAction.backup ||
+                      autoBackupStatus.running,
+                  onPressed: busy ? null : () => _backup(context, ref),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: AppButton(
+                  label: 'Restore',
+                  icon: Pixel.clouddownload,
+                  variant: AppButtonVariant.secondary,
+                  isFullWidth: true,
+                  isLoading: running == BackupAction.restore,
+                  onPressed: busy ? null : () => _restore(context, ref),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.s8),
-          AppButton(
-            label: 'Restore',
-            icon: Pixel.clouddownload,
-            variant: AppButtonVariant.secondary,
-            isFullWidth: true,
-            isLoading: running == BackupAction.restore,
-            onPressed: busy ? null : () => _restore(context, ref),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          AppButton(
-            label: 'Disconnect',
-            icon: Pixel.unlink,
-            variant: AppButtonVariant.danger,
-            isFullWidth: true,
-            isLoading: running == BackupAction.disconnect,
-            onPressed: busy ? null : () => _disconnect(context, ref),
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              label: 'Disconnect',
+              icon: Pixel.unlink,
+              variant: AppButtonVariant.danger,
+              size: AppButtonSize.sm,
+              isLoading: running == BackupAction.disconnect,
+              onPressed: busy ? null : () => _disconnect(context, ref),
+            ),
           ),
         ],
       ),
@@ -233,23 +245,48 @@ class _AutoBackupStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String label;
+    final Color color;
     if (isBackingUp) {
-      return Text(
-        'Backing up…',
-        style: AppTextStyles.bodyNormal.copyWith(color: AppColors.textMuted),
-      );
+      label = 'Backing up…';
+      color = AppColors.textMuted;
+    } else if (autoBackupStatus.pending) {
+      label = 'Changes not backed up yet';
+      color = AppColors.secondary;
+    } else {
+      label = 'Synced';
+      color = AppColors.income;
     }
+    final showTime = !isBackingUp && !autoBackupStatus.pending;
 
-    if (autoBackupStatus.pending) {
-      return Text(
-        '⚠ Changes not backed up yet',
-        style: AppTextStyles.bodyNormal.copyWith(color: AppColors.secondary),
-      );
-    }
-
-    return Text(
-      'Synced — last backup: ${_lastBackupLabel(lastBackupAt)}',
-      style: AppTextStyles.bodyNormal.copyWith(color: AppColors.textMuted),
+    return Row(
+      children: [
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.s8,
+              vertical: AppSpacing.s4,
+            ),
+            decoration: BoxDecoration(border: Border.all(color: color)),
+            child: Text(
+              label,
+              style: AppTextStyles.bodyNormal.copyWith(color: color),
+            ),
+          ),
+        ),
+        if (showTime) ...[
+          const SizedBox(width: AppSpacing.s8),
+          Expanded(
+            child: Text(
+              _lastBackupLabel(lastBackupAt),
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyNormal.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 

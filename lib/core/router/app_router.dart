@@ -9,6 +9,9 @@ import 'package:coinsole/features/budgets/presentation/states/budget_state.dart'
 import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/accounts/presentation/screens/account_detail_screen.dart';
+import 'package:coinsole/features/accounts/presentation/screens/accounts_screen.dart';
+import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
+import 'package:coinsole/features/salary_period/presentation/screens/salary_periods_screen.dart';
 import 'package:coinsole/features/chart/presentation/screens/chart_screen.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:coinsole/features/settings/presentation/screens/settings_screen.dart';
@@ -36,6 +39,8 @@ class AppRoutes {
   static const String chart = '/chart';
   static const String settings = '/settings';
   static const String salaryPeriods = '/settings/salary-periods';
+  static const String categories = '/settings/categories';
+  static const String accounts = '/settings/accounts';
   static const String accountDetail = '/accounts/:id';
   static String accountDetailPath(int id) => '/accounts/$id';
 }
@@ -57,6 +62,23 @@ DateTime? addTransactionInitialDate({
 }) => currentPath == AppRoutes.transactions
     ? null
     : DateTime(now.year, now.month, now.day);
+
+/// Sub-view Settings; anak dari `/settings` di dalam shell sehingga bar
+/// perintah tetap tampil dan tab Settings tetap aktif.
+final List<RouteBase> settingsChildRoutes = [
+  GoRoute(
+    path: 'salary-periods',
+    builder: (context, state) => const SalaryPeriodsScreen(),
+  ),
+  GoRoute(
+    path: 'categories',
+    builder: (context, state) => const CategoriesScreen(),
+  ),
+  GoRoute(
+    path: 'accounts',
+    builder: (context, state) => const AccountsScreen(),
+  ),
+];
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -161,6 +183,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.settings,
                 builder: (context, state) => const SettingsScreen(),
+                routes: settingsChildRoutes,
               ),
             ],
           ),
