@@ -8,7 +8,7 @@ class AuthConfig {
   /// Web OAuth Client ID. Menjadi klaim `aud` pada ID token, jadi HARUS
   /// sama dengan client ID yang diverifikasi backend.
   static const String serverClientId =
-      '108403896257-nlb3gndfurhhgu5na923shei5qudke9e.apps.googleusercontent.com';
+      '108403896257-da5frn697t5agbi4nbr6tohbn9os87ek.apps.googleusercontent.com';
 
   /// iOS OAuth Client ID. Boleh dikosongkan kalau sudah diset lewat
   /// `GIDClientID` di ios/Runner/Info.plist (disarankan via Info.plist).
