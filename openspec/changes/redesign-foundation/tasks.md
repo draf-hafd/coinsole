@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Analyzer, font, token, dan tema (commit 1)
+
+- [ ] 1.1 Catat baseline: pastikan branch `redesign` dan working tree bersih kecuali `ios/.../Package.resolved` (abaikan, bukan bagian change ini); jalankan `flutter analyze` (harus tepat 1 info: `Color_` di `docs/design-handoff/coinsole_tokens.dart`) dan `flutter test` (532 lulus). Verifikasi: hasilnya dilaporkan ke mandor.
+- [ ] 1.2 Kecualikan `docs/**` di `analysis_options.yaml` (`analyzer: exclude`). Verifikasi: `flutter analyze` menampilkan "No issues found".
+- [ ] 1.3 Bundel font: ambil IBM Plex Mono Regular, Medium, SemiBold, dan Bold (TTF) beserta berkas lisensi OFL dari rilis resmi IBM Plex ke `assets/fonts/`; deklarasikan keluarga `IBMPlexMono` (bobot 400, 500, 600, 700) di bagian `fonts:` pada `pubspec.yaml`; hapus `google_fonts` dari `pubspec.yaml`; jalankan `flutter pub get`. Verifikasi: kelima berkas ada di `assets/fonts/`, dan `grep -rn google_fonts pubspec.yaml pubspec.lock lib` tidak menemukan apa pun kecuali `app_theme.dart` yang masih akan diubah di 1.5.
+- [ ] 1.4 Perbarui token: nilai `AppColors` dan token baru sesuai design.md keputusan 1 (termasuk hapus konstanta kategori yang tidak dipakai dan `divider`); tambahkan radius (pixel 1, card 2, control 4, modal 8) ke `app_sizing.dart`, `s20` ke `app_spacing.dart`, dan gaya teks baru ke `AppTextStyles` sesuai keputusan 2 tanpa mengubah gaya yang ada. Verifikasi: `flutter analyze` bersih untuk `lib/core/theme/`, dan `grep -rn "AppColors.divider" lib` hanya tersisa di `app_theme.dart`.
+- [ ] 1.5 Rapikan tema: `AppTheme.light` menjadi `AppTheme.dark` dengan `ColorScheme` dark dari token, `fontFamily: 'IBMPlexMono'`, `cardTheme` (radius 2, garis `border`), `dividerTheme`, tema dialog, input, date picker, dan app bar; hapus `elevatedButtonTheme` dan seluruh pemakaian `GoogleFonts`; ubah pemanggil di `lib/main.dart`. Verifikasi: `grep -rn "GoogleFonts\|google_fonts\|AppTheme.light" lib test pubspec.yaml` kosong dan `flutter analyze` bersih.
+- [ ] 1.6 Tulis test: (a) `test/core/theme/app_colors_test.dart` menghitung rasio kontras `textPrimary`, `textSecondary`, `textMuted` terhadap `background` dan `surface` dan menegaskan minimal 4,5; (b) `test/core/theme/app_theme_test.dart` menegaskan tema dark, `fontFamily` `IBMPlexMono`, dan radius kartu 2; (c) `test/core/theme/font_assets_test.dart` menegaskan keempat berkas font dan lisensi ada, `pubspec.yaml` mendeklarasikan keluarga itu, dan `google_fonts` tidak ada; (d) test bahwa gaya teks baru dan `numeric*` memakai angka tabular. Verifikasi: keempat test lulus dengan `flutter test test/core/theme`.
+- [ ] 1.7 Audit warna yang ditulis langsung di luar `core/theme/` (`Color(0x…)` dan `Colors.white/black`): jangan ubah apa pun kecuali yang jelas rusak oleh palet baru; lapor daftar file dan keputusan yang diperlukan ke mandor. Verifikasi: laporan berisi jumlah per file dan rekomendasi.
+- [ ] 1.8 Jalankan `flutter analyze` dan `flutter test`, lalu commit satu kali (`feat(theme): adopt Deep Obsidian tokens, dark theme and bundled font`) dengan staging hanya path yang relevan dan identitas `draf-hafd` tanpa trailer. Verifikasi: analyze bersih, semua test lulus, `git log -1` menunjukkan identitas dan pesan yang benar.
+
+## 2. Kartu dan tombol datar (commit 2)
+
+- [ ] 2.1 Ubah `AppCard` menjadi datar (tanpa bayangan, garis 1px, radius 2), hapus parameter `elevated`, dan perbarui 5 pemakainya (`app_bottom_sheet.dart`, `app_confirm_dialog.dart`, `account_detail_screen.dart`, `allowance_hero_card.dart`, `restore_decision_dialog.dart`). Verifikasi: `grep -rn "elevated:" lib` kosong dan `flutter analyze` bersih.
+- [ ] 2.2 Ubah `AppButton` dan `AppIconButton` menjadi datar sesuai tabel varian di design.md keputusan 5: hapus bayangan dan pergeseran tekan, garis 1px, radius `card`, tinggi dan padding tidak berubah, umpan balik tekan lewat warna latar, haptic tetap. Perbarui `app_button_test.dart` seperlunya dan tambahkan test yang menegaskan tidak ada `BoxShadow` serta warna latar, garis, dan teks tiap varian sesuai tabel. Verifikasi: `flutter test test/core/widgets/app_button_test.dart` lulus.
+- [ ] 2.3 Jalankan `flutter analyze` dan `flutter test` penuh, lalu commit (`refactor(widgets): flatten AppCard and AppButton`). Verifikasi: analyze bersih, semua test lulus, identitas dan pesan commit benar tanpa trailer.
+
+## 3. Toggle (commit 3)
+
+- [ ] 3.1 Buat `lib/core/widgets/app_toggle.dart` (`AppToggle(value, onChanged)`) sesuai design.md keputusan 6, dengan area sentuh 44x44 dan semantik `toggled`. Tulis `test/core/widgets/app_toggle_test.dart` untuk skenario spec (menyalakan, mematikan, nonaktif tanpa callback, semantik, ukuran area sentuh). Verifikasi: test baru lulus.
+- [ ] 3.2 Ganti dua `Switch` di `backup_section.dart` dan `account_form_sheet.dart` dengan `AppToggle`, dan perbarui `account_form_sheet_test.dart` agar memakai `AppToggle` dengan maksud assertion yang sama. Verifikasi: `grep -rn "Switch(" lib` kosong dan `flutter test test/features/accounts test/features/backup` lulus.
+- [ ] 3.3 Jalankan `flutter analyze` dan `flutter test` penuh, lalu commit (`feat(widgets): add AppToggle and replace Switch`). Verifikasi: analyze bersih, semua test lulus, identitas dan pesan commit benar.
+
+## 4. Dialog, bar dither, dan dokumentasi (commit 4)
+
+- [ ] 4.1 Restyle dialog konfirmasi sesuai design.md keputusan 7 dan tambahkan parameter opsional `preview` pada `showAppConfirm`. Tambahkan test: tanpa `preview` dialog hanya berisi judul, pesan, tombol, dan menghasilkan `true`/`false`; dengan `preview` isinya tampil di antara pesan dan tombol. Verifikasi: test dialog lulus dan 9 pemanggil lama tetap dikompilasi tanpa perubahan.
+- [ ] 4.2 Buat `lib/core/widgets/app_dither_bar.dart`: fungsi geometri murni `ditherCells`, painter, dan widget, sesuai design.md keputusan 8. Tulis `test/core/widgets/app_dither_bar_test.dart` untuk semua skenario spec (lima kolom transisi dan opasitasnya, jalur kosong mulai `w+22`, pembulatan 41 menjadi 40 pada lebar 120, bar kosong, tidak keluar dari lebar). Jangan memasangnya ke layar. Verifikasi: test baru lulus dan `grep -rn "AppDitherBar" lib` hanya menunjukkan file widget itu sendiri.
+- [ ] 4.3 Perbarui `CLAUDE.md`: bagian tema (palet Deep Obsidian menggantikan skema retro lama, font dibundel tanpa unduhan runtime, gaya teks baru bersifat tambahan, `AppTheme.dark`) dan daftar widget (`AppToggle`, `AppDitherBar`); cek `README.md` untuk sebutan font atau tema yang perlu disesuaikan. Verifikasi: `grep -n "google_fonts\|AppTheme.light\|Retro Color Scheme" CLAUDE.md README.md` kosong.
+- [ ] 4.4 Gerbang akhir: `flutter analyze` ("No issues found"), `flutter test` penuh (532 ditambah test baru, semuanya lulus), `git diff --stat` untuk memastikan perubahan hanya pada path yang diharapkan, lalu commit (`feat(widgets): restyle confirm dialog, add dither bar and update docs`) dengan identitas `draf-hafd` tanpa trailer. Verifikasi: keluaran analyze, ringkasan test, dan `git log -4` dilaporkan ke mandor.
+
+## Workflow follow-up
+
+- Buruh melapor ke mandor setiap selesai satu task, dan berhenti untuk bertanya ke mandor bila menemukan keputusan desain yang tidak tercakup di sini.
+- Staging hanya path yang relevan (jangan `git add -A` tanpa path), jangan push, dan jangan archive.
+- Tes manual oleh pemilik proyek sebelum archive: jalankan di HP dengan instalasi bersih dan mode pesawat; periksa semua layar (Home, Transactions, Chart, Settings, Unlock/Set PIN, form tambah dan edit, dialog konfirmasi, toggle), kontras teks, tombol varian `secondary`/`income`/`expense`, dan warna chart.
+- Archive change ini hanya setelah tes manual selesai; setelah itu `bento-command-bar` boleh dimulai.
