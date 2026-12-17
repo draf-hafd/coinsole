@@ -1,73 +1,93 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 
-/// Retro color scheme + Material 3 theme for Coinsole.
+/// Deep Obsidian dark theme (Material 3) for Coinsole.
 ///
-/// The category colors mirror the API seed data exactly so that a
-/// transaction's `categoryColor` (a hex string) lines up with these.
+/// Font IBM Plex Mono dibundel di `assets/fonts/` (keluarga `IBMPlexMono`),
+/// tidak ada unduhan font saat runtime.
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get light {
-    final colorScheme =
-        ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: AppColors.primary,
-          secondary: AppColors.secondary,
-          surface: AppColors.surface,
-          onSurface: AppColors.textDark,
-        );
+  static const String fontFamily = 'IBMPlexMono';
+
+  static ThemeData get dark {
+    const colorScheme = ColorScheme(
+      brightness: Brightness.dark,
+      primary: AppColors.primary,
+      onPrimary: AppColors.textDark,
+      secondary: AppColors.primary,
+      onSecondary: AppColors.textDark,
+      error: AppColors.expense,
+      onError: AppColors.textDark,
+      surface: AppColors.surface,
+      onSurface: AppColors.textPrimary,
+      onSurfaceVariant: AppColors.textSecondary,
+      surfaceContainerHighest: AppColors.surfaceVariant,
+      outline: AppColors.border,
+      outlineVariant: AppColors.border,
+    );
 
     final base = ThemeData(
       useMaterial3: true,
+      brightness: Brightness.dark,
       colorScheme: colorScheme,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: AppColors.background,
     );
 
     return base.copyWith(
-      // textTheme: base.textTheme.apply(
-      //   bodyColor: AppColors.textDark,
-      //   displayColor: AppColors.textDark,
-      // ),
-      textTheme: GoogleFonts.ibmPlexMonoTextTheme().apply(
+      textTheme: base.textTheme.apply(
+        fontFamily: fontFamily,
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         // AppBar pakai jalur titleTextStyle sendiri (bukan textTheme),
         // jadi font mono harus diset eksplisit di sini.
-        titleTextStyle: GoogleFonts.ibmPlexMono(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: AppColors.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.3,
         ),
       ),
-
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         color: AppColors.surface,
         elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.divider),
+          borderRadius: BorderRadius.all(Radius.circular(AppSizing.radiusCard)),
+          side: BorderSide(color: AppColors.border),
         ),
         margin: EdgeInsets.zero,
       ),
       dividerTheme: const DividerThemeData(
-        color: AppColors.divider,
+        color: AppColors.border,
         thickness: 1,
         space: 1,
       ),
-      // Pixel inputs: sharp corners + hard dark border, primary on focus, red
-      // on error — matching the cards/buttons rather than rounded Material.
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppSizing.radiusModal),
+          ),
+          side: BorderSide(color: AppColors.border),
+        ),
+      ),
+      // Input: sudut tajam + garis border, emas saat fokus, merah saat error.
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
@@ -141,18 +161,6 @@ class AppTheme {
               ? AppColors.primary
               : null;
         }),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
-        ),
       ),
       snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

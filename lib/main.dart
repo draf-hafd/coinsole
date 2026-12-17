@@ -95,7 +95,7 @@ class _CoinsoleAppState extends ConsumerState<CoinsoleApp>
       child: MaterialApp.router(
         title: 'Coinsole',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         routerConfig: ref.watch(routerProvider),
       ),
     );
