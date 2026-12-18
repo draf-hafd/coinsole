@@ -108,7 +108,7 @@ lib/
 │       ├── app_segmented_filter.dart ← `AppSegmentedFilter<T>`; filter tersegmentasi 30px (`surfaceVariant`/`primary` saat aktif)
 │       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `inset` untuk tombol Backup), umpan balik tekan lewat warna
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
-│       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
+│       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`; parameter `marker` 0..1 opsional menambah garis 2 x 12 `textPrimary` dan membuat tinggi 12, dipakai penanda pace budget)
 │       ├── app_brand_mark.dart     ← mark pixel `~$_` 63x33 (`CustomPainter`; geometri murni `brandMarkRects`), dipakai `PinScaffold`
 │       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
 │       ├── app_command_bar.dart  ← bar bawah (prompt tambah transaksi + tombol bento) dan `AppCommandGrid` 2x2 ringkasan tab + Lock app; murni, data lewat `BentoStats`
@@ -120,7 +120,7 @@ lib/
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
 │   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
 │   ├── chart/
-│   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka (tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`
+│   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka (tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`; kartu Accounts, Budget, dan Recent berbentuk panel datar padding 16 dengan judul di dalam kartu (`Accounts · N` + chip rekening huruf kecil bertinta warna rekening saat terlipat, `Budget · N` + `Edit ›` dengan bar `AppDitherBar`, `RECENT` + `History ›` + garis putus-putus struk); baris Recent = `RecentTransactionRow`, judul/subjudul/nominal dibagi dengan `TransactionListItem` lewat fungsi murni `transaction_display.dart` (`transactions/presentation/screens/widgets/`)
 │   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
 │   ├── settings/
 │   └── transactions/

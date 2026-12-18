@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
-import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
@@ -23,7 +22,6 @@ import 'package:coinsole/features/dashboard/presentation/screens/widgets/recent_
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
-import 'package:pixelarticons/pixel.dart';
 
 /// Horizontal margin of the Home screen only (other screens keep
 /// `AppSpacing.screen`).
@@ -182,8 +180,8 @@ class _OfflineBody extends StatelessWidget {
   }
 }
 
-/// Header row ("RECENT" + Show all) plus the recent-transactions list with
-/// loading / error / empty states. "Show all" switches to the Transactions tab.
+/// Kartu RECENT dengan status loading / error / kosong. `History ›` membuka
+/// tab Transactions.
 class _RecentTransactionsSection extends StatelessWidget {
   const _RecentTransactionsSection({
     required this.recentAsync,
@@ -194,45 +192,9 @@ class _RecentTransactionsSection extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('RECENT', style: AppTextStyles.bodyNormal),
-            InkWell(
-              onTap: () => context.go(AppRoutes.transactions),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.s4),
-                child: Row(
-                  children: [
-                    Text(
-                      'SEE ALL',
-                      style: AppTextStyles.overlineLg.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.s4),
-                    const Icon(
-                      Pixel.chevronright,
-                      size: AppSizing.iconSm,
-                      color: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: AppSpacing.s8),
-        _buildContent(),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _buildContent(context);
 
-  Widget _buildContent() {
+  Widget _buildContent(BuildContext context) {
     if (recentAsync.hasError && !recentAsync.hasValue) {
       return AppErrorView(
         failure: asFailure(recentAsync.error),
@@ -247,7 +209,10 @@ class _RecentTransactionsSection extends StatelessWidget {
     if (items == null || items.isEmpty) {
       return const _CardMessage('No transactions for this period.');
     }
-    return RecentTransactionsCard(items: items);
+    return RecentTransactionsCard(
+      items: items,
+      onHistory: () => context.go(AppRoutes.transactions),
+    );
   }
 }
 

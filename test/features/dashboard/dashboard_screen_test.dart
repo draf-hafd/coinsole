@@ -18,6 +18,7 @@ import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:pixelarticons/pixelarticons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -84,7 +85,19 @@ void main() {
               ),
             ];
           }),
-          recentTransactionsProvider.overrideWith((ref) async => []),
+          recentTransactionsProvider.overrideWith(
+            (ref) async => const [
+              TransactionModel(
+                id: 1,
+                transactionDate: '2026-06-12',
+                transactionType: 'expense',
+                amount: 67000,
+                description: 'Ramen',
+                categoryName: 'Meal',
+                accountName: 'BCA',
+              ),
+            ],
+          ),
           accountBalancesProvider.overrideWith(
             (ref) async => const [
               AccountBalance(
@@ -127,13 +140,13 @@ void main() {
     final order = [
       'This period',
       "Today's allowance",
-      'ACCOUNTS · 1',
-      'BUDGET',
+      'Accounts · 1',
+      'Budget · 1',
       'RECENT',
     ].map((text) => top(tester, text)).toList();
     expect(order, [...order]..sort());
     expect(find.text('Rp 150.000 / day'), findsOneWidget);
-    expect(find.text('Rp 250.000 / Rp 500.000'), findsOneWidget);
+    expect(find.text('250k / 500k'), findsOneWidget);
     expect(find.text('BCA'), findsNothing);
     expect(find.text('EXPENSES BY CATEGORY'), findsNothing);
     expect(find.textContaining('SPENT'), findsNothing);
@@ -163,17 +176,12 @@ void main() {
   });
 
   testWidgets('header does not overflow at 320 points', (tester) async {
-    // BudgetCard (fase 3B) sudah overflow di 320 sebelum perubahan ini;
-    // hanya error dari header dan hero yang dihitung di sini.
+    // Semua kartu Home (termasuk Accounts, Budget, Recent) tanpa overflow.
     final original = FlutterError.onError;
     final mine = <String>[];
     FlutterError.onError = (details) {
       final text = details.toString();
-      if (text.contains('dashboard_screen.dart') ||
-          text.contains('period_selector.dart') ||
-          text.contains('allowance_hero_card.dart')) {
-        mine.add(text);
-      }
+      mine.add(text);
     };
     try {
       await pump(tester, size: const Size(320, 1400));
@@ -215,13 +223,13 @@ void main() {
     await pump(tester);
 
     expect(find.text('Rp 150.000 / day'), findsOneWidget);
-    expect(find.text('BUDGET'), findsNothing);
+    expect(find.text('Budget · 1'), findsNothing);
 
     expensesFail = false;
     await tester.tap(find.text('TRY AGAIN'));
     await tester.pumpAndSettle();
 
-    expect(find.text('BUDGET'), findsOneWidget);
+    expect(find.text('Budget · 1'), findsOneWidget);
   });
 
   testWidgets('SET BUDGET on Home opens the sheet for the current period', (

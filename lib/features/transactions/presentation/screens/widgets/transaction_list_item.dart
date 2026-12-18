@@ -3,8 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_display.dart';
 
 class TransactionListItem extends StatelessWidget {
   const TransactionListItem({
@@ -20,40 +20,14 @@ class TransactionListItem extends StatelessWidget {
 
   bool get _neutral => transaction.isTransfer || transaction.isAdjustment;
 
-  bool get _hasDescription => transaction.description?.isNotEmpty ?? false;
+  String get _title => transactionTitle(transaction);
 
-  String get _route =>
-      '${transaction.accountName ?? '?'} → ${transaction.toAccountName ?? '?'}';
+  String? get _subtitle => transactionSubtitle(transaction);
 
-  String get _title {
-    final tx = transaction;
-    if (_hasDescription) return tx.description!;
-    if (tx.isTransfer) return _route;
-    if (tx.isAdjustment) return 'Adjustment';
-    return tx.categoryName ?? 'Uncategorized';
-  }
-
-  String? get _subtitle {
-    final tx = transaction;
-    if (tx.isTransfer) return _hasDescription ? _route : null;
-    if (tx.isAdjustment) return tx.accountName;
-    final parts = [
-      if (_hasDescription && tx.categoryName != null) tx.categoryName!,
-      if (tx.accountName != null) tx.accountName!,
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
-
-  String get _amountText {
-    final tx = transaction;
-    final value = _thousands(tx.amount.abs());
-    if (tx.isAdjustment) return '${tx.amount < 0 ? '-' : '+'}$value';
-    if (tx.isTransfer) {
-      if (perspectiveAccountId == null) return value;
-      return '${perspectiveAccountId == tx.toAccountId ? '+' : '-'}$value';
-    }
-    return '${tx.isIncome ? '+' : '-'}$value';
-  }
+  String get _amountText => transactionAmountText(
+    transaction,
+    perspectiveAccountId: perspectiveAccountId,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -132,11 +106,6 @@ class TransactionListItem extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _thousands(double amount) {
-    final formatted = CurrencyFormatter.input(amount);
-    return formatted.isEmpty ? '0' : formatted;
   }
 
   String _formatDate(String date) {
