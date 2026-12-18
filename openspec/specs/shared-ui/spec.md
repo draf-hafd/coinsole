@@ -133,7 +133,7 @@ Kerangka sub-view SHALL menampilkan top bar 50 piksel berisi tombol kembali berb
 - **THEN** baris terakhir berhenti di atas tombol tambah, tidak tertutup olehnya
 
 ### Requirement: Sheet form docked
-Sheet form SHALL dapat tampil dalam varian `docked`: menempel di tepi bawah selebar layar, sudut atas membulat 14 piksel, border atas 1,5 piksel warna border standar, berlatar kanvas, dengan pegangan kecil di atas. Headernya SHALL berisi tombol tutup `[x]` berbingkai di kiri, judul huruf biasa di tengah, dan aksi opsional di kanan (hapus, berwarna merah). Papan ketik SHALL mendorong isi ke atas. Sheet yang tidak memilih varian ini SHALL tampil seperti sebelumnya.
+Sheet form SHALL dapat tampil dalam varian `docked`: menempel di tepi bawah selebar layar, sudut atas membulat 14 piksel, border atas 1,5 piksel warna border standar, berlatar kanvas, dengan pegangan kecil di atas. Headernya SHALL berisi tombol tutup `[x]` berbingkai di kiri, judul huruf biasa tepat di tengah, dan aksi opsional di kanan (hapus berwarna merah, atau tautan teks seperti `Manage`). Papan ketik SHALL mendorong isi ke atas. Sheet yang tidak memilih varian ini SHALL tampil seperti sebelumnya.
 
 #### Scenario: Tampilan docked
 - **WHEN** sheet form dibuka dengan varian `docked`
@@ -151,6 +151,12 @@ Sheet form SHALL dapat tampil dalam varian `docked`: menempel di tepi bawah sele
 - **GIVEN** sheet dibuka tanpa aksi hapus
 - **WHEN** sheet dirender
 - **THEN** sisi kanan header kosong
+
+#### Scenario: Aksi tautan teks
+- **GIVEN** sheet dibuka dengan aksi kanan berupa tautan teks `Manage`
+- **WHEN** header dirender
+- **THEN** tautan tampil utuh di kanan tanpa dipotong
+- **AND** judul tetap berada di tengah header
 
 ### Requirement: Tombol utama sheet docked
 Sheet `docked` yang berisi form SHALL menampilkan satu tombol utama emas selebar penuh setinggi 44 piksel dengan label huruf biasa di bagian bawah, tanpa tombol batal terpisah; menutup sheet dilakukan lewat `[x]`. Sheet `docked` yang berisi pilihan yang langsung berlaku saat dipilih SHALL NOT menampilkan tombol utama.
