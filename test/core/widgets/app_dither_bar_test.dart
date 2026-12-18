@@ -1,13 +1,10 @@
-
 import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DitherCell? at(List<DitherCell> cells, double x, double y) {
   for (final c in cells) {
-    if (c.kind != DitherCellKind.solid &&
-        c.rect.left == x &&
-        c.rect.top == y) {
+    if (c.kind != DitherCellKind.solid && c.rect.left == x && c.rect.top == y) {
       return c;
     }
   }
@@ -102,14 +99,54 @@ void main() {
     });
   }
 
-  testWidgets('widget bertinggi 8 dan menggambar tanpa error',
-      (tester) async {
+  testWidgets('widget bertinggi 8 dan menggambar tanpa error', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: SizedBox(width: 120, child: AppDitherBar(fraction: 0.5))),
+        home: Scaffold(
+          body: SizedBox(width: 120, child: AppDitherBar(fraction: 0.5)),
+        ),
       ),
     );
     expect(tester.getSize(find.byType(AppDitherBar)), const Size(120, 8));
     expect(tester.takeException(), isNull);
+  });
+
+  Future<void> pumpMarker(WidgetTester t, double? marker) => t.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 200,
+          child: AppDitherBar(fraction: 0.5, marker: marker),
+        ),
+      ),
+    ),
+  );
+
+  testWidgets('penanda di tengah: 2x12 di x=99, bar 8 di tengah', (t) async {
+    await pumpMarker(t, 0.5);
+    expect(t.getSize(find.byType(AppDitherBar)), const Size(200, 12));
+    final m = find.byKey(const ValueKey('dither-marker'));
+    expect(t.getSize(m), const Size(2, 12));
+    expect(t.getTopLeft(m).dx - t.getTopLeft(find.byType(AppDitherBar)).dx, 99);
+    final bar = find.descendant(
+      of: find.byType(AppDitherBar),
+      matching: find.byType(CustomPaint),
+    );
+    expect(t.getSize(bar.first).height, 8);
+    expect(t.getTopLeft(bar.first).dy - t.getTopLeft(m).dy, 2);
+  });
+
+  testWidgets('penanda di tepi 0 dan 1 dijepit di dalam lebar', (t) async {
+    await pumpMarker(t, 0);
+    final m = find.byKey(const ValueKey('dither-marker'));
+    expect(t.getTopLeft(m).dx, 0);
+    await pumpMarker(t, 1);
+    expect(t.getTopRight(m).dx, 200);
+  });
+
+  testWidgets('tanpa penanda: tinggi 8 dan tanpa garis', (t) async {
+    await pumpMarker(t, null);
+    expect(t.getSize(find.byType(AppDitherBar)), const Size(200, 8));
+    expect(find.byKey(const ValueKey('dither-marker')), findsNothing);
   });
 }

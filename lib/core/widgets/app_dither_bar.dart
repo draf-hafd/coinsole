@@ -39,6 +39,19 @@ class DitherCell {
 /// Tinggi bar dither dalam piksel logis.
 const double kDitherBarHeight = 8;
 
+/// Tinggi dan lebar garis penanda.
+const double kDitherMarkerHeight = 12;
+const double kDitherMarkerWidth = 2;
+
+/// Posisi kiri garis penanda: [marker] x [width] - 1, dijepit ke dalam lebar.
+double ditherMarkerLeft(double width, double marker) {
+  if (width <= kDitherMarkerWidth || marker.isNaN) return 0;
+  return (marker.clamp(0.0, 1.0) * width - kDitherMarkerWidth / 2).clamp(
+    0.0,
+    width - kDitherMarkerWidth,
+  );
+}
+
 const double _dot = 2;
 const List<double> _rows = [0, 3, 6];
 
@@ -110,6 +123,7 @@ class AppDitherBar extends StatelessWidget {
     super.key,
     required this.fraction,
     this.color = AppColors.primary,
+    this.marker,
   });
 
   /// Proporsi terisi, 0..1.
@@ -118,13 +132,42 @@ class AppDitherBar extends StatelessWidget {
   /// Warna blok padat dan titik transisi.
   final Color color;
 
+  /// Posisi penanda 0..1; null = tanpa penanda (tinggi 8).
+  final double? marker;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final bar = SizedBox(
       height: kDitherBarHeight,
       width: double.infinity,
       child: CustomPaint(
         painter: _DitherPainter(fraction: fraction, color: color),
+      ),
+    );
+    final m = marker;
+    if (m == null) return bar;
+    return SizedBox(
+      height: kDitherMarkerHeight,
+      width: double.infinity,
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: (kDitherMarkerHeight - kDitherBarHeight) / 2,
+              child: bar,
+            ),
+            Positioned(
+              key: const ValueKey('dither-marker'),
+              left: ditherMarkerLeft(c.maxWidth, m),
+              top: 0,
+              width: kDitherMarkerWidth,
+              height: kDitherMarkerHeight,
+              child: const ColoredBox(color: AppColors.textPrimary),
+            ),
+          ],
+        ),
       ),
     );
   }

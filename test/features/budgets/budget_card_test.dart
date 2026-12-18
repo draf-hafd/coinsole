@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/budgets/presentation/screens/widgets/budget_card.dart';
@@ -84,22 +85,23 @@ Future<void> _pump(
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
 
-Finder _pace(int id) => find.byKey(ValueKey('budget-pace-$id'));
+AppDitherBar _bar(WidgetTester t, int id) =>
+    t.widget<AppDitherBar>(find.byKey(ValueKey('budget-bar-$id')));
 
 void main() {
   testWidgets('budgeted categories sit above other spending', (tester) async {
     await _pump(tester, [_meal, _coffee, _transport]);
 
-    expect(find.text('BUDGET'), findsOneWidget);
-    expect(find.text('EDIT'), findsOneWidget);
+    expect(find.text('Budget · 2'), findsOneWidget);
+    expect(find.text('Edit ›'), findsOneWidget);
     expect(find.text('SET BUDGET'), findsNothing);
     expect(_top(tester, 'Meal'), lessThan(_top(tester, 'Coffee')));
     expect(_top(tester, 'Coffee'), lessThan(_top(tester, 'OTHER SPENDING')));
     expect(_top(tester, 'OTHER SPENDING'), lessThan(_top(tester, 'Transport')));
-    expect(find.text('Rp 648.000 / Rp 900.000'), findsOneWidget);
+    expect(find.text('648k / 900k'), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
-    expect(find.text('Rp 220.000'), findsOneWidget);
+    expect(find.text('220k'), findsOneWidget);
     expect(find.text('21.0%'), findsOneWidget);
   });
 
@@ -108,12 +110,16 @@ void main() {
   ) async {
     await _pump(tester, [_meal, _coffee]);
 
-    expect(_pace(1), findsNothing);
-    final bar = tester.getRect(find.byKey(const ValueKey('budget-bar-2')));
-    final fill = tester.getRect(find.byKey(const ValueKey('budget-fill-2')));
-    final marker = tester.getRect(_pace(2));
-    expect(fill.width / bar.width, closeTo(0.6, 0.01));
-    expect((marker.center.dx - bar.left) / bar.width, closeTo(0.333, 0.01));
+    expect(_bar(tester, 1).marker, isNull);
+    expect(_bar(tester, 2).fraction, closeTo(0.6, 0.01));
+    expect(_bar(tester, 2).marker, closeTo(1 / 3, 0.001));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('budget-bar-2')),
+        matching: find.byKey(const ValueKey('dither-marker')),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('going over budget fills the bar and shows the difference', (
@@ -132,11 +138,10 @@ void main() {
     final warning = find.text('Over by Rp 100.000');
     expect(warning, findsOneWidget);
     expect(tester.widget<Text>(warning).style?.color, AppColors.expense);
-    final bar = tester.getRect(find.byKey(const ValueKey('budget-bar-1')));
-    final fill = find.byKey(const ValueKey('budget-fill-1'));
-    expect(tester.getRect(fill).width, closeTo(bar.width, 0.01));
-    expect(tester.widget<ColoredBox>(fill).color, AppColors.expense);
-    expect(_pace(1), findsNothing);
+    final bar = _bar(tester, 1);
+    expect(bar.fraction, greaterThanOrEqualTo(1));
+    expect(bar.color, AppColors.expense);
+    expect(bar.marker, isNull);
   });
 
   testWidgets('an almost used budget never reads 100%', (tester) async {
@@ -175,7 +180,7 @@ void main() {
     await _pump(tester, [_transport]);
 
     expect(find.text('SET BUDGET'), findsOneWidget);
-    expect(find.text('EDIT'), findsNothing);
+    expect(find.text('Edit ›'), findsNothing);
     expect(find.text('OTHER SPENDING'), findsNothing);
     expect(_top(tester, 'SET BUDGET'), lessThan(_top(tester, 'Transport')));
   });
@@ -192,10 +197,10 @@ void main() {
   ) async {
     await _pump(tester, [_transport], period: null);
 
-    expect(find.text('EXPENSES BY CATEGORY'), findsOneWidget);
+    expect(find.text('Expenses by category'), findsOneWidget);
     expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('BUDGET'), findsNothing);
-    expect(find.text('EDIT'), findsNothing);
+    expect(find.textContaining('Budget'), findsNothing);
+    expect(find.text('Edit ›'), findsNothing);
     expect(find.text('SET BUDGET'), findsNothing);
   });
 
@@ -216,7 +221,7 @@ void main() {
   ) async {
     await _pump(tester, [_meal]);
 
-    await tester.tap(find.text('EDIT'));
+    await tester.tap(find.text('Edit ›'));
     await tester.pumpAndSettle();
 
     final sheet = tester.widget<BudgetFormSheet>(find.byType(BudgetFormSheet));
@@ -268,5 +273,81 @@ void main() {
     expect(find.text('B5'), findsNothing);
     expect(height(), closed);
     expect(turns(), 0);
+  });
+
+  testWidgets('category colors the bar and the name has no color box', (
+    tester,
+  ) async {
+    await _pump(tester, const [
+      BudgetProgress(
+        categoryId: 1,
+        name: 'Meal',
+        colorHex: '#CC7358',
+        spent: 100,
+        budget: 1000,
+      ),
+    ]);
+    expect(_bar(tester, 1).color, const Color(0xFFCC7358));
+  });
+
+  testWidgets('three budgets fit at 320 points without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, const [
+      BudgetProgress(
+        categoryId: 1,
+        name: 'Housing',
+        spent: 2370000,
+        budget: 2500000,
+      ),
+      BudgetProgress(
+        categoryId: 2,
+        name: 'Meal',
+        spent: 1120000,
+        budget: 1500000,
+        pace: 0.4,
+      ),
+      BudgetProgress(
+        categoryId: 3,
+        name: 'Coffee',
+        spent: 335000,
+        budget: 500000,
+      ),
+    ]);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Budget · 3'), findsOneWidget);
+    expect(find.text('2,37jt / 2,5jt'), findsOneWidget);
+    expect(find.text('1,12jt / 1,5jt'), findsOneWidget);
+    expect(find.text('335k / 500k'), findsOneWidget);
+    expect(find.text('95%'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('67%'), findsOneWidget);
+  });
+
+  testWidgets('real widths: Edit hugs its text, bar fills the row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, [_meal]);
+    final card = tester.getRect(find.byType(BudgetCard));
+    final edit = tester.getRect(
+      find.ancestor(of: find.text('Edit ›'), matching: find.byType(InkWell)),
+    );
+    expect(edit.width, lessThan(80));
+    expect(edit.right, closeTo(card.right - 16, 0.5));
+    final bar = tester.getRect(find.byKey(const ValueKey('budget-bar-1')));
+    expect(bar.left, card.left + 16);
+    final pct = tester.getRect(find.text('72%'));
+    expect(pct.right, closeTo(card.right - 16, 0.5));
+    expect(bar.right, lessThan(pct.left));
+    expect(
+      tester.getRect(find.text('648k / 900k')).right,
+      closeTo(card.right - 16, 0.5),
+    );
   });
 }

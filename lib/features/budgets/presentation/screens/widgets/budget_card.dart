@@ -6,6 +6,7 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/core/widgets/app_expandable.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';
 import 'package:coinsole/features/budgets/presentation/screens/widgets/budget_form_sheet.dart';
@@ -53,7 +54,7 @@ class _BudgetCardState extends State<BudgetCard> {
               setState(() => _budgetedExpanded = !_budgetedExpanded),
         ),
       if (budgeted.isNotEmpty && others.isNotEmpty) ...[
-        const Divider(height: 1, color: AppColors.border),
+        const Divider(height: 1, color: AppColors.surfaceVariant),
         Text('OTHER SPENDING', style: AppTextStyles.overlineLg),
       ],
       if (others.isNotEmpty)
@@ -69,39 +70,41 @@ class _BudgetCardState extends State<BudgetCard> {
         ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final title = period == null
+        ? 'Expenses by category'
+        : budgeted.isEmpty
+        ? 'Budget'
+        : 'Budget · ${budgeted.length}';
+    return SizedBox(
+      width: double.infinity,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              period == null ? 'EXPENSES BY CATEGORY' : 'BUDGET',
-              style: AppTextStyles.bodyNormal,
-            ),
-            if (period != null && budgeted.isNotEmpty)
-              _EditAction(
-                onTap: () => BudgetFormSheet.show(context, period: period),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.s8),
-        SizedBox(
-          width: double.infinity,
-          child: AppCard(
-            padding: AppSpacing.card,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                for (var i = 0; i < sections.length; i++) ...[
-                  if (i > 0) const SizedBox(height: AppSpacing.section),
-                  sections[i],
-                ],
+                Flexible(
+                  child: Text(
+                    title,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySecondary,
+                  ),
+                ),
+                if (period != null && budgeted.isNotEmpty)
+                  _EditAction(
+                    onTap: () => BudgetFormSheet.show(context, period: period),
+                  ),
               ],
             ),
-          ),
+            for (final section in sections) ...[
+              const SizedBox(height: AppSpacing.section),
+              section,
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -192,23 +195,12 @@ class _EditAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s4),
-        child: Row(
-          children: [
-            Text(
-              'EDIT',
-              style: AppTextStyles.overlineLg.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s4),
-            const Icon(
-              Pixel.chevronright,
-              size: AppSizing.iconSm,
-              color: AppColors.primary,
-            ),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        child: Align(
+          alignment: Alignment.centerRight,
+          widthFactor: 1,
+          child: Text('Edit ›', style: AppTextStyles.meta),
         ),
       ),
     );
@@ -225,24 +217,15 @@ class _RowHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 10,
-          height: 10,
-          color: AppColors.fromHex(item.colorHex),
-        ),
-        const SizedBox(width: AppSpacing.s8),
         Expanded(
           child: Text(
             item.name,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyNormal,
+            style: AppTextStyles.bodyPrimary,
           ),
         ),
         const SizedBox(width: AppSpacing.s8),
-        Text(
-          amount,
-          style: AppTextStyles.bodyNormal.copyWith(fontWeight: FontWeight.w900),
-        ),
+        Text(amount, style: AppTextStyles.bodyStrong),
       ],
     );
   }
@@ -266,8 +249,8 @@ class _BudgetRow extends StatelessWidget {
         _RowHeader(
           item: item,
           amount:
-              '${CurrencyFormatter.format(item.spent)} / '
-              '${CurrencyFormatter.format(item.budget!)}',
+              '${CurrencyFormatter.compactBare(item.spent)} / '
+              '${CurrencyFormatter.compactBare(item.budget!)}',
         ),
         const SizedBox(height: AppSpacing.s6),
         Row(
@@ -283,12 +266,16 @@ class _BudgetRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
-            Text(
-              _percent,
-              style: AppTextStyles.overlineSm.copyWith(
-                color: item.isOver
-                    ? AppColors.expense
-                    : AppColors.textSecondary,
+            SizedBox(
+              width: 34,
+              child: Text(
+                _percent,
+                textAlign: TextAlign.right,
+                style: AppTextStyles.meta.copyWith(
+                  color: item.isOver
+                      ? AppColors.expense
+                      : AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -297,7 +284,7 @@ class _BudgetRow extends StatelessWidget {
           const SizedBox(height: AppSpacing.s4),
           Text(
             'Over by ${CurrencyFormatter.format(item.overAmount)}',
-            style: AppTextStyles.captionMd.copyWith(color: AppColors.expense),
+            style: AppTextStyles.meta.copyWith(color: AppColors.expense),
           ),
         ],
       ],
@@ -315,7 +302,10 @@ class _SpendingRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _RowHeader(item: item, amount: CurrencyFormatter.format(item.spent)),
+        _RowHeader(
+          item: item,
+          amount: CurrencyFormatter.compactBare(item.spent),
+        ),
         const SizedBox(height: AppSpacing.s6),
         Row(
           children: [
@@ -327,10 +317,14 @@ class _SpendingRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
-            Text(
-              '${item.share.toStringAsFixed(1)}%',
-              style: AppTextStyles.overlineSm.copyWith(
-                color: AppColors.textSecondary,
+            SizedBox(
+              width: 34,
+              child: Text(
+                '${item.share.toStringAsFixed(1)}%',
+                textAlign: TextAlign.right,
+                style: AppTextStyles.meta.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -353,50 +347,13 @@ class _Bar extends StatelessWidget {
   final Color color;
   final double? pace;
 
-  static const _markerWidth = 2.0;
-
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return AppDitherBar(
       key: ValueKey('budget-bar-$id'),
-      height: 9,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          return Stack(
-            children: [
-              const Positioned(
-                left: 0,
-                right: 0,
-                top: 2,
-                height: 5,
-                child: ColoredBox(color: AppColors.border),
-              ),
-              Positioned(
-                left: 0,
-                top: 2,
-                height: 5,
-                width: width * fraction.clamp(0.0, 1.0),
-                child: ColoredBox(
-                  key: ValueKey('budget-fill-$id'),
-                  color: color,
-                ),
-              ),
-              if (pace case final position?)
-                Positioned(
-                  left: width * position.clamp(0.0, 1.0) - _markerWidth / 2,
-                  top: 0,
-                  bottom: 0,
-                  width: _markerWidth,
-                  child: ColoredBox(
-                    key: ValueKey('budget-pace-$id'),
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+      fraction: fraction,
+      color: color,
+      marker: pace,
     );
   }
 }

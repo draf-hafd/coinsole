@@ -95,7 +95,7 @@ lib/
 │   │   └── app_text_style.dart
 │   ├── utils/
 │   │   ├── amount_editing_controller.dart ← nilai nominal bertanda untuk AppAmountField
-│   │   ├── currency_formatter.dart
+│   │   ├── currency_formatter.dart ← `compact` ("Rp 8 jt") dan `compactBare` (tanpa `Rp`/tanda: `12,5jt`, `4,98jt`, `600k`, `999.600` → `1jt`; dipakai baris ringkasan hero Home)
 │   │   └── thousands_input_formatter.dart ← format ribuan, jaga kursor, batas 12 digit
 │   └── widgets/                    ← komponen bersama dipakai lintas-feature
 │       ├── app_card.dart           ← `AppCard`; permukaan datar tanpa border secara default, `bordered: true` hanya untuk kartu di atas permukaan selain kanvas (bottom sheet, dialog, kartu bersarang)
@@ -108,11 +108,11 @@ lib/
 │       ├── app_segmented_filter.dart ← `AppSegmentedFilter<T>`; filter tersegmentasi 30px (`surfaceVariant`/`primary` saat aktif)
 │       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `inset` untuk tombol Backup), umpan balik tekan lewat warna
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
-│       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`)
+│       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`; parameter `marker` 0..1 opsional menambah garis 2 x 12 `textPrimary` dan membuat tinggi 12, dipakai penanda pace budget)
 │       ├── app_brand_mark.dart     ← mark pixel `~$_` 63x33 (`CustomPainter`; geometri murni `brandMarkRects`), dipakai `PinScaffold`
 │       ├── app_amount_field.dart ← satu-satunya field input nominal (Rp, 000, toggle tanda)
 │       ├── app_command_bar.dart  ← bar bawah (prompt tambah transaksi + tombol bento) dan `AppCommandGrid` 2x2 ringkasan tab + Lock app; murni, data lewat `BentoStats`
-│       └── …                       ← chip, bottom sheet (`AppBottomSheetFrame`: kartu melayang secara default, varian `docked: true` untuk form Settings: penuh lebar, sudut atas 14, handle, header `[x]` + judul tengah + `trailing` seperti `AppSheetDeleteAction`; isi form lewat `AppSheetFormBody`), color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
+│       └── …                       ← chip, bottom sheet (`AppBottomSheetFrame`: kartu melayang secara default, varian `docked: true` untuk form Settings: penuh lebar, sudut atas 14, handle, header `[x]` + judul tepat di tengah + `trailing` selebar isinya (min 32x32) seperti `AppSheetDeleteAction` atau tautan teks `Manage`; `maxHeightFactor` dan `barrierColor` opsional; isi form lewat `AppSheetFormBody`), color picker, confirm dialog (`showAppConfirm`, `preview` opsional), error view
 ├── features/
 │   ├── accounts/       ← rekening: saldo, transfer, adjust balance
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
@@ -120,7 +120,7 @@ lib/
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
 │   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
 │   ├── chart/
-│   ├── dashboard/
+│   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka yang membuka sheet docked `Select period` (kartu mode cepat, chip tahun menurun, daftar periode terbaru dulu dengan nominal gaji ringkas, `Manage` → `/settings/salary-periods`; tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`; kartu Accounts, Budget, dan Recent berbentuk panel datar padding 16 dengan judul di dalam kartu (`Accounts · N` + chip rekening huruf kecil bertinta warna rekening saat terlipat, `Budget · N` + `Edit ›` dengan bar `AppDitherBar`, `RECENT` + `History ›` + garis putus-putus struk); baris Recent = `RecentTransactionRow`, judul/subjudul/nominal dibagi dengan `TransactionListItem` lewat fungsi murni `transaction_display.dart` (`transactions/presentation/screens/widgets/`)
 │   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
 │   ├── settings/
 │   └── transactions/

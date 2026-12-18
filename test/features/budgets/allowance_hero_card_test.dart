@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/budgets/presentation/screens/widgets/allowance_hero_card.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -56,8 +58,9 @@ void main() {
 
     expect(find.text('Rp 130.000 / day'), findsOneWidget);
     expect(find.text('9 days left · Rp ****** left'), findsOneWidget);
-    expect(find.text('Day 22 of 30'), findsOneWidget);
-    expect(find.text('Rp ******'), findsNWidgets(2));
+    expect(find.text("Today's allowance"), findsOneWidget);
+    expect(find.text('Day 22 / 30'), findsOneWidget);
+    expect(find.text('******'), findsNWidgets(2));
     expect(find.textContaining('1.170.000'), findsNothing);
     expect(find.textContaining('6.000.000'), findsNothing);
     expect(find.textContaining('4.830.000'), findsNothing);
@@ -69,8 +72,8 @@ void main() {
     await _reveal(tester);
 
     expect(find.text('9 days left · Rp 1.170.000 left'), findsOneWidget);
-    expect(find.text('Rp 6.000.000'), findsOneWidget);
-    expect(find.text('Rp 4.830.000'), findsOneWidget);
+    expect(find.text('+6jt'), findsOneWidget);
+    expect(find.text('-4,83jt'), findsOneWidget);
     expect(find.text('Rp 130.000 / day'), findsOneWidget);
   });
 
@@ -127,7 +130,7 @@ void main() {
       ),
     );
 
-    expect(find.text('AVERAGE SPENDING'), findsOneWidget);
+    expect(find.text('Average spending'), findsOneWidget);
     expect(find.text('Rp 150.000 / day'), findsOneWidget);
     expect(find.text('30 days · Rp ****** left'), findsOneWidget);
 
@@ -153,10 +156,10 @@ void main() {
       ),
     );
 
-    expect(find.text('DAILY ALLOWANCE'), findsOneWidget);
+    expect(find.text('Daily allowance'), findsOneWidget);
     expect(find.text('Rp 200.000 / day'), findsOneWidget);
     expect(find.text('30 days · Rp ****** left'), findsOneWidget);
-    expect(find.text('Day 0 of 30'), findsNothing);
+    expect(find.text('Day 0 / 30'), findsNothing);
   });
 
   testWidgets('without a period it invites to set one up in Settings', (
@@ -189,15 +192,17 @@ void main() {
       ),
     );
 
-    expect(find.text('BALANCE · ALL PERIODS'), findsOneWidget);
+    expect(find.text('Balance · all periods'), findsOneWidget);
     expect(find.textContaining('/ day'), findsNothing);
-    expect(find.text('Rp ******'), findsNWidgets(3));
+    expect(find.text('Rp ******'), findsOneWidget);
+    expect(find.text('******'), findsNWidgets(2));
+    expect(find.text('Saved'), findsNothing);
 
     await _reveal(tester);
 
     expect(find.text('-Rp 40.000'), findsOneWidget);
-    expect(find.text('Rp 100.000'), findsOneWidget);
-    expect(find.text('Rp 140.000'), findsOneWidget);
+    expect(find.text('+100k'), findsOneWidget);
+    expect(find.text('-140k'), findsOneWidget);
   });
 
   testWidgets('the loading state renders a skeleton', (tester) async {
@@ -234,8 +239,8 @@ void main() {
       await _pump(tester, withSavings(target: 1000000, saved: 600000));
       await _reveal(tester);
 
-      expect(find.text('SAVINGS'), findsOneWidget);
-      const text = 'Rp 600.000 of Rp 1.000.000';
+      expect(find.text('Saved'), findsOneWidget);
+      const text = '600k/1jt';
       expect(find.text(text), findsOneWidget);
       expect(_colorOf(tester, text), isNot(AppColors.income));
     });
@@ -244,16 +249,13 @@ void main() {
       await _pump(tester, withSavings(target: 1000000, saved: 1000000));
       await _reveal(tester);
 
-      expect(
-        _colorOf(tester, 'Rp 1.000.000 of Rp 1.000.000'),
-        AppColors.income,
-      );
+      expect(_colorOf(tester, '1jt/1jt'), AppColors.income);
     });
 
     testWidgets('is hidden without a target or a transfer', (tester) async {
       await _pump(tester, withSavings());
 
-      expect(find.text('SAVINGS'), findsNothing);
+      expect(find.text('Saved'), findsNothing);
     });
 
     testWidgets('shows the transfer alone when there is no target', (
@@ -262,18 +264,17 @@ void main() {
       await _pump(tester, withSavings(saved: 400000));
       await _reveal(tester);
 
-      expect(find.text('Rp 400.000'), findsOneWidget);
-      expect(find.textContaining('400.000 of'), findsNothing);
+      expect(find.text('400k'), findsOneWidget);
+      expect(find.textContaining('400k/'), findsNothing);
     });
 
-    testWidgets('is masked with the balance but per day stays', (
-      tester,
-    ) async {
+    testWidgets('is masked with the balance but per day stays', (tester) async {
       await _pump(tester, withSavings(target: 1000000, saved: 600000));
 
-      expect(find.text('Rp ****** of Rp ******'), findsOneWidget);
+      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('******'), findsNWidgets(3));
       expect(find.text('Rp 225.000 / day'), findsOneWidget);
-      expect(find.textContaining('600.000'), findsNothing);
+      expect(find.textContaining('600k'), findsNothing);
     });
 
     testWidgets('is not shown for all periods', (tester) async {
@@ -287,7 +288,144 @@ void main() {
         ),
       );
 
-      expect(find.text('SAVINGS'), findsNothing);
+      expect(find.text('Saved'), findsNothing);
+    });
+  });
+
+  group('open layout', () {
+    testWidgets('has no card surface and shows the dither day bar', (
+      tester,
+    ) async {
+      await _pump(tester, _current);
+
+      expect(find.byType(AppCard), findsNothing);
+      expect(find.byType(AppDitherBar), findsOneWidget);
+      expect(tester.getSize(find.byType(AppDitherBar)).height, 8);
+    });
+
+    testWidgets('the day bar is only for the running period', (tester) async {
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.past,
+          basis: 4000000,
+          spent: 4500000,
+          remaining: -500000,
+          totalDays: 30,
+          dayIndex: 30,
+          perDay: 150000,
+        ),
+      );
+
+      expect(find.byType(AppDitherBar), findsNothing);
+      expect(find.textContaining('Day '), findsNothing);
+    });
+
+    testWidgets('over budget uses a sentence-case title', (tester) async {
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.current,
+          remaining: -250000,
+          daysLeft: 9,
+          totalDays: 30,
+          dayIndex: 22,
+        ),
+      );
+
+      expect(find.text('Over budget'), findsOneWidget);
+    });
+
+    testWidgets('the eye sits to the right of the amount', (tester) async {
+      await _pump(tester, _current);
+
+      final amount = tester.getRect(find.text('Rp 130.000 / day'));
+      final eye = tester.getRect(find.byIcon(Pixel.eyeclosed));
+      expect(eye.left, greaterThan(amount.right));
+      expect((eye.center.dy - amount.center.dy).abs(), lessThan(8));
+      expect(
+        tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.byIcon(Pixel.eyeclosed),
+                    matching: find.byType(SizedBox),
+                  )
+                  .first,
+            )
+            .shortestSide,
+        greaterThanOrEqualTo(44),
+      );
+    });
+  });
+
+  group('summary row', () {
+    const sample = DailyAllowance(
+      mode: AllowanceMode.current,
+      basis: 12500000,
+      income: 12500000,
+      spent: 4980000,
+      remaining: 7520000,
+      daysLeft: 18,
+      totalDays: 30,
+      dayIndex: 13,
+      perDay: 362111,
+      savingsTarget: 1000000,
+      savedNet: 600000,
+    );
+
+    testWidgets('shows In, Out and Saved with compact amounts', (tester) async {
+      await _pump(tester, sample);
+      await _reveal(tester);
+
+      expect(find.text('In'), findsOneWidget);
+      expect(find.text('+12,5jt'), findsOneWidget);
+      expect(find.text('Out'), findsOneWidget);
+      expect(find.text('-4,98jt'), findsOneWidget);
+      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('600k/1jt'), findsOneWidget);
+    });
+
+    testWidgets('In and Out are left, Saved is right, on one row', (
+      tester,
+    ) async {
+      await _pump(tester, sample);
+      await _reveal(tester);
+
+      final inRect = tester.getRect(find.text('In'));
+      final outRect = tester.getRect(find.text('Out'));
+      final savedRect = tester.getRect(find.text('Saved'));
+      expect(inRect.left, lessThan(outRect.left));
+      expect(outRect.right, lessThan(savedRect.left));
+      expect(outRect.center.dy, closeTo(savedRect.center.dy, 1));
+      expect(inRect.center.dy, closeTo(savedRect.center.dy, 1));
+    });
+
+    testWidgets('masked amounts keep the labels', (tester) async {
+      await _pump(tester, sample);
+
+      expect(find.text('In'), findsOneWidget);
+      expect(find.text('Out'), findsOneWidget);
+      expect(find.text('Saved'), findsOneWidget);
+      expect(find.text('******'), findsNWidgets(3));
+      expect(find.textContaining('jt'), findsNothing);
+    });
+
+    testWidgets('stays on one row at 320 points without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pump(tester, sample);
+      await _reveal(tester);
+
+      expect(tester.takeException(), isNull);
+      final inRect = tester.getRect(find.text('In'));
+      final savedRect = tester.getRect(find.text('600k/1jt'));
+      expect(inRect.center.dy, closeTo(savedRect.center.dy, 1));
+      expect(savedRect.right, lessThanOrEqualTo(320));
     });
   });
 }

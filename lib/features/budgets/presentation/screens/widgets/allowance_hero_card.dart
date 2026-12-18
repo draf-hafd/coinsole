@@ -7,13 +7,14 @@ import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
-import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 const _mask = 'Rp ******';
+const _maskBare = '******';
 
 String _signed(double amount) {
   final formatted = CurrencyFormatter.format(amount);
@@ -22,6 +23,8 @@ String _signed(double amount) {
 
 String _days(int count) => count == 1 ? '1 day' : '$count days';
 
+/// Hero Home tanpa permukaan kartu: judul + hari, nominal + mata, subline,
+/// bar hari dither (periode berjalan) dan baris ringkasan In/Out/Saved.
 class AllowanceHeroCard extends ConsumerWidget {
   const AllowanceHeroCard({super.key, required this.allowance});
 
@@ -31,18 +34,15 @@ class AllowanceHeroCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
       width: double.infinity,
-      child: AppCard(
-        padding: AppSpacing.card,
-        child: allowance.mode == AllowanceMode.noPeriod
-            ? const _NoPeriod()
-            : _Content(
-                allowance: allowance,
-                hidden: ref.watch(balanceHiddenProvider),
-                onToggle: () => ref
-                    .read(balanceHiddenProvider.notifier)
-                    .update((hidden) => !hidden),
-              ),
-      ),
+      child: allowance.mode == AllowanceMode.noPeriod
+          ? const _NoPeriod()
+          : _Content(
+              allowance: allowance,
+              hidden: ref.watch(balanceHiddenProvider),
+              onToggle: () => ref
+                  .read(balanceHiddenProvider.notifier)
+                  .update((hidden) => !hidden),
+            ),
     );
   }
 }
@@ -80,18 +80,17 @@ class _Content extends StatelessWidget {
   bool get _isAllPeriods => allowance.mode == AllowanceMode.allPeriods;
 
   bool get _showsSavings =>
-      !_isAllPeriods &&
-      (allowance.savingsTarget > 0 || allowance.savedNet > 0);
+      !_isAllPeriods && (allowance.savingsTarget > 0 || allowance.savedNet > 0);
 
   bool get _isOverNow =>
       allowance.mode == AllowanceMode.current && allowance.isOver;
 
   String get _title => switch (allowance.mode) {
-    _ when _isOverNow => 'OVER BUDGET',
-    AllowanceMode.current => "TODAY'S ALLOWANCE",
-    AllowanceMode.upcoming => 'DAILY ALLOWANCE',
-    AllowanceMode.past => 'AVERAGE SPENDING',
-    _ => 'BALANCE · ALL PERIODS',
+    _ when _isOverNow => 'Over budget',
+    AllowanceMode.current => "Today's allowance",
+    AllowanceMode.upcoming => 'Daily allowance',
+    AllowanceMode.past => 'Average spending',
+    _ => 'Balance · all periods',
   };
 
   String get _headline {
@@ -133,8 +132,36 @@ class _Content extends StatelessWidget {
               child: Skeleton.keep(
                 child: Text(
                   _title,
-                  style: AppTextStyles.bodyNormal.copyWith(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyPrimary.copyWith(
                     color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+            if (allowance.mode == AllowanceMode.current)
+              Text(
+                'Day ${allowance.dayIndex} / ${allowance.totalDays}',
+                style: AppTextStyles.micro,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _headline,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppTextStyles.hero.copyWith(
+                    color: _headlineWarns
+                        ? AppColors.expense
+                        : AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -142,8 +169,9 @@ class _Content extends StatelessWidget {
             Skeleton.keep(
               child: InkWell(
                 onTap: onToggle,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s4),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
                   child: Icon(
                     hidden ? Pixel.eyeclosed : Pixel.eye,
                     color: AppColors.textSecondary,
@@ -153,168 +181,133 @@ class _Content extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.s8),
-        Text(
-          _headline,
-          style: AppTextStyles.numericXl.copyWith(
-            color: _headlineWarns ? AppColors.expense : AppColors.textPrimary,
-          ),
-        ),
-        if (!_isAllPeriods) ...[
-          const SizedBox(height: AppSpacing.s8),
+        if (!_isAllPeriods)
           Text(
             _subline,
-            style: AppTextStyles.bodyNormal.copyWith(
+            style: AppTextStyles.bodyPrimary.copyWith(
               color: sublineWarns ? AppColors.expense : AppColors.textSecondary,
             ),
           ),
-        ],
         if (allowance.mode == AllowanceMode.current) ...[
-          const SizedBox(height: AppSpacing.item),
-          _DayBar(allowance: allowance),
+          const SizedBox(height: AppSpacing.item + 5),
+          AppDitherBar(fraction: allowance.elapsed.clamp(0.0, 1.0)),
         ],
-        const SizedBox(height: AppSpacing.item),
-        const Skeleton.keep(child: Divider(color: AppColors.border)),
-        const SizedBox(height: AppSpacing.s8),
-        Row(
-          children: [
-            Expanded(
-              child: _Total(
-                label: 'INCOME',
-                color: AppColors.income,
-                value: allowance.income,
-                hidden: hidden,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.s16),
-            Expanded(
-              child: _Total(
-                label: 'EXPENSE',
-                color: AppColors.expense,
-                value: allowance.spent,
-                hidden: hidden,
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.s16),
+        _SummaryRow(
+          allowance: allowance,
+          hidden: hidden,
+          showsSavings: _showsSavings,
         ),
-        if (_showsSavings) ...[
-          const SizedBox(height: AppSpacing.s8),
-          const Skeleton.keep(child: Divider(color: AppColors.border)),
-          const SizedBox(height: AppSpacing.s8),
-          _SavingsRow(allowance: allowance, hidden: hidden),
-        ],
       ],
     );
   }
 }
 
-class _SavingsRow extends StatelessWidget {
-  const _SavingsRow({required this.allowance, required this.hidden});
+/// Satu baris `In` / `Out` (kiri) dan `Saved` (kanan). Menyusut (tidak
+/// membungkus) bila lebar tidak cukup.
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({
+    required this.allowance,
+    required this.hidden,
+    required this.showsSavings,
+  });
 
   final DailyAllowance allowance;
   final bool hidden;
+  final bool showsSavings;
+
+  String _amount(String sign, double value) =>
+      hidden ? _maskBare : '$sign${CurrencyFormatter.compactBare(value)}';
 
   @override
   Widget build(BuildContext context) {
     final target = allowance.savingsTarget;
     final saved = allowance.savedNet < 0 ? 0.0 : allowance.savedNet;
     final reached = target > 0 && saved >= target;
-    String amount(double value) =>
-        hidden ? _mask : CurrencyFormatter.format(value);
-    final text = target > 0
-        ? '${amount(saved)} of ${amount(target)}'
-        : amount(saved);
-    return Row(
-      children: [
-        Skeleton.keep(
-          child: Text('SAVINGS', style: AppTextStyles.overlineSm),
-        ),
-        const SizedBox(width: AppSpacing.s16),
-        Expanded(
-          child: Text(
-            text,
-            textAlign: TextAlign.end,
-            style: AppTextStyles.bodyNormal.copyWith(
-              color: reached ? AppColors.income : AppColors.textPrimary,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
+    final savedText = hidden
+        ? _maskBare
+        : target > 0
+        ? '${CurrencyFormatter.compactBare(saved)}/'
+              '${CurrencyFormatter.compactBare(target)}'
+        : CurrencyFormatter.compactBare(saved);
 
-class _DayBar extends StatelessWidget {
-  const _DayBar({required this.allowance});
-
-  final DailyAllowance allowance;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          'Day ${allowance.dayIndex} of ${allowance.totalDays}',
-          style: AppTextStyles.overlineSm.copyWith(
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.s4),
-        SizedBox(
-          width: double.infinity,
-          height: 5,
-          child: Stack(
-            fit: StackFit.expand,
+    return LayoutBuilder(
+      builder: (context, constraints) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const ColoredBox(color: AppColors.border),
-              FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: allowance.elapsed.clamp(0.0, 1.0),
-                child: const ColoredBox(color: AppColors.primary),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SummaryItem(
+                    label: 'In',
+                    dot: AppColors.income,
+                    value: _amount('+', allowance.income),
+                  ),
+                  const SizedBox(width: 14),
+                  _SummaryItem(
+                    label: 'Out',
+                    dot: AppColors.expense,
+                    value: _amount('-', allowance.spent),
+                  ),
+                ],
               ),
+              if (showsSavings) ...[
+                const SizedBox(width: 14),
+                _SummaryItem(
+                  label: 'Saved',
+                  dot: AppColors.primary,
+                  value: savedText,
+                  valueColor: reached ? AppColors.income : null,
+                ),
+              ],
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-class _Total extends StatelessWidget {
-  const _Total({
+class _SummaryItem extends StatelessWidget {
+  const _SummaryItem({
     required this.label,
-    required this.color,
+    required this.dot,
     required this.value,
-    required this.hidden,
+    this.valueColor,
   });
 
   final String label;
-  final Color color;
-  final double value;
-  final bool hidden;
+  final Color dot;
+  final String value;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Skeleton.keep(
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 10, height: 10, color: color),
+              Container(width: 6, height: 6, color: dot),
               const SizedBox(width: AppSpacing.s4),
-              Text(label, style: AppTextStyles.overlineSm),
+              Text(label, style: AppTextStyles.meta),
+              const SizedBox(width: AppSpacing.s4),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.s4),
         Text(
-          hidden ? _mask : CurrencyFormatter.format(value),
-          style: AppTextStyles.bodyNormal.copyWith(
-            color: color,
-            fontWeight: FontWeight.w900,
+          value,
+          maxLines: 1,
+          softWrap: false,
+          style: AppTextStyles.bodyPrimary.copyWith(
+            color: valueColor ?? AppColors.textPrimary,
           ),
         ),
       ],

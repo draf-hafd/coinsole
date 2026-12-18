@@ -10,6 +10,7 @@ Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool enableDrag = true,
+  Color? barrierColor,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -17,7 +18,7 @@ Future<T?> showAppBottomSheet<T>({
     isScrollControlled: true,
     enableDrag: enableDrag,
     backgroundColor: Colors.transparent,
-    barrierColor: AppColors.background.withValues(alpha: 0.72),
+    barrierColor: barrierColor ?? AppColors.background.withValues(alpha: 0.72),
     useSafeArea: true,
     sheetAnimationStyle: const AnimationStyle(
       duration: Duration(milliseconds: 420),
@@ -42,6 +43,7 @@ class AppBottomSheetFrame extends StatelessWidget {
     required this.title,
     this.docked = false,
     this.trailing,
+    this.maxHeightFactor = 0.85,
   });
 
   final Widget child;
@@ -54,6 +56,9 @@ class AppBottomSheetFrame extends StatelessWidget {
 
   /// Aksi kanan header (hanya varian [docked]), mis. [AppSheetDeleteAction].
   final Widget? trailing;
+
+  /// Tinggi maksimum sheet sebagai pecahan tinggi layar (varian [docked]).
+  final double maxHeightFactor;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +74,9 @@ class AppBottomSheetFrame extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.only(bottom: keyboard),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: size.height * 0.85),
+            constraints: BoxConstraints(
+              maxHeight: size.height * maxHeightFactor,
+            ),
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
@@ -135,8 +142,11 @@ class AppBottomSheetFrame extends StatelessWidget {
   }
 }
 
-/// Header varian docked: `[x]` berbingkai 32x32 di kiri, judul di tengah,
-/// ruang 32x32 di kanan untuk aksi opsional.
+/// Header varian docked: `[x]` berbingkai 32x32 di kiri, judul tepat di
+/// tengah, aksi opsional di kanan (min 32x32, selebar isinya, mis. `Manage`).
+/// Ruang kiri/kanan yang disisakan judul agar tidak menabrak aksi.
+const double _sideSlot = 72;
+
 class _DockedHeader extends StatelessWidget {
   const _DockedHeader({required this.title, this.trailing});
   final String title;
@@ -151,35 +161,56 @@ class _DockedHeader extends StatelessWidget {
         AppSpacing.s16,
         AppSpacing.s12,
       ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () => Navigator.of(context).maybePop(),
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(AppSizing.radiusCard),
-              ),
-              child: const Icon(
-                Pixel.close,
-                size: AppSizing.iconMd,
-                color: AppColors.textPrimary,
+      child: SizedBox(
+        height: 32,
+        child: Stack(
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                onTap: () => Navigator.of(context).maybePop(),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+                  ),
+                  child: const Icon(
+                    Pixel.close,
+                    size: AppSizing.iconMd,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodyPrimary,
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _sideSlot),
+                child: Center(
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodyPrimary,
+                  ),
+                ),
+              ),
             ),
-          ),
-          SizedBox(width: 32, height: 32, child: trailing),
-        ],
+            if (trailing != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  child: trailing,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -188,7 +219,11 @@ class _DockedHeader extends StatelessWidget {
 /// Isi standar sheet form `docked`: [children] bergulir (papan ketik tidak
 /// menutupi), [cta] (tombol utama) tetap di dasar.
 class AppSheetFormBody extends StatelessWidget {
-  const AppSheetFormBody({super.key, required this.children, required this.cta});
+  const AppSheetFormBody({
+    super.key,
+    required this.children,
+    required this.cta,
+  });
 
   final List<Widget> children;
   final Widget cta;
