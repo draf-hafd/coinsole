@@ -1,6 +1,7 @@
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/screens/accounts_screen.dart';
@@ -48,8 +49,9 @@ Future<ProviderContainer> _pump(
   bool hasPin = true,
   bool categoriesFail = false,
   bool accountsFail = false,
+  Map<String, Object> prefs0 = const {},
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(prefs0);
   final prefs = await SharedPreferences.getInstance();
   final router = GoRouter(
     initialLocation: AppRoutes.settings,
@@ -157,17 +159,57 @@ void main() {
     expect(find.text('Reset PIN'), findsOneWidget);
   });
 
-  testWidgets('Auto-lock redup, bernilai Off, dan tidak bereaksi', (
+  testWidgets('Auto-lock bernilai After 1 min emas dengan chevron', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.text('Auto-lock'), findsOneWidget);
+    final value = tester.widget<Text>(find.text('After 1 min'));
+    expect(value.style?.color, AppColors.primary);
+  });
+
+  testWidgets('Auto-lock tersembunyi tanpa PIN', (tester) async {
+    await _pump(tester, hasPin: false);
+    expect(find.text('Auto-lock'), findsNothing);
+  });
+
+  testWidgets('Auto-lock: sheet berisi empat pilihan tanpa tombol utama', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.text('Auto-lock'));
+    await tester.pumpAndSettle();
+    for (final l in ['Immediately', 'After 1 min', 'After 5 min', 'Off']) {
+      expect(find.text(l), findsWidgets);
+    }
+    expect(find.byKey(const Key('auto-lock-selected')), findsOneWidget);
+    expect(find.byType(AppButton), findsNothing);
+  });
+
+  testWidgets('Auto-lock: memilih menyimpan, menutup sheet, memperbarui baris', (
     tester,
   ) async {
     final c = await _pump(tester);
-    expect(find.text('Auto-lock'), findsOneWidget);
-    expect(find.text('Off'), findsOneWidget);
     await tester.tap(find.text('Auto-lock'));
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Off'), findsOneWidget);
-    expect(c.read(authControllerProvider), isA<AuthSignedIn>());
+    await tester.tap(find.text('After 5 min'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('auto-lock-selected')), findsNothing);
+    expect(find.text('After 5 min'), findsOneWidget);
+    expect(find.text('After 1 min'), findsNothing);
+    expect(
+      c.read(sharedPreferencesProvider).getString('auto_lock_option'),
+      'fiveMinutes',
+    );
+  });
+
+  testWidgets('Auto-lock: pilihan berlaku ditandai', (tester) async {
+    await _pump(tester, prefs0: {'auto_lock_option': 'off'});
+    await tester.tap(find.text('Auto-lock'));
+    await tester.pumpAndSettle();
+    final dot = tester.getCenter(find.byKey(const Key('auto-lock-selected')));
+    final off = tester.getCenter(find.text('Off').last);
+    expect((dot.dy - off.dy).abs(), lessThan(2));
   });
 
   testWidgets('batal pada konfirmasi Reset PIN tidak memanggil clearPin', (
