@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_view.dart';
 import 'package:pixelarticons/pixelarticons.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -91,18 +95,57 @@ class _PeriodSelectorState extends ConsumerState<PeriodSelector> {
 
   Future<void> _openPicker() async {
     setState(() => _sheetOpen = true);
+    var manage = false;
     await showAppBottomSheet<void>(
       context: context,
-      builder: (_) {
-        return const AppBottomSheetFrame(
-          title: 'SELECT PERIOD',
-          child: _PeriodPickerSheet(),
+      barrierColor: Colors.black.withValues(alpha: 0.68),
+      builder: (sheetContext) {
+        return AppBottomSheetFrame(
+          docked: true,
+          title: 'Select period',
+          maxHeightFactor: 0.8,
+          trailing: _ManageAction(
+            onTap: () {
+              manage = true;
+              Navigator.of(sheetContext).pop();
+            },
+          ),
+          child: const _PeriodPickerSheet(),
         );
       },
     );
-    if (mounted) setState(() => _sheetOpen = false);
+    if (!mounted) return;
+    setState(() => _sheetOpen = false);
+    if (manage) context.push(AppRoutes.salaryPeriods);
   }
 }
+
+class _ManageAction extends StatelessWidget {
+  const _ManageAction({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        child: Align(
+          widthFactor: 1,
+          child: Text(
+            'Manage',
+            style: AppTextStyles.bodyPrimary.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _selectedFill = Color(0xFF1D1A12);
 
 class _PeriodPickerSheet extends ConsumerStatefulWidget {
   const _PeriodPickerSheet();
@@ -112,14 +155,36 @@ class _PeriodPickerSheet extends ConsumerStatefulWidget {
 }
 
 class _PeriodPickerSheetState extends ConsumerState<_PeriodPickerSheet> {
-  int _selectedYear = DateTime.now().year;
+  int? _pickedYear;
 
-  int _yearOf(SalaryPeriodModel period) {
-    return DateTime.parse(period.startDate).year;
+  int _yearOf(SalaryPeriodModel period) =>
+      DateTime.parse(period.startDate).year;
+
+  bool _isCurrentPeriod(SalaryPeriodModel period) =>
+      periodCovers(period, ref.read(todayProvider));
+
+  /// Tahun awal: tahun periode terpilih; Auto = tahun periode yang mencakup
+  /// hari ini; selain itu (All, atau tidak ada) tahun terbaru.
+  int _initialYear(List<SalaryPeriodModel> periods, PeriodSelection sel) {
+    final newest = periods.isEmpty
+        ? ref.read(todayProvider).year
+        : periods.map(_yearOf).reduce((a, b) => a > b ? a : b);
+    switch (sel) {
+      case SpecificPeriod(:final period):
+        return _yearOf(period);
+      case AutoPeriod():
+        for (final p in periods) {
+          if (_isCurrentPeriod(p)) return _yearOf(p);
+        }
+        return newest;
+      case AllPeriods():
+        return newest;
+    }
   }
 
-  bool _isCurrentPeriod(SalaryPeriodModel period) {
-    return periodCovers(period, ref.read(todayProvider));
+  void _select(PeriodSelection selection) {
+    ref.read(selectedPeriodProvider.notifier).state = selection;
+    Navigator.of(context).pop();
   }
 
   @override
@@ -127,151 +192,333 @@ class _PeriodPickerSheetState extends ConsumerState<_PeriodPickerSheet> {
     final periodsAsync = ref.watch(salaryPeriodProvider);
     final selection = ref.watch(selectedPeriodProvider);
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.only(
-          top: AppSpacing.s12,
-          bottom: AppSpacing.s12,
-        ),
-        child: periodsAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppSpacing.s24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, _) => Padding(
-            padding: const EdgeInsets.all(AppSpacing.s24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Failed to load periods',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyNormal.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s8),
-                Text(
-                  '$error',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bodyNormal.copyWith(
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.section),
-                TextButton(
-                  onPressed: () => ref.invalidate(salaryPeriodProvider),
-                  child: Text(
-                    'Try Again',
-                    style: AppTextStyles.bodyNormal.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
+    return periodsAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(AppSpacing.s24),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (error, _) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.s24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Failed to load periods',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyStrong.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              '$error',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.meta,
+            ),
+            const SizedBox(height: AppSpacing.section),
+            TextButton(
+              onPressed: () => ref.invalidate(salaryPeriodProvider),
+              child: Text(
+                'Try Again',
+                style: AppTextStyles.bodyStrong.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      data: (periods) {
+        final years = periods.map(_yearOf).toSet().toList()
+          ..sort((a, b) => b.compareTo(a));
+        final year = _pickedYear ?? _initialYear(periods, selection);
+        final filtered = periods.where((p) => _yearOf(p) == year).toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s4,
+            AppSpacing.s16,
+            AppSpacing.s16,
           ),
-          data: (periods) {
-            final years = periods.map(_yearOf).toSet().toList()
-              ..sort((a, b) => a.compareTo(b));
-
-            final filtered = periods
-                .where((period) => _yearOf(period) == _selectedYear)
-                .toList();
-
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PanelCard(
+                children: [
+                  _QuickRow(
+                    icon: Pixel.calendar,
+                    title: 'Current Period',
+                    subtitle: "Auto · matches today's date",
+                    selected: selection is AutoPeriod,
+                    onTap: () => _select(const AutoPeriod()),
+                  ),
+                  _QuickRow(
+                    icon: Pixel.menu,
+                    title: 'All Periods',
+                    subtitle: 'Combined across all periods',
+                    selected: selection is AllPeriods,
+                    onTap: () => _select(const AllPeriods()),
+                  ),
+                ],
+              ),
+              if (years.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.s12),
-                if (years.isNotEmpty)
-                  SingleChildScrollView(
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s16,
-                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final year in years)
+                        for (final y in years)
                           Padding(
                             padding: const EdgeInsets.only(
-                              right: AppSpacing.s6,
+                              right: AppSpacing.s8,
                             ),
                             child: _YearChip(
-                              year: year,
-                              selected: year == _selectedYear,
-                              onTap: () => setState(() => _selectedYear = year),
+                              year: y,
+                              selected: y == year,
+                              onTap: () => setState(() => _pickedYear = y),
                             ),
                           ),
                       ],
                     ),
                   ),
-                const SizedBox(height: AppSpacing.s8),
-                Flexible(
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s12,
-                      0,
-                      AppSpacing.s12,
-                      AppSpacing.s12,
-                    ),
-                    children: [
-                      _TerminalPeriodTile(
-                        icon: Pixel.calendartoday,
-                        title: 'Current Period',
-                        subtitle: 'Auto according to today\'s date',
-                        selected: selection is AutoPeriod,
-                        onTap: () {
-                          ref.read(selectedPeriodProvider.notifier).state =
-                              const AutoPeriod();
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                      _TerminalPeriodTile(
-                        icon: Pixel.list,
-                        title: 'All Periods',
-                        selected: selection is AllPeriods,
-                        onTap: () {
-                          ref.read(selectedPeriodProvider.notifier).state =
-                              const AllPeriods();
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                      for (final period in filtered)
-                        _TerminalPeriodTile(
-                          title: period.name,
-                          subtitle: '${period.startDate} → ${period.endDate}',
-                          isCurrent: _isCurrentPeriod(period),
-                          selected:
-                              selection is SpecificPeriod &&
-                              selection.period.id == period.id,
-                          onTap: () {
-                            ref.read(selectedPeriodProvider.notifier).state =
-                                SpecificPeriod(period);
-                            Navigator.of(context).pop();
-                          },
-                        ),
-                      if (filtered.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(AppSpacing.s24),
-                          child: Text(
-                            'No periods for $_selectedYear',
-                            style: AppTextStyles.bodyNormal.copyWith(
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
                 ),
               ],
-            );
-          },
+              const SizedBox(height: AppSpacing.s12),
+              if (filtered.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.s24),
+                  child: Text(
+                    'No periods for $year',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.bodySecondary,
+                  ),
+                )
+              else
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: _PanelCard(
+                      inset: true,
+                      children: [
+                        for (final period in filtered)
+                          _PeriodRow(
+                            period: period,
+                            isCurrent: _isCurrentPeriod(period),
+                            selected:
+                                selection is SpecificPeriod &&
+                                selection.period.id == period.id,
+                            onTap: () => _select(SpecificPeriod(period)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Kartu `surface` dengan pemisah tipis antarbaris.
+class _PanelCard extends StatelessWidget {
+  const _PanelCard({required this.children, this.inset = false});
+
+  final List<Widget> children;
+
+  /// Pemisah inset 16/16 (daftar periode) alih-alih selebar kartu.
+  final bool inset;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(color: AppColors.surface),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  indent: inset ? AppSpacing.s16 : 0,
+                  endIndent: inset ? AppSpacing.s16 : 0,
+                  color: AppColors.surfaceVariant,
+                ),
+              c,
+            ],
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _RowShell extends StatelessWidget {
+  const _RowShell({
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        color: selected ? _selectedFill : null,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s12,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _QuickRow extends StatelessWidget {
+  const _QuickRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _RowShell(
+      selected: selected,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: AppSizing.iconMd,
+            color: selected ? AppColors.primary : AppColors.textMuted,
+          ),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodyPrimary.copyWith(
+                    color: selected ? AppColors.primary : AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s2),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.meta,
+                ),
+              ],
+            ),
+          ),
+          if (selected) ...[
+            const SizedBox(width: AppSpacing.s8),
+            const Icon(
+              Pixel.check,
+              size: AppSizing.iconMd,
+              color: AppColors.primary,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PeriodRow extends StatelessWidget {
+  const _PeriodRow({
+    required this.period,
+    required this.isCurrent,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SalaryPeriodModel period;
+  final bool isCurrent;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final salary = period.salaryAmount;
+    return _RowShell(
+      selected: selected,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        period.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodyPrimary.copyWith(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (isCurrent) ...[
+                      const SizedBox(width: AppSpacing.s8),
+                      const _CurrentBadge(),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.s2),
+                Text(periodRangeLabel(period), style: AppTextStyles.meta),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          Text(
+            salary == null
+                ? '—'
+                : 'Rp ${CurrencyFormatter.compactBare(salary)}',
+            style: AppTextStyles.bodySecondary,
+          ),
+          if (selected) ...[
+            const SizedBox(width: AppSpacing.s8),
+            const Icon(
+              Pixel.check,
+              size: AppSizing.iconMd,
+              color: AppColors.primary,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -288,12 +535,13 @@ class _CurrentBadge extends StatelessWidget {
         vertical: AppSpacing.s2,
       ),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.18),
-        border: Border.all(color: AppColors.primary),
+        color: AppColors.goldBadge,
+        border: Border.all(color: AppColors.goldBorder),
+        borderRadius: BorderRadius.circular(AppSizing.radiusCard),
       ),
       child: Text(
         'CURRENT',
-        style: AppTextStyles.overlineSm.copyWith(color: AppColors.primary),
+        style: AppTextStyles.micro.copyWith(color: AppColors.primary),
       ),
     );
   }
@@ -315,128 +563,22 @@ class _YearChip extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s12,
-          vertical: AppSpacing.s6,
-        ),
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s14),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.18)
-              : AppColors.surface,
+          color: selected ? AppColors.goldBadge : AppColors.surface,
           border: Border.all(
             color: selected ? AppColors.primary : AppColors.border,
           ),
+          borderRadius: BorderRadius.circular(AppSizing.radiusCard),
         ),
-        child: Text(
-          '$year',
-          style: AppTextStyles.bodyNormal.copyWith(
-            color: selected ? AppColors.primary : AppColors.textMuted,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TerminalPeriodTile extends StatelessWidget {
-  const _TerminalPeriodTile({
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-    this.icon,
-    this.selected = false,
-    this.isCurrent = false,
-  });
-
-  final String title;
-  final String? subtitle;
-  final IconData? icon;
-  final VoidCallback onTap;
-
-  final bool selected;
-
-  final bool isCurrent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s12,
-            vertical: AppSpacing.s12,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.12)
-                : AppColors.surface,
-            border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border,
+        child: Align(
+          widthFactor: 1,
+          child: Text(
+            '$year',
+            style: AppTextStyles.bodyPrimary.copyWith(
+              color: selected ? AppColors.primary : AppColors.textMuted,
             ),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: AppSizing.iconMd, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.s10),
-              ] else ...[
-                Text(
-                  '>',
-                  style: AppTextStyles.bodyNormal.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.s10),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodyNormal.copyWith(
-                              color: selected
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        if (isCurrent) ...[
-                          const SizedBox(width: AppSpacing.s6),
-                          const _CurrentBadge(),
-                        ],
-                      ],
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: AppSpacing.s4),
-                      Text(
-                        subtitle!,
-                        style: AppTextStyles.bodyNormal.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (selected) ...[
-                const SizedBox(width: AppSpacing.s10),
-                const Icon(
-                  Pixel.check,
-                  size: AppSizing.iconMd,
-                  color: AppColors.primary,
-                ),
-              ],
-            ],
           ),
         ),
       ),

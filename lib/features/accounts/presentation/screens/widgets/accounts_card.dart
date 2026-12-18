@@ -142,17 +142,20 @@ class _ChipsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
-      builder: (context, c) => Wrap(
-        spacing: AppSpacing.s8,
-        runSpacing: AppSpacing.s8,
-        children: [
-          for (final b in active)
-            _AccountChip(
-              name: b.account.name,
-              color: AppColors.fromHex(b.account.color),
-              maxWidth: c.maxWidth,
-            ),
-        ],
+      builder: (context, c) => SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s8,
+          children: [
+            for (final b in active)
+              _AccountChip(
+                name: b.account.name,
+                color: AppColors.fromHex(b.account.color),
+                maxWidth: c.maxWidth,
+              ),
+          ],
+        ),
       ),
     );
   }

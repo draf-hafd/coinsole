@@ -197,6 +197,37 @@ void main() {
       expect(chevron.right, closeTo(card.right - 16, 0.5));
     });
 
+    testWidgets('chips are left aligned with the title at 390', (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpCollapsible(tester, accounts: five);
+      final title = tester.getTopLeft(find.text('Accounts · 5')).dx;
+      expect(tester.getTopLeft(chipOf('bca')).dx, closeTo(title, 0.5));
+      final last = tester.getRect(chipOf('cash'));
+      expect(last.right, lessThan(390 - 16));
+    });
+
+    testWidgets('wrapped row starts at the same x at 320', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpCollapsible(
+        tester,
+        accounts: [
+          _b(1, 'Bank Central Asia', 1),
+          _b(2, 'Bank Jago Syariah', 2),
+          _b(3, 'GoPay', 3),
+        ],
+      );
+      final first = tester.getTopLeft(chipOf('bank central asia'));
+      final second = tester.getTopLeft(chipOf('bank jago syariah'));
+      expect(second.dy, greaterThan(first.dy));
+      final title = tester.getTopLeft(find.text('Accounts · 3')).dx;
+      expect(first.dx, closeTo(title, 0.5));
+      expect(second.dx, closeTo(title, 0.5));
+    });
+
     testWidgets('five chips share one row at 390 points', (tester) async {
       tester.view.physicalSize = const Size(390, 800);
       tester.view.devicePixelRatio = 1;
