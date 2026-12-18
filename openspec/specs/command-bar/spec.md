@@ -19,11 +19,11 @@ Bar perintah SHALL tampil di bawah layar pada Home, History, Chart, dan Settings
 - **THEN** isi bar berada di atas inset itu dan latar bar menutup area inset
 
 ### Requirement: Prompt membuka form tambah transaksi
-Mengetuk prompt atau tombol return-nya SHALL membuka form tambah transaksi dengan tanggal awal yang sama seperti perilaku tombol tambah sebelumnya (mengikuti tab aktif). Prompt SHALL punya label aksesibilitas "Add transaction".
+Mengetuk prompt atau tombol return-nya SHALL membuka layar `new entries` dengan tanggal awal yang sama seperti perilaku tombol tambah sebelumnya (mengikuti tab aktif). Prompt SHALL punya label aksesibilitas "Add transaction".
 
 #### Scenario: Ketuk prompt
 - **WHEN** pengguna mengetuk prompt
-- **THEN** form tambah transaksi terbuka
+- **THEN** layar `new entries` terbuka
 
 #### Scenario: Pembaca layar
 - **WHEN** layanan aksesibilitas membaca prompt
