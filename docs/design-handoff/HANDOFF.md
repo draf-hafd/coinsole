@@ -1,8 +1,8 @@
 # Coinsole (`~$ coinsole`) — Flutter Engineering Handoff (Phase 6)
 
-- **Source of Truth (Design File):** [coinsole.figcraft](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/coinsole.figcraft) — 2 clean production pages (`Mobile Screens`: 30 screens · `Components`: Design System Board, 52 live icon/brand components, 3 Component Sets, 35 Variables, 19 Styles)
+- **Source of Truth (Design File):** [coinsole.figcraft](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/coinsole.figcraft) — 2 clean production pages (`Mobile Screens`: 37 screens · `Components`: Design System Board, 52 live icon/brand components, 3 Component Sets, 35 Variables, 19 Styles)
 - **Exported Flutter Tokens:** [coinsole_tokens.dart](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/assets/coinsole_tokens.dart)
-- **Exported Assets & Flow Previews:** `projects/coinsole/assets/handoff/` (`brand_pixel_mark.svg`, `00_design_system_board.png`, `01_unlock_flow.png` – `07_settings_flow.png`)
+- **Exported Assets & Flow Previews:** `projects/coinsole/assets/handoff/` (`brand_pixel_mark.svg`, `00_design_system_board.png`, `01_unlock_flow.png` – `08_settings_forms.png`)
 - **Target Flutter Codebase:** `/Users/admin/Desktop/Connecthink/personal-space/coinsole/coinsole-app`
 - **Design System Spec:** [DESIGN.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/DESIGN.md) · **Product Spec:** [PRODUCT.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/PRODUCT.md)
 - **Line-Entry Parser Spec:** `docs/superpowers/specs/2026-12-15-line-entry-design.md` (inside Flutter repo)
@@ -72,7 +72,7 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
 
 ---
 
-## 4. Screen-by-Screen Flutter Mapping (30 Frames → Codebase)
+## 4. Screen-by-Screen Flutter Mapping (37 Frames → Codebase)
 
 ### Flow 01 · Unlock & Security (`01_unlock_flow.png`)
 - **Spec:** [unlock-pin.spec.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/screens/unlock-pin.spec.md)
@@ -91,7 +91,7 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
 - **Spec:** [dashboard.spec.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/screens/dashboard.spec.md)
 - **Target Files:**
   - `lib/features/dashboard/presentation/screens/dashboard_screen.dart`
-  - `lib/features/dashboard/presentation/screens/widgets/period_filter_card.dart`
+  - `lib/features/dashboard/presentation/screens/widgets/period_selector.dart`
   - `lib/features/dashboard/presentation/screens/widgets/recent_transactions_card.dart`
 - **Key Changes:**
   - **Open Header (`52px`, no card/pill):** Left `~$ coinsole` (`18px Med`) · Right Open Typographic period selector (`December 2026` `#FFD65A` + `25 Nov - 24 Dec` `#968C82` + `Pixel.chevrondown` `#FFD65A`). Remove top-right orange Lock button (moved to `Settings → Security` + Bento Menu footer).
@@ -99,6 +99,7 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
   - **`Accounts · 5` card (`#171719`):** Collapsed shows 5 tinted chips (`bca`, `jago`, `gopay`, `dana`, `cash`); tap expands smoothly (`Home / 3`) to 5 hairline rows with live balance + `›` to `account_detail_screen.dart`.
   - **`Budget · 3` card (`#171719`):** `BayerDitherBar` + white vertical pace marker per category.
   - **`RECENT` card (`#171719`):** Receipt-style with `#5C5652` dashed divider, max 3 two-line entries (`Ramen · 12/06` / `Meal · DANA` / `-67.000` neutral white).
+  - **`Period Picker Sheet` (`Home / 4` — `period_selector.dart`):** Unified `#0E0E0F` bottom sheet (`[×]` · `Select period` · `Manage`), Quick Mode hairline card (`Current Period` active gold tint `#1D1A12` + `Pixel.check` & `All Periods`), horizontal year filter chips (`2026` active gold · `2025` · `2024`), and scrollable year period list (`December 2026 [CURRENT] · 25 Nov – 24 Dec · Rp 12,5jt`, etc.).
 
 ### Flow 03 · New Entries / Quick Capture (`03_new_entries_main.png` & `03b_new_entries_states.png`)
 - **Spec:** [terminal-capture.spec.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/screens/terminal-capture.spec.md)
@@ -153,20 +154,28 @@ Single-bar bottom chrome (`46px` bar height, `79px` total with safe area, `#0E0E
   - **Cashflow Card (`#171719`):** `■ In ■ Out` + `Line | Bar` toggle (`#FFD65A`), 1-line interactive inspect strip (`Nov 2026 · +24,8jt · -14,2jt`), single-line Y-axis labels (`30jt / 20jt / 10jt / 0`), clean X-axis (`Jul..Dec` or `W1..W4`), gold selection band/crosshair.
   - **`EXPENSE BREAKDOWN` Card (`#171719`):** Segmented **`Account | Category`** toggle + `BayerDitherBar` rows (`Track/DotRaster262` aligned pixel-for-pixel with Home).
 
-### Flow 07 · Settings (`07_settings_flow.png`)
+### Flow 07 & 08 · Settings & Data Forms (`07_settings_flow.png` & `08_settings_forms.png`)
 - **Spec:** [settings.spec.md](file:///Users/admin/Desktop/Connecthink/playground-space/design/projects/coinsole/screens/settings.spec.md)
 - **Target Files:**
   - `lib/features/settings/presentation/screens/settings_screen.dart`
   - `lib/features/backup/presentation/screens/widgets/backup_section.dart`
+  - `lib/features/accounts/presentation/screens/widgets/account_form_sheet.dart`
+  - `lib/features/categories/presentation/screens/widgets/category_form_sheet.dart`
+  - `lib/features/salary_period/presentation/screens/widgets/salary_period_form_sheet.dart`
   - New sub-view screens (or pushed routes): `manage_accounts_screen.dart`, `manage_categories_screen.dart`, `manage_periods_screen.dart`
 - **Key Changes:**
   - **Compact 3-Card Hub (`DATA`, `BACKUP`, `SECURITY`)** — eliminates 3-screen vertical scroll and giant yellow `+ ADD ...` banners:
     - `DATA`: `Salary Periods` (`Dec 2026 active · 12 total`) › · `Categories` (`9 expense · 3 income`) › · `Accounts` (`5 active · 1 archived` + 5 color squares preview) ›.
     - `BACKUP` (`Google Sheets`): `Pixel.clouddone` `#2EA043`, email, `Synced · 2m`, `Auto-backup` `PixelToggle`, inline `Backup Now` / `Restore` buttons.
     - `SECURITY`: `Lock App` (`Pixel.lock` `#FFD65A`), `Auto-lock` (`Pixel.clock` · `After 1 min ▾` — `Immediately / 1 min / 5 min / Off`), `Reset PIN` (`Pixel.lock` `#F06464`).
-  - **Manage Accounts Sub-View (`Settings / 2`):** `← Accounts` + compact top-right `+ Add` (`#FFD65A`), single `#171719` hairline card (`ACTIVE · 5` with `Pixel.menu` drag handles, zero double-border boxes) + quiet `ARCHIVED · 1` card (`Restore` `#FFD65A`).
-  - **Manage Categories Sub-View (`Settings / 3`):** `← Categories` + `+ Add`, helper `Tap to edit · swipe left to delete`, segmented filter (`All (12) | Expense (9) | Income (3)`), hairline cards `EXPENSE · 9` (with muted `system` tag on `Admin Fee`) & `INCOME · 3`.
-  - **Manage Salary Periods Sub-View (`Settings / 4`):** `← Salary Periods` + `+ Add`, gold-bordered `ACTIVE PERIOD` highlight card (`December 2026 [ACTIVE] · 25 Nov – 24 Dec · 30 days · Rp 12.500.000`), collapsible year groups (`2026 · 11 PAST` expanded showing 2-line range + optional salary amount or `—`, and `2025 · 12 periods ▾` collapsed).
+  - **Uniform Pixel Square FAB across all 3 Data Sub-Views:** Clean top bar (`← Title` only) + floating **`48×48px` `#FFD65A` Pixel Square FAB** (`radius: 4px`, `1px #B8922A`, `Pixel.plus` `#0E0E0F`) at bottom-right (`right: 20, bottom: 24`); add `84px` bottom list padding so scrolled tail rows stay clear.
+  - **Manage Accounts (`Settings / 2`):** Single `#171719` hairline card (`ACTIVE · 5` with `Pixel.menu` drag handles, zero double-border boxes) + quiet `ARCHIVED · 1` card (`Restore` `#FFD65A`).
+  - **Manage Categories (`Settings / 3`):** Helper `Tap to edit · swipe left to delete`, segmented filter (`All (12) | Expense (9) | Income (3)`), hairline cards `EXPENSE · 9` (muted `system` tag on `Admin Fee`) & `INCOME · 3`.
+  - **Manage Salary Periods (`Settings / 4`):** Gold-bordered `ACTIVE PERIOD` highlight card (`December 2026 [ACTIVE] · 25 Nov – 24 Dec · 30 days · Rp 12.500.000`), collapsible year groups (`2026 · 11 PAST` expanded showing 2-line range + optional salary amount or `—`, and `2025 · 12 periods ▾` collapsed).
+  - **6 Add/Edit Form Bottom Sheets (`08_settings_forms.png`):** Unified `#0E0E0F` bottom sheet (`top radius 14px`, `1.5px #2C2C30` top border, `[×]` + title + `Pixel.trash` on Edit, gold full-width CTA):
+    - `New/Edit Account`: `NAME`, `OPENING BALANCE`, 8-swatch `COLOR` (`auto-matched from name`), `Savings account` (`PixelToggle`).
+    - `New/Edit Category`: `NAME`, 3-way `TYPE` (`Expense | Income | Both`), 8-swatch `COLOR`.
+    - `New/Edit Salary Period`: `NAME`, side-by-side `START DATE` & `END DATE` (`Pixel.calendar` + auto day count), `SALARY AMOUNT (OPTIONAL)`.
 
 ---
 

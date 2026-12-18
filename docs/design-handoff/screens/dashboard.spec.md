@@ -1,7 +1,7 @@
 # SCREEN SPEC — Home (`Dashboard` — Locked)
 
 - **Project**: `coinsole`
-- **Frame Set in FigCraft**: `Home / 1. Default (Closed)`, `Home / 2. Bento 2×2 Menu Open`, & `Home / 3. Accounts Expanded` (`P1` — Locked)
+- **Frame Set in FigCraft**: `Home / 1. Default (Closed)`, `Home / 2. Bento 2×2 Menu Open`, `Home / 3. Accounts Expanded`, & `Home / 4. Period Picker Sheet` (`P1` — Locked)
 - **Viewport**: `390×844`
 - **Surface Mode**: `Operate`
 - **Palette**: **Deep Obsidian** (`#0E0E0F` canvas · `#171719` surface · `#222225` elevated · `#2C2C30` border · `#F0ECE4` primary · `#B0A898` secondary · `#968C82` muted · `#FFD65A` accent)
@@ -36,3 +36,11 @@
    - **Kiri (`fill`):** Bar prompt **`$ ▮ add transaction...  [↵]`** (`#171719`, border `1.5px #2C2C30`, tombol kuning `↵`) — ketuk langsung membuka layar `new entries` + keyboard naik.
    - **Kanan (`46×46px`):** **Tombol Bento 4-Kotak (Live Mini-Map)** — 4 kotak pixel 2×2 (bukan ikon `+`!). 1 kotak menyala kuning `#FFD65A` sesuai halaman aktif (kiri-atas = `Home`, kanan-atas = `History`, kiri-bawah = `Chart`, kanan-bawah = `Settings`).
    - **State Terbuka (`Home / 2. Bento 2×2 Menu Open`):** Tombol berubah menjadi **`[ × ]`** kuning dan memunculkan **2×2 Command Grid** tepat di atas jempol (`Home · Rp 362k/day`, `History · 14 entries`, `Chart · 67% pace`, `Settings · accounts · pin`) + footer `Lock app (PIN)` & `swipe bar ↔ switch`.
+7. **Period Picker Bottom Sheet (`Home / 4. Period Picker Sheet` — `period_selector.dart`)**
+   - Dibuka saat mengetuk pemilih periode **`December 2026 / 25 Nov - 24 Dec ▾`** di kanan atas Home (chevron berputar `▴`, layar Home diredupkan `68%`).
+   - Template bottom sheet seragam (`#0E0E0F`, top radius `14px`, border atas `1.5px #2C2C30`, handle `36×3`, header `[×]` · **`Select period`** · `Manage`).
+   - **Quick Mode Card (`#171719`, 2 baris hairline):**
+     - **`Current Period`** (terpilih default `AutoPeriod`: aksen latar `#1D1A12`, `Pixel.calendar` `#FFD65A`, sublabel `Auto · matches today's date`, ikon centang `Pixel.check` `#FFD65A`).
+     - **`All Periods`** (`Pixel.menu` `#968C82`, sublabel `Combined across all periods`).
+   - **Year Filter Chips:** `2026` (aktif `#332B14` / border `#FFD65A`) · `2025` · `2024`.
+   - **Daftar Periode Tahun Terpilih (`#171719`, hairline `#222225`, scrollable):** `December 2026` + badge **`CURRENT`** (`25 Nov – 24 Dec`), `November 2026` (`25 Oct – 24 Nov`), `October 2026` (`25 Sep – 24 Oct`), `September 2026` (`25 Aug – 24 Sep`).
