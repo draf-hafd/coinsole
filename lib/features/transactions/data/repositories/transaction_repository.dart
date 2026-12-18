@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/features/transactions/data/datasources/transaction_dao.dart';
+import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 
@@ -18,6 +19,17 @@ class TransactionRepository {
     required String since,
   }) =>
       _dao.frequentAmounts(type: type, since: since);
+
+  Future<Map<String, int>> suggestCategoryIds(
+    List<({String key, String type})> requests,
+  ) =>
+      _dao.suggestCategoryIds(requests);
+
+  Future<int?> latestNonTransferAccountId() =>
+      _dao.latestNonTransferAccountId();
+
+  Future<List<TransactionModel>> createBatch(List<EntryToSave> entries) =>
+      _dao.createBatch(entries);
 
   Future<TransactionModel> create(TransactionModel transaction) =>
       _dao.create(transaction);
