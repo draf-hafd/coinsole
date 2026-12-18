@@ -117,36 +117,36 @@ Saat periode gaji baru dibuat, target tabungan dari periode yang budget-nya disa
 - **THEN** target tabungan November ikut terhapus dan target periode lain tidak berubah
 
 ### Requirement: Baris SAVINGS di hero card
-Hero card SHALL menampilkan baris SAVINGS berisi transfer bersih ke tabungan periode terpilih, ditambah target bila ada, misalnya Rp 600.000 of Rp 1.000.000. Nominal SHALL berwarna hijau bila transfer bersih mencapai target. Baris SHALL tampil hanya bila periode punya target atau transfer bersihnya lebih dari nol, dan SHALL NOT tampil untuk All Periods. Nominal di baris itu SHALL mengikuti tombol samarkan saldo.
+Baris ringkasan hero SHALL menampilkan segmen `Saved` berisi transfer bersih ke tabungan periode terpilih, ditambah target bila ada, misalnya `600k/1jt`. Nominal SHALL berwarna hijau bila transfer bersih mencapai target. Segmen SHALL tampil hanya bila periode punya target atau transfer bersihnya lebih dari nol, dan SHALL NOT tampil untuk All Periods. Nominal di segmen itu SHALL mengikuti tombol samarkan saldo.
 
 #### Scenario: Sebagian target tercapai
 - **GIVEN** target tabungan Rp 1.000.000 dan transfer bersih Rp 600.000
 - **WHEN** Home menampilkan periode itu dengan saldo tidak tersamar
-- **THEN** baris SAVINGS menampilkan Rp 600.000 of Rp 1.000.000 tanpa warna hijau
+- **THEN** segmen Saved menampilkan `600k/1jt` tanpa warna hijau
 
 #### Scenario: Target tercapai
 - **GIVEN** target tabungan Rp 1.000.000 dan transfer bersih Rp 1.000.000
 - **WHEN** Home menampilkan periode itu
-- **THEN** nominal di baris SAVINGS berwarna hijau
+- **THEN** nominal di segmen Saved berwarna hijau
 
 #### Scenario: Tanpa target dan tanpa transfer
 - **GIVEN** periode tanpa target tabungan dan tanpa transfer ke rekening tabungan
 - **WHEN** Home menampilkan periode itu
-- **THEN** baris SAVINGS tidak tampil
+- **THEN** segmen Saved tidak tampil
 
 #### Scenario: Tanpa target tapi ada transfer
 - **GIVEN** periode tanpa target tabungan dan transfer bersih Rp 400.000
 - **WHEN** Home menampilkan periode itu
-- **THEN** baris SAVINGS menampilkan Rp 400.000 tanpa target
+- **THEN** segmen Saved menampilkan `400k` tanpa target
 
 #### Scenario: Saldo tersamar
 - **GIVEN** saldo dalam keadaan tersamar dan periode punya target tabungan
 - **WHEN** Home ditampilkan
-- **THEN** nominal di baris SAVINGS tampil tersamar dan angka per hari tetap terlihat
+- **THEN** nominal di segmen Saved tampil tersamar dan angka per hari tetap terlihat
 
 #### Scenario: Semua periode
 - **WHEN** filter memilih All Periods
-- **THEN** baris SAVINGS tidak tampil
+- **THEN** segmen Saved tidak tampil
 
 ### Requirement: Tabungan ikut backup dan restore
 Backup ke Google Sheets SHALL menyertakan penanda rekening tabungan dan target tabungan tiap periode. Restore SHALL mengganti keduanya dengan isi backup. Restore dari backup yang dibuat sebelum fitur tabungan SHALL berhasil dan meninggalkan perangkat tanpa rekening tabungan dan tanpa target tabungan.
