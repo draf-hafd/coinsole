@@ -207,11 +207,11 @@ Kartu BUDGET SHALL menggantikan EXPENSES BY CATEGORY dan menampilkan expense per
 
 #### Scenario: Semua periode
 - **WHEN** filter memilih All Periods
-- **THEN** kartu tidak menampilkan bagian budget maupun tombol EDIT atau SET BUDGET
+- **THEN** kartu tidak menampilkan bagian budget maupun tautan Edit atau tombol SET BUDGET
 - **AND** tetap menampilkan expense per kategori
 
 ### Requirement: Bar budget dan penanda pace
-Setiap kategori ber-budget SHALL menampilkan bar expense terhadap budget. Penanda pace SHALL tampil hanya untuk budget berpace Daily atau Weekly, di periode berjalan, selama terpakai di bawah 100%. Kategori yang melewati budget SHALL tampil dengan warna peringatan dan selisihnya, apa pun pace-nya.
+Setiap kategori ber-budget SHALL menampilkan bar dither expense terhadap budget berwarna kategori. Penanda pace SHALL tampil hanya untuk budget berpace Daily atau Weekly, di periode berjalan, selama terpakai di bawah 100%. Kategori yang melewati budget SHALL tampil dengan warna peringatan dan selisihnya, apa pun pace-nya.
 
 #### Scenario: Pace None
 - **GIVEN** periode berjalan di hari ke-5 dari 30 dan Coffee berpace None terpakai 75% dari budget
@@ -258,20 +258,20 @@ Untuk budget berpace Weekly, penanda SHALL berada di posisi hari terakhir minggu
 - **THEN** penanda berada di 100%
 
 ### Requirement: Mengatur budget dari Home
-Tombol EDIT atau SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di filter, berisi semua kategori expense dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
+Tautan Edit atau tombol SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di pemilih periode, berisi semua kategori expense dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
 
 #### Scenario: Mengatur budget periode depan
 - **GIVEN** periode Desember sudah dibuat tapi belum mulai
-- **WHEN** pengguna memilih Desember di filter lalu menekan EDIT
+- **WHEN** pengguna memilih Desember di pemilih periode lalu menekan Edit
 - **THEN** sheet budget menampilkan budget Desember dan menyimpan perubahan ke Desember
 
 ### Requirement: Kartu ACCOUNTS terlipat
-Kartu ACCOUNTS di Home SHALL tampil terlipat secara default sebagai satu baris berisi total saldo dan jumlah rekening aktif. Menekan baris itu SHALL membuka atau menutup daftar rekening. Status terakhir SHALL diingat saat app dibuka lagi. Total saldo SHALL mengikuti tombol samarkan saldo.
+Kartu ACCOUNTS di Home SHALL tampil terlipat secara default dengan baris judul berisi jumlah rekening aktif dan total saldo, serta satu baris chip rekening di bawahnya. Menekan kartu SHALL membuka atau menutup daftar rekening. Status terakhir SHALL diingat saat app dibuka lagi. Total saldo SHALL mengikuti tombol samarkan saldo.
 
 #### Scenario: Pertama kali membuka Home
 - **GIVEN** ada 5 rekening aktif
 - **WHEN** Home ditampilkan untuk pertama kali setelah update
-- **THEN** kartu ACCOUNTS tampil sebagai satu baris berisi total dan angka 5
+- **THEN** kartu ACCOUNTS tampil terlipat dengan judul berisi angka 5 dan total, serta lima chip rekening
 
 #### Scenario: Status buka diingat
 - **GIVEN** pengguna membuka daftar rekening
@@ -284,7 +284,7 @@ Bagian RECENT di Home SHALL menampilkan paling banyak 3 transaksi terbaru dari p
 #### Scenario: Periode dengan banyak transaksi
 - **GIVEN** periode terpilih punya 40 transaksi
 - **WHEN** Home ditampilkan
-- **THEN** RECENT menampilkan 3 transaksi terbaru dan tautan SEE ALL
+- **THEN** RECENT menampilkan 3 transaksi terbaru dan tautan History
 
 ### Requirement: Budget ikut backup dan restore
 Backup ke Google Sheets SHALL menyertakan semua budget beserta pace-nya. Restore SHALL mengganti budget di perangkat dengan budget dari backup; data pace yang kosong atau tidak dikenal SHALL menjadi None. Restore dari backup yang dibuat sebelum fitur budget SHALL berhasil dan meninggalkan perangkat tanpa budget.
