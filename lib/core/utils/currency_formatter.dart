@@ -55,6 +55,37 @@ class CurrencyFormatter {
     return 'Rp ${abs.toStringAsFixed(0)}';
   }
 
+  /// Format ringkas tanpa "Rp", spasi, maupun tanda (pemanggil menambah
+  /// `+`/`-`). Nilai absolut: `jt` sampai dua desimal tanpa nol belakang,
+  /// `k` dibulatkan ke ribuan terdekat, `M` untuk miliaran. Pembulatan yang
+  /// menyentuh batas satuan berikutnya naik satuan.
+  ///
+  /// ```dart
+  /// compactBare(12500000)  // "12,5jt"
+  /// compactBare(4980000)   // "4,98jt"
+  /// compactBare(600000)    // "600k"
+  /// compactBare(999600)    // "1jt"
+  /// compactBare(500)       // "500"
+  /// ```
+  static String compactBare(double amount) {
+    final abs = amount.abs();
+
+    if (abs >= 1000000000) {
+      return '${_trimDecimal2(abs / 1000000000)}M';
+    }
+    if (abs >= 1000000) {
+      final mega = (abs / 1000000 * 100).round() / 100;
+      if (mega >= 1000) return '${_trimDecimal2(mega / 1000)}M';
+      return '${_trimDecimal2(mega)}jt';
+    }
+    if (abs >= 1000) {
+      final kilo = (abs / 1000).round();
+      if (kilo >= 1000) return '1jt';
+      return '${kilo}k';
+    }
+    return abs.toStringAsFixed(0);
+  }
+
   /// Format dengan tanda + / - berdasarkan tipe transaksi.
   ///
   /// ```dart
@@ -143,6 +174,17 @@ class CurrencyFormatter {
     }
 
     return buffer.toString();
+  }
+
+  /// Sampai 2 desimal, nol di belakang dibuang, koma sebagai pemisah.
+  static String _trimDecimal2(double value) {
+    var text = value.toStringAsFixed(2);
+    if (text.contains('.')) {
+      text = text
+          .replaceFirst(RegExp(r'0+$'), '')
+          .replaceFirst(RegExp(r'\.$'), '');
+    }
+    return text.replaceAll('.', ',');
   }
 
   /// Tampilkan 1 desimal hanya jika bukan bilangan bulat.

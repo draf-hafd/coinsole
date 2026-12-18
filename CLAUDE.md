@@ -95,7 +95,7 @@ lib/
 │   │   └── app_text_style.dart
 │   ├── utils/
 │   │   ├── amount_editing_controller.dart ← nilai nominal bertanda untuk AppAmountField
-│   │   ├── currency_formatter.dart
+│   │   ├── currency_formatter.dart ← `compact` ("Rp 8 jt") dan `compactBare` (tanpa `Rp`/tanda: `12,5jt`, `4,98jt`, `600k`, `999.600` → `1jt`; dipakai baris ringkasan hero Home)
 │   │   └── thousands_input_formatter.dart ← format ribuan, jaga kursor, batas 12 digit
 │   └── widgets/                    ← komponen bersama dipakai lintas-feature
 │       ├── app_card.dart           ← `AppCard`; permukaan datar tanpa border secara default, `bordered: true` hanya untuk kartu di atas permukaan selain kanvas (bottom sheet, dialog, kartu bersarang)
@@ -120,7 +120,7 @@ lib/
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
 │   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
 │   ├── chart/
-│   ├── dashboard/
+│   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka (tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`
 │   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
 │   ├── settings/
 │   └── transactions/

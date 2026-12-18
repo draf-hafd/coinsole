@@ -7,7 +7,6 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/accounts_card.dart';
@@ -18,14 +17,17 @@ import 'package:coinsole/features/budgets/presentation/screens/widgets/allowance
 import 'package:coinsole/features/budgets/presentation/screens/widgets/budget_card.dart';
 import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
-import 'package:coinsole/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
-import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_filter_card.dart';
+import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_selector.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/recent_transactions_card.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:pixelarticons/pixel.dart';
+
+/// Horizontal margin of the Home screen only (other screens keep
+/// `AppSpacing.screen`).
+const double homeMargin = 22;
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -56,50 +58,37 @@ class DashboardScreen extends ConsumerWidget {
           backgroundColor: AppColors.surface,
           child: allFailed
               ? _OfflineBody(
-                  onLock: () =>
-                      ref.read(authControllerProvider.notifier).lock(),
                   failure: asFailure(allowanceAsync.error),
                   onRetry: () => _refresh(ref),
                 )
               : ListView(
                   padding: EdgeInsets.only(
+                    left: homeMargin,
+                    right: homeMargin,
                     top: AppSpacing.section,
                     bottom: AppSpacing.bottomInset(context),
                   ),
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    _DashboardHeader(
-                      onLock: () =>
-                          ref.read(authControllerProvider.notifier).lock(),
+                    const _DashboardHeader(),
+                    SizedBox(height: AppSpacing.section),
+                    _AllowanceSection(
+                      allowanceAsync: allowanceAsync,
+                      onRetry: () => _retryAllowance(ref),
                     ),
-                    SizedBox(height: AppSpacing.section),
-                    const PeriodFilterCard(),
-                    SizedBox(height: AppSpacing.section),
-                    Padding(
-                      padding: AppSpacing.screen,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _AllowanceSection(
-                            allowanceAsync: allowanceAsync,
-                            onRetry: () => _retryAllowance(ref),
-                          ),
-                          const SizedBox(height: AppSpacing.section),
-                          const AccountsCard(collapsible: true),
-                          const SizedBox(height: AppSpacing.section),
-                          _BudgetSection(
-                            budgetAsync: budgetAsync,
-                            period: period,
-                            onRetry: () => _retryBudget(ref),
-                          ),
-                          const SizedBox(height: AppSpacing.section),
-                          _RecentTransactionsSection(
-                            recentAsync: recentAsync,
-                            onRetry: () =>
-                                ref.invalidate(recentTransactionsProvider),
-                          ),
-                        ],
-                      ),
+                    // Mockup: ringkasan hero ke kartu Accounts ~34pt.
+                    const SizedBox(height: AppSpacing.section + 10),
+                    const AccountsCard(collapsible: true),
+                    const SizedBox(height: AppSpacing.section),
+                    _BudgetSection(
+                      budgetAsync: budgetAsync,
+                      period: period,
+                      onRetry: () => _retryBudget(ref),
+                    ),
+                    const SizedBox(height: AppSpacing.section),
+                    _RecentTransactionsSection(
+                      recentAsync: recentAsync,
+                      onRetry: () => ref.invalidate(recentTransactionsProvider),
                     ),
                   ],
                 ),
@@ -130,28 +119,37 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-/// App title + lock button. Shared between the normal and offline layouts so
-/// the header stays identical in both.
+/// Brand label + open period selector. Shared between the normal and offline
+/// layouts so the header stays identical in both. The brand shrinks (never
+/// wraps) so the selector keeps its space on narrow screens.
 class _DashboardHeader extends StatelessWidget {
-  const _DashboardHeader({required this.onLock});
+  const _DashboardHeader();
 
-  final VoidCallback onLock;
+  static const brandLabel = '~\$ coinsole.log';
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: AppSpacing.card,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text('~\$ Coinsole', style: AppTextStyles.displayMedium),
-          AppButton(
-            onPressed: onLock,
-            variant: AppButtonVariant.secondary,
-            icon: Pixel.lock,
-            foregroundColor: AppColors.surface,
-            size: AppButtonSize.sm,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  brandLabel,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppTextStyles.brand,
+                ),
+              ),
+            ),
           ),
+          const SizedBox(width: AppSpacing.s12),
+          const PeriodSelector(),
         ],
       ),
     );
@@ -159,31 +157,27 @@ class _DashboardHeader extends StatelessWidget {
 }
 
 /// Shown when every dashboard section failed (typically offline): keeps the
-/// header + period filter, then one centered error with a single retry that
-/// refreshes all sections at once.
+/// header with its period selector, then one centered error with a single
+/// retry that refreshes all sections at once.
 class _OfflineBody extends StatelessWidget {
-  const _OfflineBody({
-    required this.onLock,
-    required this.failure,
-    required this.onRetry,
-  });
+  const _OfflineBody({required this.failure, required this.onRetry});
 
-  final VoidCallback onLock;
   final Failure failure;
   final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(height: AppSpacing.section),
-        _DashboardHeader(onLock: onLock),
-        SizedBox(height: AppSpacing.section),
-        const PeriodFilterCard(),
-        Expanded(
-          child: AppErrorView(failure: failure, onRetry: onRetry, fill: true),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: homeMargin),
+      child: Column(
+        children: [
+          SizedBox(height: AppSpacing.section),
+          const _DashboardHeader(),
+          Expanded(
+            child: AppErrorView(failure: failure, onRetry: onRetry, fill: true),
+          ),
+        ],
+      ),
     );
   }
 }

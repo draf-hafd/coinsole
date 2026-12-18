@@ -13,14 +13,14 @@ import 'package:coinsole/features/salary_period/presentation/states/salary_perio
 import 'package:pixelarticons/pixelarticons.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class PeriodFilterCard extends ConsumerStatefulWidget {
-  const PeriodFilterCard({super.key});
+class PeriodSelector extends ConsumerStatefulWidget {
+  const PeriodSelector({super.key});
 
   @override
-  ConsumerState<PeriodFilterCard> createState() => _PeriodFilterCardState();
+  ConsumerState<PeriodSelector> createState() => _PeriodSelectorState();
 }
 
-class _PeriodFilterCardState extends ConsumerState<PeriodFilterCard> {
+class _PeriodSelectorState extends ConsumerState<PeriodSelector> {
   bool _sheetOpen = false;
 
   @override
@@ -44,56 +44,42 @@ class _PeriodFilterCardState extends ConsumerState<PeriodFilterCard> {
 
     return InkWell(
       onTap: _openPicker,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(
-            top: BorderSide(color: AppColors.border),
-            bottom: BorderSide(color: AppColors.border),
-          ),
-        ),
-        child: Padding(
-          padding: AppSpacing.card,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Skeletonizer(
+          enabled: effective.isLoading && !effective.hasValue,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text('PERIOD', style: AppTextStyles.bodyNormal),
-              Skeletonizer(
-                enabled: effective.isLoading && !effective.hasValue,
-                child: Row(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          style: AppTextStyles.bodyNormal.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        if (periodDetails.isNotEmpty) ...[
-                          Text(
-                            periodDetails,
-                            style: AppTextStyles.overlineSm.copyWith(
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTextStyles.bodyPrimary.copyWith(
+                      color: AppColors.primary,
                     ),
-                    SizedBox(width: AppSpacing.s8),
-                    AnimatedRotation(
-                      turns: _sheetOpen ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(
-                        Pixel.chevrondown,
-                        size: AppSizing.iconMd,
-                        color: AppColors.primary,
+                  ),
+                  if (periodDetails.isNotEmpty)
+                    Text(
+                      periodDetails,
+                      maxLines: 1,
+                      style: AppTextStyles.meta.copyWith(
+                        color: AppColors.textMuted,
                       ),
                     ),
-                  ],
+                ],
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              AnimatedRotation(
+                turns: _sheetOpen ? 0.5 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const Icon(
+                  Pixel.chevrondown,
+                  size: AppSizing.iconMd,
+                  color: AppColors.primary,
                 ),
               ),
             ],

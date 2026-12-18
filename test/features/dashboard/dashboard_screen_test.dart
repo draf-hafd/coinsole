@@ -12,10 +12,13 @@ import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/dashboard/domain/models/category_summary.dart';
 import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
+import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_selector.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:pixelarticons/pixelarticons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String _day(int offset) {
@@ -37,8 +40,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Future<void> pump(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(500, 1400);
+  Future<void> pump(
+    WidgetTester tester, {
+    Size size = const Size(500, 1400),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final prefs = await SharedPreferences.getInstance();
@@ -113,14 +119,14 @@ void main() {
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
-  testWidgets('stacks period, allowance, accounts, budget and recent', (
+  testWidgets('stacks header, allowance, accounts, budget and recent', (
     tester,
   ) async {
     await pump(tester);
 
     final order = [
-      'PERIOD',
-      "TODAY'S ALLOWANCE",
+      'This period',
+      "Today's allowance",
       'ACCOUNTS · 1',
       'BUDGET',
       'RECENT',
@@ -131,6 +137,65 @@ void main() {
     expect(find.text('BCA'), findsNothing);
     expect(find.text('EXPENSES BY CATEGORY'), findsNothing);
     expect(find.textContaining('SPENT'), findsNothing);
+  });
+
+  testWidgets('header has the brand and the period selector, no lock', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('~\$ coinsole.log'), findsOneWidget);
+    expect(find.byType(PeriodSelector), findsOneWidget);
+    expect(find.byIcon(Pixel.lock), findsNothing);
+    expect(find.text('PERIOD'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('~\$ coinsole.log')).dx,
+      lessThan(tester.getTopLeft(find.byType(PeriodSelector)).dx),
+    );
+  });
+
+  testWidgets('Home margin is 22 at 390 points', (tester) async {
+    await pump(tester, size: const Size(390, 1400));
+
+    expect(tester.getTopLeft(find.text('~\$ coinsole.log')).dx, 22);
+    expect(tester.getTopRight(find.byType(PeriodSelector)).dx, 390 - 22);
+    expect(tester.getTopLeft(find.text("Today's allowance")).dx, 22);
+  });
+
+  testWidgets('header does not overflow at 320 points', (tester) async {
+    // BudgetCard (fase 3B) sudah overflow di 320 sebelum perubahan ini;
+    // hanya error dari header dan hero yang dihitung di sini.
+    final original = FlutterError.onError;
+    final mine = <String>[];
+    FlutterError.onError = (details) {
+      final text = details.toString();
+      if (text.contains('dashboard_screen.dart') ||
+          text.contains('period_selector.dart') ||
+          text.contains('allowance_hero_card.dart')) {
+        mine.add(text);
+      }
+    };
+    try {
+      await pump(tester, size: const Size(320, 1400));
+    } finally {
+      FlutterError.onError = original;
+    }
+
+    expect(mine, isEmpty);
+    final brand = find.text('~\$ coinsole.log');
+    final selector = tester.getRect(find.byType(PeriodSelector));
+    expect(tester.getRect(brand).right, lessThanOrEqualTo(selector.left));
+    expect(selector.right, lessThanOrEqualTo(320 - 22 + 0.5));
+    expect(
+      tester.getRect(brand).height,
+      lessThan(30),
+      reason: 'brand stays on one line',
+    );
+  });
+
+  test('other screens keep the global screen margin', () {
+    expect(AppSpacing.screen, const EdgeInsets.symmetric(horizontal: 16));
+    expect(homeMargin, 22);
   });
 
   testWidgets('pull to refresh loads the budgets again', (tester) async {
