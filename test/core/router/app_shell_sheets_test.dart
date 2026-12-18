@@ -61,10 +61,20 @@ Widget _tab(String path) => SafeArea(
   ),
 );
 
+Object? _captureExtra;
+
 Widget _app({bool? hasPin}) {
+  _captureExtra = null;
   final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
     routes: [
+      GoRoute(
+        path: AppRoutes.capture,
+        builder: (_, state) {
+          _captureExtra = state.extra;
+          return const Scaffold(body: Center(child: Text('CAPTURE STUB')));
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
@@ -138,8 +148,9 @@ Finder get _addButton => find.text('add transaction...');
 final _bento = find.byKey(const Key('command-bar-bento'));
 
 void main() {
-  testWidgets('CANCEL in a sheet opened from a tab takes its own tap',
-      (tester) async {
+  testWidgets('CANCEL in a sheet opened from a tab takes its own tap', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -172,8 +183,9 @@ void main() {
     }
   });
 
-  testWidgets('+ cannot stack a second sheet while one is open',
-      (tester) async {
+  testWidgets('+ opens the capture screen above the shell, once', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -181,37 +193,38 @@ void main() {
 
     await tester.tap(_addButton);
     await tester.pumpAndSettle();
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
+    expect(_addButton, findsNothing);
+
     await tester.tapAt(addCenter);
     await tester.pumpAndSettle();
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
 
-    expect(find.text('NEW TRANSACTION'), findsOneWidget);
+    final now = DateTime.now();
+    expect(_captureExtra, DateTime(now.year, now.month, now.day));
   });
 
-  testWidgets('a validation snackbar from the + sheet is shown above it',
-      (tester) async {
+  testWidgets('capture opened from History passes no start date', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grid-cell-1')));
     await tester.pumpAndSettle();
 
     await tester.tap(_addButton);
     await tester.pumpAndSettle();
-    expect(find.text('NEW TRANSACTION'), findsOneWidget);
 
-    // Amount but no category → the form answers with a snackbar.
-    await tester.tap(find.text('+5K'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('SAVE TRANSACTION'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE TRANSACTION'));
-    await tester.pumpAndSettle();
-
-    final message = find.text('Please select a category first');
-    expect(message, findsOneWidget);
-    expect(_hits(tester, tester.getCenter(message), message), isTrue);
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
+    expect(_captureExtra, isNull);
   });
 
-  testWidgets('bento opens the grid with live numbers, a cell switches tab',
-      (tester) async {
+  testWidgets('bento opens the grid with live numbers, a cell switches tab', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -232,8 +245,9 @@ void main() {
     expect(find.text('edit ${AppRoutes.chart}'), findsOneWidget);
   });
 
-  testWidgets('system back closes the grid without leaving the route',
-      (tester) async {
+  testWidgets('system back closes the grid without leaving the route', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -247,8 +261,9 @@ void main() {
     expect(find.text('edit ${AppRoutes.dashboard}'), findsOneWidget);
   });
 
-  testWidgets('a tap outside the grid closes it and is not passed on',
-      (tester) async {
+  testWidgets('a tap outside the grid closes it and is not passed on', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -256,15 +271,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // The button under the scrim; hitting it would open the edit sheet.
-    await tester.tapAt(tester.getCenter(find.text('edit ${AppRoutes.dashboard}')));
+    await tester.tapAt(
+      tester.getCenter(find.text('edit ${AppRoutes.dashboard}')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('command-grid')), findsNothing);
     expect(find.text('CANCEL'), findsNothing);
   });
 
-  testWidgets('add from an open grid closes it and opens the form',
-      (tester) async {
+  testWidgets('add from an open grid closes it and opens the capture screen', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
@@ -275,11 +293,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('command-grid')), findsNothing);
-    expect(find.text('NEW TRANSACTION'), findsOneWidget);
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
   });
 
-  testWidgets('all four tabs are reachable through the grid cells',
-      (tester) async {
+  testWidgets('all four tabs are reachable through the grid cells', (
+    tester,
+  ) async {
     _phone(tester);
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();

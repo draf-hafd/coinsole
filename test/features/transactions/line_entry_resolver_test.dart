@@ -23,8 +23,16 @@ void main() {
     CategoryModel(id: 14, name: 'Admin Fee', type: 'expense'),
   ];
 
-  List<ParsedLine> parse(List<String> lines) => [
-    for (final l in lines) parser.parse(l, today: today, accounts: accounts),
+  final catAliases = buildCategoryAliases(categories);
+
+  List<ParsedLine> parse(List<String> lines, {bool withCategories = false}) => [
+    for (final l in lines)
+      parser.parse(
+        l,
+        today: today,
+        accounts: accounts,
+        categories: withCategories ? catAliases : const [],
+      ),
   ];
 
   ResolvedSession run(
@@ -36,8 +44,10 @@ void main() {
     DateTime? startDate,
     List<AccountAlias>? accountList,
     List<CategoryModel> cats = categories,
+    bool autoDefaults = true,
+    bool typedCategories = false,
   }) => resolver.resolve(
-    parse(lines),
+    parse(lines, withCategories: typedCategories),
     ResolveContext(
       today: today,
       startDate: startDate,
@@ -47,6 +57,7 @@ void main() {
       suggestedCategoryIds: suggestions,
       userCategoryByLine: userCategory,
       userAccountByLine: userAccount,
+      autoDefaults: autoDefaults,
     ),
   );
 
@@ -54,75 +65,75 @@ void main() {
 
   group('tanggal blok', () {
     test('dua blok', () {
-      final s = run(['kopi 18', '11/06', 'gaji 5jt', '12/06', 'ramen 67']);
+      final s = run(['kopi 18k', '11/06', 'gaji 5jt', '12/06', 'ramen 67']);
       expect(s.lines[0].date, DateTime(2026, 12, 18));
       expect(s.lines[2].date, DateTime(2026, 6, 11));
       expect(s.lines[4].date, DateTime(2026, 6, 12));
     });
 
     test('tanggal awal sesi', () {
-      final s = run(['kopi 18'], startDate: DateTime(2026, 12, 5));
+      final s = run(['kopi 18k'], startDate: DateTime(2026, 12, 5));
       expect(s.lines[0].date, DateTime(2026, 12, 5));
     });
 
     test('judul tidak valid mempertahankan tanggal valid terakhir', () {
-      final s = run(['11/06', 'kopi 18', '31/06', 'ramen 67']);
+      final s = run(['11/06', 'kopi 18k', '31/06', 'ramen 67']);
       expect(s.lines[1].date, DateTime(2026, 6, 11));
       expect(s.lines[3].date, DateTime(2026, 6, 11));
       expect(s.lines[2].issue, LineIssue.invalidDate);
     });
 
     test('judul tidak valid pertama memakai tanggal awal', () {
-      final s = run(['45', 'kopi 18']);
+      final s = run(['45', 'kopi 18k']);
       expect(s.lines[1].date, DateTime(2026, 12, 18));
     });
   });
 
   group('rekening bawaan', () {
     test('mengikuti baris sebelumnya', () {
-      final s = run(['kopi 18 gopay', 'ramen 67']);
+      final s = run(['kopi 18k gopay', 'ramen 67']);
       expect(s.lines[1].accountId, 1);
     });
 
     test('dari riwayat', () {
-      final s = run(['kopi 18'], lastAccountId: 4);
+      final s = run(['kopi 18k'], lastAccountId: 4);
       expect(s.lines[0].accountId, 4);
     });
 
     test('rekening terbaru tidak aktif memakai rekening aktif pertama', () {
-      final s = run(['kopi 18'], lastAccountId: 99);
+      final s = run(['kopi 18k'], lastAccountId: 99);
       expect(s.lines[0].accountId, 1);
     });
 
     test('tanpa riwayat memakai rekening aktif pertama', () {
-      final s = run(['kopi 18']);
+      final s = run(['kopi 18k']);
       expect(s.lines[0].accountId, 1);
     });
 
     test('tanpa rekening aktif', () {
-      final s = run(['kopi 18'], accountList: const []);
+      final s = run(['kopi 18k'], accountList: const []);
       expect(s.lines[0].issue, LineIssue.needAccount);
     });
 
     test('pilihan pengguna menimpa rekening', () {
-      final s = run(['kopi 18 gopay'], userAccount: {0: 2});
+      final s = run(['kopi 18k gopay'], userAccount: {0: 2});
       expect(s.lines[0].accountId, 2);
     });
 
     test('rekening pilihan pengguna diwarisi baris berikutnya', () {
-      final s = run(['kopi 18', 'ramen 67'], userAccount: {0: 3});
+      final s = run(['kopi 18k', 'ramen 67'], userAccount: {0: 3});
       expect(s.lines[1].accountId, 3);
     });
 
     test('transfer tidak mengubah rekening bawaan', () {
-      final s = run(['kopi 18 gopay', 'bca > dana 100', 'ramen 67']);
+      final s = run(['kopi 18k gopay', 'bca > dana 100k', 'ramen 67']);
       expect(s.lines[2].accountId, 1);
     });
   });
 
   group('saran kategori', () {
     test('nama dikenal', () {
-      final s = run(['kopi 18'], suggestions: kopi);
+      final s = run(['kopi 18k'], suggestions: kopi);
       expect(s.lines[0].categoryId, 10);
       expect(s.lines[0].categorySuggested, isTrue);
       expect(s.lines[0].issue, isNull);
@@ -130,20 +141,20 @@ void main() {
 
     test('huruf besar dan spasi ganda', () {
       final s = run(
-        ['  Kopi   Susu 18'],
+        ['  Kopi   Susu 18k'],
         suggestions: {suggestionKey('kopi susu', 'expense'): 10},
       );
       expect(s.lines[0].categoryId, 10);
     });
 
     test('jenis berbeda tidak disarankan', () {
-      final s = run(['+ kopi 18'], suggestions: kopi);
+      final s = run(['+ kopi 18k'], suggestions: kopi);
       expect(s.lines[0].issue, LineIssue.needCategory);
     });
 
     test('kategori tidak cocok jenisnya lagi', () {
       final s = run(
-        ['kopi 18'],
+        ['kopi 18k'],
         suggestions: kopi,
         cats: const [CategoryModel(id: 10, name: 'Coffee', type: 'income')],
       );
@@ -153,7 +164,7 @@ void main() {
 
     test('kategori both cocok untuk dua jenis', () {
       final s = run(
-        ['kopi 18', '+ kopi 18'],
+        ['kopi 18k', '+ kopi 18k'],
         suggestions: {
           suggestionKey('kopi', 'expense'): 13,
           suggestionKey('kopi', 'income'): 13,
@@ -165,7 +176,7 @@ void main() {
 
     test('kategori sistem Admin Fee tidak disarankan', () {
       final s = run(
-        ['kopi 18'],
+        ['kopi 18k'],
         suggestions: {suggestionKey('kopi', 'expense'): 14},
       );
       expect(s.lines[0].issue, LineIssue.needCategory);
@@ -173,27 +184,34 @@ void main() {
 
     test('kategori yang sudah tidak ada diabaikan', () {
       final s = run(
-        ['kopi 18'],
+        ['kopi 18k'],
         suggestions: {suggestionKey('kopi', 'expense'): 99},
       );
       expect(s.lines[0].issue, LineIssue.needCategory);
     });
 
     test('pilihan pengguna menimpa saran', () {
-      final s = run(['kopi 18'], suggestions: kopi, userCategory: {0: 11});
+      final s = run(['kopi 18k'], suggestions: kopi, userCategory: {0: 11});
       expect(s.lines[0].categoryId, 11);
       expect(s.lines[0].categorySuggested, isFalse);
     });
 
     test('pilihan pengguna menyelesaikan perlu kategori', () {
-      final s = run(['nasi uduk 25'], userCategory: {0: 11});
+      final s = run(['nasi uduk 25k'], userCategory: {0: 11});
       expect(s.lines[0].issue, isNull);
       expect(s.lines[0].categoryId, 11);
     });
 
     test('suggestionRequests unik dan hanya entri', () {
       final reqs = LineEntryResolver.suggestionRequests(
-        parse(['Kopi 18', 'kopi 20', '+ kopi 5', 'bca > dana 100', '11', '']),
+        parse([
+          'Kopi 18k',
+          'kopi 20k',
+          '+ kopi 5',
+          'bca > dana 100k',
+          '11',
+          '',
+        ]),
       );
       expect(reqs, [
         (key: 'kopi', type: 'expense'),
@@ -206,10 +224,10 @@ void main() {
     test('hitungan sesi dari spek', () {
       final s = run(
         [
-          'kopi 18 gopay',
+          'kopi 18k gopay',
           '+ gaji 5jt bca',
-          'bca > jago 500',
-          'nasi uduk 25 cash',
+          'bca > jago 500k',
+          'nasi uduk 25k cash',
           'ramen dana',
         ],
         suggestions: {...kopi, suggestionKey('gaji', 'income'): 12},
@@ -222,13 +240,13 @@ void main() {
     });
 
     test('baris kosong dan judul tanggal tidak dihitung', () {
-      final s = run(['', '11/06', '31/06', 'kopi 18'], suggestions: kopi);
+      final s = run(['', '11/06', '31/06', 'kopi 18k'], suggestions: kopi);
       expect(s.readyCount, 1);
       expect(s.fixCount, 0);
     });
 
     test('transfer tidak butuh kategori', () {
-      final s = run(['bca > jago 500']);
+      final s = run(['bca > jago 500k']);
       expect(s.lines[0].issue, isNull);
       expect(s.lines[0].categoryId, isNull);
       expect(s.lines[0].isReady, isTrue);
@@ -240,7 +258,7 @@ void main() {
     });
 
     test('masalah transfer', () {
-      final s = run(['bca 100', 'bca > bca 100']);
+      final s = run(['bca 100k', 'bca > bca 100k']);
       expect(s.lines[0].issue, LineIssue.needDestination);
       expect(s.lines[1].issue, LineIssue.sameAccount);
       expect(s.fixCount, 2);
@@ -250,25 +268,25 @@ void main() {
   group('net', () {
     test('campuran', () {
       final s = run(
-        ['kopi 18', '+ gaji 5jt bca', 'bca > jago 500', 'nasi uduk 25'],
+        ['kopi 18k', '+ gaji 5jt bca', 'bca > jago 500k', 'nasi uduk 25k'],
         suggestions: {...kopi, suggestionKey('gaji', 'income'): 12},
       );
       expect(s.net, 4957000);
     });
 
     test('transfer dengan biaya admin', () {
-      final s = run(['bca > gopay 100 adm 2,5']);
+      final s = run(['bca > gopay 100k adm 2,5k']);
       expect(s.net, -2500);
     });
 
     test('transfer tanpa biaya admin', () {
-      final s = run(['bca > gopay 100']);
+      final s = run(['bca > gopay 100k']);
       expect(s.net, 0);
     });
 
     test('baris bermasalah selain kategori tidak dihitung', () {
       final s = run(
-        ['ramen', 'bca 100 adm 5', 'kopi 18'],
+        ['ramen', 'bca 100k adm 5', 'kopi 18k'],
         accountList: const [],
         suggestions: kopi,
       );
@@ -276,7 +294,7 @@ void main() {
     });
 
     test('perlu rekening tidak dihitung', () {
-      final s = run(['kopi 18'], accountList: const [], suggestions: kopi);
+      final s = run(['kopi 18k'], accountList: const [], suggestions: kopi);
       expect(s.net, 0);
     });
   });
@@ -285,9 +303,9 @@ void main() {
     test('hanya baris siap dengan tanggal blok', () {
       final s = run([
         '11/06',
-        'kopi 18 gopay',
-        'nasi 25',
-        'bca > jago 500 adm 2,5',
+        'kopi 18k gopay',
+        'nasi 25k',
+        'bca > jago 500k adm 2,5k',
       ], suggestions: kopi);
       final e = s.entriesToSave;
       expect(e, hasLength(2));
@@ -301,6 +319,119 @@ void main() {
       expect(e[1].toAccountId, 3);
       expect(e[1].fee, 2500);
       expect(s.pendingLines.map((l) => l.index), [2]);
+    });
+  });
+
+  group('mode eksplisit (autoDefaults: false)', () {
+    test('tanpa rekening bawaan: needs account', () {
+      final s = run(['kopi 18k'], lastAccountId: 1, autoDefaults: false);
+      expect(s.lines[0].accountId, isNull);
+      expect(s.lines[0].issue, LineIssue.needAccount);
+      expect(s.fixCount, 1);
+    });
+
+    test('rekening dari kata yang diketik atau pilihan tetap dipakai', () {
+      final typed = run(['kopi 18k gopay'], autoDefaults: false);
+      expect(typed.lines[0].accountId, 1);
+      final picked = run(
+        ['kopi 18k'],
+        userAccount: {0: 2},
+        autoDefaults: false,
+      );
+      expect(picked.lines[0].accountId, 2);
+    });
+
+    test('rekening baris sebelumnya tidak menurun ke baris berikut', () {
+      final s = run(['kopi 18k gopay', 'nasi 20k'], autoDefaults: false);
+      expect(s.lines[0].accountId, 1);
+      expect(s.lines[1].accountId, isNull);
+      expect(s.lines[1].issue, LineIssue.needAccount);
+    });
+
+    test('saran kategori tidak dipakai, pilihan pengguna tetap', () {
+      final s = run(['kopi 18k gopay'], suggestions: kopi, autoDefaults: false);
+      expect(s.lines[0].categoryId, isNull);
+      expect(s.lines[0].issue, LineIssue.needCategory);
+      final picked = run(
+        ['kopi 18k gopay'],
+        suggestions: kopi,
+        userCategory: {0: 11},
+        autoDefaults: false,
+      );
+      expect(picked.lines[0].categoryId, 11);
+      expect(picked.lines[0].issue, isNull);
+    });
+
+    test('nominal baris tanpa rekening tetap masuk net', () {
+      final s = run(['kopi 18k', '+ gaji 5jt'], autoDefaults: false);
+      expect(s.net, 5000000 - 18000);
+    });
+
+    test('transfer tidak terpengaruh', () {
+      final s = run(['bca > gopay 100k'], autoDefaults: false);
+      expect(s.lines[0].issue, isNull);
+      expect(s.readyCount, 1);
+    });
+
+    test('mode bawaan tetap sama seperti 4A', () {
+      final s = run(['kopi 18k'], lastAccountId: 1, suggestions: kopi);
+      expect(s.lines[0].accountId, 1);
+      expect(s.lines[0].categoryId, 10);
+      expect(s.lines[0].issue, isNull);
+    });
+  });
+
+  group('kategori yang diketik', () {
+    test('kategori dari teks menimpa saran riwayat', () {
+      final s = run(
+        ['kopi 18k gopay meal'],
+        suggestions: kopi,
+        typedCategories: true,
+      );
+      expect(s.lines[0].categoryId, 11);
+      expect(s.lines[0].categorySuggested, isFalse);
+      expect(s.lines[0].issue, isNull);
+    });
+
+    test('mode eksplisit tanpa kata kategori: perlu kategori', () {
+      final s = run(
+        ['kopi 18k gopay'],
+        suggestions: kopi,
+        typedCategories: true,
+        autoDefaults: false,
+      );
+      expect(s.lines[0].categoryId, isNull);
+      expect(s.lines[0].issue, LineIssue.needCategory);
+    });
+
+    test('mode eksplisit dengan kata kategori siap', () {
+      final s = run(
+        ['kopi 18k gopay coffee'],
+        typedCategories: true,
+        autoDefaults: false,
+      );
+      expect(s.lines[0].categoryId, 10);
+      expect(s.lines[0].issue, isNull);
+      expect(s.readyCount, 1);
+    });
+
+    test('pilihan pengguna tetap menang atas teks', () {
+      final s = run(
+        ['kopi 18k gopay coffee'],
+        userCategory: {0: 11},
+        typedCategories: true,
+      );
+      expect(s.lines[0].categoryId, 11);
+    });
+
+    test('kategori income dari teks pada pemasukan', () {
+      final s = run(
+        ['+ gaji 5jt bca salary'],
+        typedCategories: true,
+        autoDefaults: false,
+      );
+      expect(s.lines[0].categoryId, 12);
+      expect(s.lines[0].issue, isNull);
     });
   });
 }

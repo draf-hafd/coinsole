@@ -16,6 +16,7 @@ class ResolveContext {
     this.suggestedCategoryIds = const {},
     this.userCategoryByLine = const {},
     this.userAccountByLine = const {},
+    this.autoDefaults = true,
   });
 
   final DateTime today;
@@ -26,6 +27,7 @@ class ResolveContext {
   final Map<String, int> suggestedCategoryIds;
   final Map<int, int> userCategoryByLine;
   final Map<int, int> userAccountByLine;
+  final bool autoDefaults;
 }
 
 class LineEntryResolver {
@@ -51,7 +53,9 @@ class LineEntryResolver {
     final base = ctx.startDate ?? ctx.today;
     var date = DateTime(base.year, base.month, base.day);
     final activeIds = {for (final a in ctx.accounts) a.id};
-    final fallbackId = _fallbackAccount(ctx, activeIds);
+    final fallbackId = ctx.autoDefaults
+        ? _fallbackAccount(ctx, activeIds)
+        : null;
     int? previousAccount;
 
     final resolved = <ResolvedLine>[];
@@ -95,7 +99,7 @@ class LineEntryResolver {
           final accountId =
               ctx.userAccountByLine[i] ??
               parsed.accountId ??
-              previousAccount ??
+              (ctx.autoDefaults ? previousAccount : null) ??
               fallbackId;
           if (accountId != null) previousAccount = accountId;
 
@@ -122,7 +126,9 @@ class LineEntryResolver {
           }
           final counts =
               parsed.amount != null &&
-              (issue == null || issue == LineIssue.needCategory);
+              (issue == null ||
+                  issue == LineIssue.needCategory ||
+                  (!ctx.autoDefaults && issue == LineIssue.needAccount));
           if (counts) net += parsed.isIncome ? parsed.amount! : -parsed.amount!;
       }
     }
@@ -148,6 +154,9 @@ class LineEntryResolver {
   ) {
     final chosen = ctx.userCategoryByLine[index];
     if (chosen != null) return (id: chosen, suggested: false);
+    final typed = entry.categoryId;
+    if (typed != null) return (id: typed, suggested: false);
+    if (!ctx.autoDefaults) return (id: null, suggested: false);
 
     final key = suggestionKey(entry.description, entry.type);
     final suggestedId = ctx.suggestedCategoryIds[key];

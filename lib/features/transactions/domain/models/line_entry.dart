@@ -21,10 +21,41 @@ class AccountAlias {
   List<String> get nameWords => normalizedName.split(' ');
 }
 
+enum HighlightKind { account, category }
+
+class LineHighlight {
+  const LineHighlight({
+    required this.start,
+    required this.end,
+    required this.kind,
+    required this.id,
+  });
+
+  final int start;
+  final int end;
+  final HighlightKind kind;
+  final int id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LineHighlight &&
+      other.start == start &&
+      other.end == end &&
+      other.kind == kind &&
+      other.id == id;
+
+  @override
+  int get hashCode => Object.hash(start, end, kind, id);
+
+  @override
+  String toString() => 'LineHighlight($kind#$id $start-$end)';
+}
+
 sealed class ParsedLine {
-  const ParsedLine({this.issues = const []});
+  const ParsedLine({this.issues = const [], this.highlights = const []});
 
   final List<LineIssue> issues;
+  final List<LineHighlight> highlights;
 }
 
 class BlankLine extends ParsedLine {
@@ -43,13 +74,16 @@ class EntryLine extends ParsedLine {
     required this.description,
     this.amount,
     this.accountId,
+    this.categoryId,
     super.issues,
+    super.highlights,
   });
 
   final bool isIncome;
   final String description;
   final double? amount;
   final int? accountId;
+  final int? categoryId;
 
   String get type => isIncome ? 'income' : 'expense';
 }
@@ -62,6 +96,7 @@ class TransferLine extends ParsedLine {
     this.fee = 0,
     this.description = '',
     super.issues,
+    super.highlights,
   });
 
   final int fromAccountId;

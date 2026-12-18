@@ -47,8 +47,9 @@ void main() {
     service = TransactionService(TransactionRepository(dao));
     Future<void> cat(int id, String name, String type) => db
         .into(db.categories)
-        .insert(CategoriesCompanion.insert(
-            id: Value(id), name: name, type: type));
+        .insert(
+          CategoriesCompanion.insert(id: Value(id), name: name, type: type),
+        );
     await cat(coffee, 'Coffee', 'expense');
     await cat(meal, 'Meal', 'expense');
     await cat(salary, 'Salary', 'income');
@@ -65,16 +66,17 @@ void main() {
     int? categoryId = coffee,
     String type = 'expense',
     int accountId = bca,
-  }) =>
-      dao.create(TransactionModel(
-        id: 0,
-        transactionDate: '2026-07-01',
-        transactionType: type,
-        amount: 10000,
-        categoryId: categoryId,
-        description: description,
-        accountId: accountId,
-      ));
+  }) => dao.create(
+    TransactionModel(
+      id: 0,
+      transactionDate: '2026-07-01',
+      transactionType: type,
+      amount: 10000,
+      categoryId: categoryId,
+      description: description,
+      accountId: accountId,
+    ),
+  );
 
   Future<List<TransactionModel>> all() =>
       dao.getAll(const TransactionFilter(limit: 100));
@@ -114,7 +116,8 @@ void main() {
       );
       expect(t.feeAmount, 2500);
       await db.customStatement(
-          "UPDATE transactions SET description = 'kopi' WHERE linked_transaction_id IS NOT NULL");
+        "UPDATE transactions SET description = 'kopi' WHERE linked_transaction_id IS NOT NULL",
+      );
       final r = await dao.suggestCategoryIds([(key: 'kopi', type: 'expense')]);
       expect(r, isEmpty);
     });
@@ -139,11 +142,12 @@ void main() {
     test('kategori yang dihapus tidak lagi disarankan oleh resolver', () async {
       await add('kopi');
       await CategoryDao(db).delete(coffee);
-      final suggestions =
-          await dao.suggestCategoryIds([(key: 'kopi', type: 'expense')]);
+      final suggestions = await dao.suggestCategoryIds([
+        (key: 'kopi', type: 'expense'),
+      ]);
       const parser = LineEntryParser();
       final session = const LineEntryResolver().resolve(
-        [parser.parse('kopi 18', today: DateTime(2026, 7, 1), accounts: [])],
+        [parser.parse('kopi 18k', today: DateTime(2026, 7, 1), accounts: [])],
         ResolveContext(
           today: DateTime(2026, 7, 1),
           accounts: buildAccountAliases([(id: bca, name: 'BCA')]),
@@ -189,13 +193,13 @@ void main() {
 
   group('createBatch / saveEntries', () {
     EntryToSave expense(String desc, {double amount = 18000}) => EntryToSave(
-          date: '2026-06-11',
-          type: 'expense',
-          amount: amount,
-          accountId: gopay,
-          categoryId: coffee,
-          description: desc,
-        );
+      date: '2026-06-11',
+      type: 'expense',
+      amount: amount,
+      accountId: gopay,
+      categoryId: coffee,
+      description: desc,
+    );
 
     const income = EntryToSave(
       date: '2026-06-12',
@@ -207,22 +211,27 @@ void main() {
     );
 
     EntryToSave transfer({double fee = 0}) => EntryToSave(
-          date: '2026-06-12',
-          type: 'transfer',
-          amount: 500000,
-          accountId: bca,
-          toAccountId: jago,
-          fee: fee,
-        );
+      date: '2026-06-12',
+      type: 'transfer',
+      amount: 500000,
+      accountId: bca,
+      toAccountId: jago,
+      fee: fee,
+    );
 
     test('semua baris tersimpan dengan tanggal masing-masing', () async {
-      final saved =
-          await service.saveEntries([expense('kopi'), income, transfer()]);
+      final saved = await service.saveEntries([
+        expense('kopi'),
+        income,
+        transfer(),
+      ]);
       expect(saved, hasLength(3));
       final rows = await all();
       expect(rows, hasLength(3));
-      expect(rows.map((r) => r.transactionDate).toSet(),
-          {'2026-06-11', '2026-06-12'});
+      expect(rows.map((r) => r.transactionDate).toSet(), {
+        '2026-06-11',
+        '2026-06-12',
+      });
       expect(rows.where((r) => r.isIncome).single.categoryId, salary);
     });
 
@@ -292,8 +301,9 @@ void main() {
           description: 'Nasi Uduk',
         ),
       ]);
-      final r = await service
-          .suggestCategoryIds([(key: 'nasi uduk', type: 'expense')]);
+      final r = await service.suggestCategoryIds([
+        (key: 'nasi uduk', type: 'expense'),
+      ]);
       expect(r['nasi uduk|expense'], meal);
     });
   });
@@ -306,11 +316,13 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       spy = _BackupSpy();
-      container = ProviderContainer(overrides: [
-        appDatabaseProvider.overrideWithValue(db),
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        autoBackupCoordinatorProvider.overrideWithValue(spy),
-      ]);
+      container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          autoBackupCoordinatorProvider.overrideWithValue(spy),
+        ],
+      );
       container.listen(transactionsControllerProvider, (_, _) {});
       await container.read(transactionsControllerProvider.future);
     });
@@ -345,13 +357,9 @@ void main() {
     test('lima baris: markDirty sekali dan daftar dimuat ulang', () async {
       final result = await container
           .read(transactionsControllerProvider.notifier)
-          .saveEntries(session([
-            'a 1 bca',
-            'b 2',
-            'c 3',
-            'bca > jago 100',
-            'd 4',
-          ]));
+          .saveEntries(
+            session(['a 1 bca', 'b 2', 'c 3', 'bca > jago 100k', 'd 4']),
+          );
       expect(result.saved, 5);
       expect(result.remaining, isEmpty);
       expect(result.isFailure, isFalse);
@@ -363,10 +371,12 @@ void main() {
     test('sebagian siap: sisanya dilaporkan', () async {
       final result = await container
           .read(transactionsControllerProvider.notifier)
-          .saveEntries(session(['kopi 18', 'ramen', 'bca 100']));
+          .saveEntries(session(['kopi 18k', 'ramen', 'bca 100k']));
       expect(result.saved, 1);
-      expect(result.remaining.map((l) => l.issue),
-          [LineIssue.noPrice, LineIssue.needDestination]);
+      expect(result.remaining.map((l) => l.issue), [
+        LineIssue.noPrice,
+        LineIssue.needDestination,
+      ]);
       expect(spy.dirty, 1);
     });
 
@@ -387,7 +397,7 @@ void main() {
       );
       final result = await container
           .read(transactionsControllerProvider.notifier)
-          .saveEntries(session(['kopi 18', 'gagal 666', 'ramen 5']));
+          .saveEntries(session(['kopi 18k', 'gagal 666k', 'ramen 5']));
       expect(result.saved, 0);
       expect(result.isFailure, isTrue);
       expect(result.remaining, hasLength(3));
