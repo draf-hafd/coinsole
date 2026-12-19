@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/features/transactions/data/repositories/transaction_repository.dart';
+import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 
@@ -22,6 +23,38 @@ class TransactionService {
       type: type,
       since: DateFormat('yyyy-MM-dd').format(since),
     );
+  }
+
+  Future<Map<String, int>> suggestCategoryIds(
+    List<({String key, String type})> requests,
+  ) =>
+      requests.isEmpty
+          ? Future.value(const {})
+          : _repo.suggestCategoryIds(requests);
+
+  Future<int?> latestNonTransferAccountId() =>
+      _repo.latestNonTransferAccountId();
+
+  Future<List<TransactionModel>> saveEntries(List<EntryToSave> entries) async {
+    if (entries.isEmpty) return const [];
+    for (final e in entries) {
+      if (e.amount <= 0) {
+        throw const Failure(message: 'Enter a valid amount.');
+      }
+      if (e.isTransfer) {
+        _validateTransfer(
+          amount: e.amount,
+          fromAccountId: e.accountId,
+          toAccountId: e.toAccountId,
+          fee: e.fee,
+        );
+      }
+    }
+    try {
+      return await _repo.createBatch(entries);
+    } catch (e) {
+      throw asFailure(e);
+    }
   }
 
   Future<TransactionModel> create({

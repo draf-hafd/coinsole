@@ -16,7 +16,8 @@ import 'package:coinsole/features/chart/presentation/screens/chart_screen.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:coinsole/features/settings/presentation/screens/settings_screen.dart';
 import 'package:coinsole/features/transactions/presentation/screens/transaction_screen.dart';
-import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_form_sheet.dart';
+import 'package:coinsole/features/transactions/presentation/screens/capture_screen.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
 import '../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../features/auth/presentation/controllers/pin_controller.dart';
@@ -35,7 +36,7 @@ class AppRoutes {
   static const resetPin = '/reset-pin';
   static const String dashboard = '/';
   static const String transactions = '/transactions';
-  static const String addTransaction = '/transactions/add';
+  static const String capture = '/capture';
   static const String chart = '/chart';
   static const String settings = '/settings';
   static const String salaryPeriods = '/settings/salary-periods';
@@ -144,6 +145,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.accountDetail,
         builder: (context, state) => AccountDetailScreen(
           accountId: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.capture,
+        builder: (context, state) => CaptureScreen(
+          startDate:
+              (state.extra as DateTime?) ??
+              ref.read(rangeFilterProvider).defaultEntryDate,
         ),
       ),
       ...settingsChildRoutes,
@@ -313,9 +322,9 @@ class _AppShellState extends State<AppShell> {
 
   void _onAdd(BuildContext context) {
     _setOpen(false);
-    TransactionFormSheet.show(
-      context,
-      initialDate: addTransactionInitialDate(
+    context.push(
+      AppRoutes.capture,
+      extra: addTransactionInitialDate(
         currentPath: _tabPaths[widget.shell.currentIndex],
         now: DateTime.now(),
       ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
+import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
@@ -99,6 +100,37 @@ class TransactionsController
         description: description,
         accountId: accountId,
       ),
+    );
+  }
+
+  Future<LineSaveResult> saveEntries(ResolvedSession session) async {
+    final entries = session.entriesToSave;
+    if (entries.isEmpty) {
+      return LineSaveResult(saved: 0, remaining: session.pendingLines);
+    }
+    state = const AsyncLoading<List<TransactionModel>>().copyWithPrevious(
+      state,
+    );
+    try {
+      await _service.saveEntries(entries);
+    } on Failure catch (e, st) {
+      state = AsyncError<List<TransactionModel>>(e, st).copyWithPrevious(state);
+      return LineSaveResult(
+        saved: 0,
+        remaining: [
+          for (final l in session.lines)
+            if (l.isCounted) l,
+        ],
+        failureMessage: e.message,
+      );
+    }
+
+    unawaited(ref.read(autoBackupCoordinatorProvider).markDirty());
+    ref.read(transactionsRevisionProvider.notifier).state++;
+    state = await _loadFirstPage();
+    return LineSaveResult(
+      saved: entries.length,
+      remaining: session.pendingLines,
     );
   }
 

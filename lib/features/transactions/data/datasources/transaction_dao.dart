@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 
@@ -87,6 +88,79 @@ class TransactionDao {
       ..limit(limit);
     final rows = await query.get();
     return [for (final row in rows) row.read(t.amount)!];
+  }
+
+  Future<Map<String, int>> suggestCategoryIds(
+    List<({String key, String type})> requests,
+  ) async {
+    final result = <String, int>{};
+    for (final r in requests) {
+      final row = await _db.customSelect(
+        'SELECT category_id FROM transactions '
+        'WHERE LOWER(TRIM(description)) = ? AND transaction_type = ? '
+        'AND linked_transaction_id IS NULL AND category_id IS NOT NULL '
+        'ORDER BY id DESC LIMIT 1',
+        variables: [Variable.withString(r.key), Variable.withString(r.type)],
+        readsFrom: {_db.transactions},
+      ).getSingleOrNull();
+      final id = row?.read<int>('category_id');
+      if (id != null) result['${r.key}|${r.type}'] = id;
+    }
+    return result;
+  }
+
+  Future<int?> latestNonTransferAccountId() async {
+    final t = _db.transactions;
+    final row = await (_db.select(t)
+          ..where(
+            (r) =>
+                r.transactionType.isIn(const ['income', 'expense']) &
+                r.accountId.isNotNull() &
+                r.linkedTransactionId.isNull(),
+          )
+          ..orderBy([(r) => OrderingTerm.desc(r.id)])
+          ..limit(1))
+        .getSingleOrNull();
+    return row?.accountId;
+  }
+
+  Future<List<TransactionModel>> createBatch(List<EntryToSave> entries) {
+    return _db.transaction(() async {
+      final saved = <TransactionModel>[];
+      for (final e in entries) {
+        if (e.isTransfer) {
+          saved.add(
+            await createTransfer(
+              TransactionModel(
+                id: 0,
+                transactionDate: e.date,
+                transactionType: 'transfer',
+                amount: e.amount,
+                accountId: e.accountId,
+                toAccountId: e.toAccountId,
+                description: e.description,
+              ),
+              fee: e.fee,
+            ),
+          );
+        } else {
+          saved.add(
+            await create(
+              TransactionModel(
+                id: 0,
+                transactionDate: e.date,
+                transactionType: e.type,
+                amount: e.amount,
+                categoryId: e.categoryId,
+                description: e.description,
+                accountId: e.accountId,
+              ),
+            ),
+          );
+        }
+      }
+      return saved;
+    });
   }
 
   Future<TransactionModel> create(TransactionModel m) async {

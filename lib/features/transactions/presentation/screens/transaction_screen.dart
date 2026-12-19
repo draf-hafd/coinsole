@@ -54,8 +54,7 @@ class TransactionScreen extends ConsumerWidget {
                 AsyncValue(:final value?) => _buildList(context, ref, value),
                 AsyncValue(:final error?) => AppErrorView(
                   failure: asFailure(error),
-                  onRetry: () =>
-                      ref.invalidate(transactionsControllerProvider),
+                  onRetry: () => ref.invalidate(transactionsControllerProvider),
                   fill: true,
                 ),
                 _ => const _ListSkeleton(),
@@ -200,17 +199,26 @@ class TransactionScreen extends ConsumerWidget {
     }
     final parentId = tx.linkedTransactionId;
     if (parentId == null) {
-      await TransactionFormSheet.show(context, existing: tx);
+      await _showEdit(context, tx);
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final parent =
-          await ref.read(transactionServiceProvider).getById(parentId);
+      final parent = await ref
+          .read(transactionServiceProvider)
+          .getById(parentId);
       if (!context.mounted) return;
-      await TransactionFormSheet.show(context, existing: parent);
+      await _showEdit(context, parent);
     } on Failure catch (e) {
       messenger.showAppSnackBar(e.message, isError: true);
+    }
+  }
+
+  Future<void> _showEdit(BuildContext context, TransactionModel tx) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await TransactionFormSheet.show(context, existing: tx);
+    if (result == TransactionFormResult.deleted) {
+      messenger.showAppSnackBar('Transaction deleted');
     }
   }
 
