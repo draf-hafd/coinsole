@@ -359,4 +359,47 @@ void main() {
       expect(await dao.getDayTotals(const []), isEmpty);
     });
   });
+
+  group('heatmap data', () {
+    test('getDailyExpense sums expense per day only, inside the bounds', () async {
+      await dao.create(tx(date: '2026-07-01', amount: 100));
+      await dao.create(tx(date: '2026-07-01', amount: 50));
+      await dao.create(tx(date: '2026-07-02', type: 'income', amount: 900, categoryId: null));
+      await dao.create(tx(date: '2026-07-03', type: 'adjustment', amount: -40, categoryId: null));
+      await dao.createTransfer(
+        const TransactionModel(
+          id: 0, transactionDate: '2026-07-03', transactionType: 'transfer',
+          amount: 400, accountId: 1, toAccountId: 2,
+        ),
+      );
+      await dao.create(tx(date: '2026-06-30', amount: 7));
+      await dao.create(tx(date: '2026-07-05', amount: 9));
+      await dao.create(tx(date: '2026-07-06', amount: 11));
+      final daily = await dao.getDailyExpense('2026-07-01', '2026-07-05');
+      expect(daily, {'2026-07-01': 150.0, '2026-07-05': 9.0});
+    });
+
+    test('getDailyExpense is empty without spending', () async {
+      expect(await dao.getDailyExpense('2026-07-01', '2026-07-31'), isEmpty);
+    });
+
+    test('getDayTotals counts every transaction of the day', () async {
+      await dao.create(tx(date: '2026-07-01', amount: 100));
+      await dao.create(tx(date: '2026-07-01', type: 'income', amount: 50, categoryId: null));
+      await dao.createTransfer(
+        const TransactionModel(
+          id: 0, transactionDate: '2026-07-01', transactionType: 'transfer',
+          amount: 400, accountId: 1, toAccountId: 2,
+        ),
+        fee: 2500,
+      );
+      final days = await dao.getDayTotals(['2026-07-01']);
+      expect(days['2026-07-01']!.count, 4);
+      expect(days['2026-07-01']!.expense, 2600);
+      final totals = await dao.getTotals(const TransactionFilter(
+        filter: 'custom', startDate: '2026-07-01', endDate: '2026-07-01',
+      ));
+      expect(totals.count, 4);
+    });
+  });
 }

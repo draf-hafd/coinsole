@@ -4,7 +4,13 @@ class DayTotals {
   final double income;
   final double expense;
 
-  const DayTotals({required this.income, required this.expense});
+  const DayTotals({
+    required this.income,
+    required this.expense,
+    this.count = 0,
+  });
+
+  final int count;
 
   double get net => income - expense;
 

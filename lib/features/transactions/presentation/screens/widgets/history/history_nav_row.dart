@@ -5,6 +5,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
+import 'package:coinsole/features/transactions/application/services/spend_heatmap.dart';
+import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_header.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
@@ -12,7 +14,12 @@ import 'package:pixelarticons/pixel.dart';
 
 String historyRangeLabel(RangeFilter range) {
   final period = range.salaryPeriod;
-  if (period == null) return range.label;
+  if (period == null) {
+    if (range.unit == RangeUnit.day) {
+      return DateFormat('EEE, d MMM yyyy').format(range.anchor);
+    }
+    return range.label;
+  }
   final start = DateTime.tryParse(period.startDate);
   final end = DateTime.tryParse(period.endDate);
   if (start == null || end == null) return period.name;
@@ -25,13 +32,28 @@ String historyNetText(double net) {
   return '${net > 0 ? '+' : '-'}${CurrencyFormatter.compactBare(net)}';
 }
 
+String historyDayCountText(DayTotals totals) {
+  final spent = totals.expense <= 0
+      ? '0'
+      : '-${CurrencyFormatter.input(totals.expense)}';
+  return '${totals.count} tx · $spent';
+}
+
 class HistoryNavRow extends ConsumerWidget {
   const HistoryNavRow({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final range = ref.watch(rangeFilterProvider);
-    final totals = ref.watch(rangeTotalsProvider).valueOrNull;
+    final dayMode = range.unit == RangeUnit.day && !range.isSalaryPeriod;
+    final totals = dayMode ? null : ref.watch(rangeTotalsProvider).valueOrNull;
+    final dayKey = dayMode ? heatmapDateKey(range.anchor) : null;
+    final dayAsync = dayKey == null
+        ? null
+        : ref.watch(dayTotalsProvider(dayKey));
+    final dayTotals = dayAsync == null || !dayAsync.hasValue
+        ? null
+        : dayAsync.value![dayKey] ?? const DayTotals(income: 0, expense: 0);
     void set(RangeFilter r) => ref.read(rangeFilterProvider.notifier).state = r;
 
     VoidCallback? onPrev;
@@ -52,6 +74,9 @@ class HistoryNavRow extends ConsumerWidget {
     }
 
     final net = totals?.net;
+    final rightText = dayMode
+        ? (dayTotals == null ? '' : historyDayCountText(dayTotals))
+        : (net == null ? '' : historyNetText(net));
     return Padding(
       padding: const EdgeInsets.only(
         left: historyMargin - 14,
@@ -94,7 +119,7 @@ class HistoryNavRow extends ConsumerWidget {
           ),
           const SizedBox(width: 8),
           Text(
-            net == null ? '' : historyNetText(net),
+            rightText,
             key: const ValueKey('history-net'),
             maxLines: 1,
             style: AppTextStyles.bodySecondary,

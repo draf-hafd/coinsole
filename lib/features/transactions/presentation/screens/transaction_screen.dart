@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_header.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_heatmap_card.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_list.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_nav_row.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_search_bar.dart';
@@ -28,7 +29,10 @@ class TransactionScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             HistoryHeader(onToggleSearch: () => toggleHistorySearch(ref)),
-            const SizedBox(key: ValueKey('history-heatmap-slot')),
+            SizedBox(
+              key: const ValueKey('history-heatmap-slot'),
+              child: searchOpen ? null : const HistoryHeatmapCard(),
+            ),
             if (searchOpen) ...[
               const HistorySearchBar(),
               const HistoryTypeChips(),

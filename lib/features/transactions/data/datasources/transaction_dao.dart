@@ -43,7 +43,8 @@ class TransactionDao {
     final range = await _resolveRange(filter);
     final income = _sumOf('income');
     final expense = _sumOf('expense');
-    final query = _db.selectOnly(t)..addColumns([income, expense]);
+    final count = t.id.count();
+    final query = _db.selectOnly(t)..addColumns([income, expense, count]);
     for (final condition in _conditions(filter, range)) {
       query.where(condition);
     }
@@ -51,7 +52,25 @@ class TransactionDao {
     return DayTotals(
       income: row.read(income) ?? 0,
       expense: row.read(expense) ?? 0,
+      count: row.read(count) ?? 0,
     );
+  }
+
+  Future<Map<String, double>> getDailyExpense(String start, String end) async {
+    final t = _db.transactions;
+    final total = t.amount.sum();
+    final query = _db.selectOnly(t)
+      ..addColumns([t.transactionDate, total])
+      ..where(
+        t.transactionType.equals('expense') &
+            t.transactionDate.isBiggerOrEqualValue(start) &
+            t.transactionDate.isSmallerOrEqualValue(end),
+      )
+      ..groupBy([t.transactionDate]);
+    final rows = await query.get();
+    return {
+      for (final row in rows) row.read(t.transactionDate)!: row.read(total) ?? 0,
+    };
   }
 
   Future<Map<String, DayTotals>> getDayTotals(List<String> dates) async {
@@ -59,8 +78,9 @@ class TransactionDao {
     final t = _db.transactions;
     final income = _sumOf('income');
     final expense = _sumOf('expense');
+    final count = t.id.count();
     final query = _db.selectOnly(t)
-      ..addColumns([t.transactionDate, income, expense])
+      ..addColumns([t.transactionDate, income, expense, count])
       ..where(t.transactionDate.isIn(dates))
       ..groupBy([t.transactionDate]);
     final rows = await query.get();
@@ -69,6 +89,7 @@ class TransactionDao {
         row.read(t.transactionDate)!: DayTotals(
           income: row.read(income) ?? 0,
           expense: row.read(expense) ?? 0,
+          count: row.read(count) ?? 0,
         ),
     };
   }

@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
+import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/application/services/spend_heatmap.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -208,6 +210,37 @@ void main() {
       expect(key, _fmt(today));
       final days = await container.read(dayTotalsProvider(key).future);
       expect(days[_fmt(today)]!.expense, 140);
+    });
+  });
+
+  group('spend heatmap provider', () {
+    test('averages the window and follows mutations', () async {
+      final today0 = container.read(todayProvider);
+      final window = heatmapWindow(today0);
+      final days = today0.difference(window.start).inDays + 1;
+      await addTx(_fmt(today0), 'expense', days * 1000.0);
+      await addTx(_fmt(today0), 'transfer', 999999);
+      await addTx(
+        _fmt(window.start.subtract(const Duration(days: 1))),
+        'expense',
+        5000,
+      );
+      container.listen(spendHeatmapProvider, (_, _) {});
+      container.listen(transactionsControllerProvider, (_, _) {});
+      final heat = await container.read(spendHeatmapProvider.future);
+      expect(heat.start, window.start);
+      expect(heat.daily[_fmt(today0)], days * 1000.0);
+      expect(heat.average, days * 1000.0);
+
+      await container
+          .read(transactionsControllerProvider.notifier)
+          .create(
+            transactionDate: _fmt(today0),
+            transactionType: 'expense',
+            amount: days * 1000.0,
+          );
+      final after = await container.read(spendHeatmapProvider.future);
+      expect(after.average, days * 2000.0);
     });
   });
 }

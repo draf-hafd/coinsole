@@ -44,6 +44,7 @@ class AppColors {
   static const Color dangerBg = Color(0xFF2A1315);
   static const Color dangerBorder = Color(0xFFC84E50);
   static const Color liftedRow = Color(0xFF1E1E22);
+  static const Color heatEmpty = Color(0xFF1F1F23);
 
   /// Parses an API hex color string (e.g. `"#CC7358"`) into a [Color].
   /// Falls back to [AppColors.other] when null or malformed.

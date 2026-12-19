@@ -13,6 +13,7 @@ import 'package:coinsole/features/transactions/presentation/controllers/transact
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_actions.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_day_card.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_header.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_heatmap_card.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_skeleton.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_swipe_row.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
@@ -59,7 +60,9 @@ class HistoryList extends ConsumerWidget {
                 constraints: BoxConstraints(
                   minHeight: math.max(0, constraints.maxHeight - bottom),
                 ),
-                child: const Center(child: HistoryEmptyView()),
+                child: Center(
+                  child: HistoryEmptyView(message: _emptyMessage(ref)),
+                ),
               ),
             );
           },
@@ -107,7 +110,7 @@ class HistoryList extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             historyMargin,
-            AppSpacing.s12,
+            0,
             historyMargin,
             AppSpacing.bottomInset(context),
           ),
@@ -180,20 +183,31 @@ class HistoryList extends ConsumerWidget {
   }
 }
 
+String _emptyMessage(WidgetRef ref) {
+  final range = ref.read(rangeFilterProvider);
+  final query = ref.read(transactionSearchProvider).trim();
+  final type = ref.read(historyTypeFilterProvider);
+  final searching = query.isNotEmpty || type != HistoryTypeFilter.all;
+  if (!searching && historyActiveDay(range) != null) return 'No-spend day';
+  return 'No transactions in this range';
+}
+
 class HistoryEmptyView extends StatelessWidget {
-  const HistoryEmptyView({super.key});
+  const HistoryEmptyView({
+    super.key,
+    this.message = 'No transactions in this range',
+  });
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Pixel.reciept, size: 64, color: AppColors.textMuted),
-        SizedBox(height: AppSpacing.section),
-        Text(
-          'No transactions in this range',
-          style: TextStyle(color: AppColors.textMuted),
-        ),
+        const Icon(Pixel.reciept, size: 64, color: AppColors.textMuted),
+        const SizedBox(height: AppSpacing.section),
+        Text(message, style: const TextStyle(color: AppColors.textMuted)),
       ],
     );
   }
