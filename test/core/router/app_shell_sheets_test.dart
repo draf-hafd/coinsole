@@ -148,7 +148,7 @@ Finder get _addButton => find.text('add transaction...');
 final _bento = find.byKey(const Key('command-bar-bento'));
 
 void main() {
-  testWidgets('CANCEL in a sheet opened from a tab takes its own tap', (
+  testWidgets('Save Changes in a sheet opened from a tab takes its own tap', (
     tester,
   ) async {
     _phone(tester);
@@ -158,9 +158,9 @@ void main() {
     await tester.tap(find.text('edit ${AppRoutes.dashboard}'));
     await tester.pumpAndSettle();
 
-    final cancel = tester.getRect(find.text('CANCEL'));
-    expect(_hits(tester, cancel.center, find.text('CANCEL')), isTrue);
-    expect(_hits(tester, cancel.center, find.byType(AppCommandBar)), isFalse);
+    final save = tester.getRect(find.text('Save Changes'));
+    expect(_hits(tester, save.center, find.text('Save Changes')), isTrue);
+    expect(_hits(tester, save.center, find.byType(AppCommandBar)), isFalse);
   });
 
   testWidgets('a sheet opened from a tab covers the navbar', (tester) async {

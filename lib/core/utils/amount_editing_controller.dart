@@ -41,6 +41,30 @@ class AmountEditingController extends TextEditingController {
     _setText(ThousandsInputFormatter.group('${digits}000'));
   }
 
+  void appendDigits(String digits) {
+    final current = ThousandsInputFormatter.digitsOf(text);
+    final next = ThousandsInputFormatter.normalize('$current$digits');
+    if (next.length > maxDigits) return;
+    _setText(ThousandsInputFormatter.group(next));
+  }
+
+  void multiplyBy(int factor) {
+    final digits = ThousandsInputFormatter.normalize(
+      ThousandsInputFormatter.digitsOf(text),
+    );
+    if (digits.isEmpty || digits == '0') return;
+    final next = '$digits${'0' * (factor.toString().length - 1)}';
+    if (next.length > maxDigits) return;
+    _setText(ThousandsInputFormatter.group(next));
+  }
+
+  void backspace() {
+    final digits = ThousandsInputFormatter.digitsOf(text);
+    if (digits.isEmpty) return;
+    final next = digits.substring(0, digits.length - 1);
+    _setText(next.isEmpty ? '' : ThousandsInputFormatter.group(next));
+  }
+
   void toggleSign() {
     _negative = !_negative;
     notifyListeners();

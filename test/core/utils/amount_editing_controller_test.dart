@@ -80,4 +80,48 @@ void main() {
     final c = AmountEditingController()..text = '7.500.000';
     expect(c.amountOrNull, 7500000);
   });
+
+  group('numpad editing', () {
+    test('appendDigits builds grouped text and drops leading zeros', () {
+      final c = AmountEditingController()
+        ..appendDigits('0')
+        ..appendDigits('7')
+        ..appendDigits('5')
+        ..appendDigits('000');
+      expect(c.text, '75.000');
+      expect(c.amount, 75000);
+    });
+
+    test('appendDigits respects maxDigits', () {
+      final c = AmountEditingController(amount: 1234, maxDigits: 4)
+        ..appendDigits('5');
+      expect(c.amount, 1234);
+    });
+
+    test('multiplyBy ignores empty and zero, respects maxDigits', () {
+      final c = AmountEditingController()..multiplyBy(1000);
+      expect(c.text, isEmpty);
+      c.appendDigits('0');
+      c.multiplyBy(1000000);
+      expect(c.amount, 0);
+      final big = AmountEditingController(amount: 5000, maxDigits: 8)
+        ..multiplyBy(1000000);
+      expect(big.amount, 5000);
+    });
+
+    test('clear empties the text', () {
+      final c = AmountEditingController(amount: 500)..clear();
+      expect(c.text, isEmpty);
+      expect(c.amount, 0);
+    });
+
+    test('backspace removes the last digit then empties', () {
+      final c = AmountEditingController(amount: 12)..backspace();
+      expect(c.text, '1');
+      c.backspace();
+      expect(c.text, isEmpty);
+      c.backspace();
+      expect(c.text, isEmpty);
+    });
+  });
 }
