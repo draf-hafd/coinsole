@@ -8,6 +8,7 @@ import 'package:coinsole/features/categories/domain/system_category.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/application/services/capture_line_composer.dart'
     as composer;
+import 'package:coinsole/features/transactions/application/services/capture_paste.dart';
 import 'package:coinsole/features/transactions/application/services/line_entry_parser.dart';
 import 'package:coinsole/features/transactions/application/services/line_entry_resolver.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
@@ -79,6 +80,21 @@ class CaptureController
     final next = [...state.lines];
     next[i] = next[i].copyWith(text: text);
     _commit(next);
+  }
+
+  PasteResult? paste(int id, String before, String pasted, String after) {
+    final i = _indexOf(id);
+    if (i < 0) return null;
+    final result = splitPaste(before, pasted, after);
+    final next = [...state.lines];
+    next[i] = next[i].copyWith(text: result.lines.first);
+    final fresh = [
+      for (final text in result.lines.skip(1))
+        CaptureLine(id: _nextId++, text: text),
+    ];
+    next.insertAll(i + 1, fresh);
+    _commit(next, focus: fresh.isEmpty ? null : fresh.last.id);
+    return result;
   }
 
   void enter(int afterId) {

@@ -517,6 +517,7 @@ Widget _editor(
     state: s,
     registry: CaptureFieldRegistry(),
     onText: onText ?? (_, _) {},
+    onPaste: (_, _, _, _) => null,
     onEnter: onEnter ?? (_) {},
     onBackspaceEmpty: onBackspace ?? (_) {},
     onFocused: (_) {},

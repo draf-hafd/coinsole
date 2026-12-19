@@ -3,6 +3,8 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/features/transactions/application/services/capture_hint.dart';
+import 'package:coinsole/features/transactions/application/services/capture_paste.dart';
 import 'package:coinsole/features/transactions/domain/models/capture_line.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_field_registry.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_line_tile.dart';
@@ -14,6 +16,7 @@ class CaptureEditor extends StatelessWidget {
     required this.state,
     required this.registry,
     required this.onText,
+    required this.onPaste,
     required this.onEnter,
     required this.onBackspaceEmpty,
     required this.onFocused,
@@ -23,6 +26,13 @@ class CaptureEditor extends StatelessWidget {
   final CaptureState state;
   final CaptureFieldRegistry registry;
   final void Function(int id, String text) onText;
+  final PasteResult? Function(
+    int id,
+    String before,
+    String pasted,
+    String after,
+  )
+  onPaste;
   final ValueChanged<int> onEnter;
   final ValueChanged<int> onBackspaceEmpty;
   final ValueChanged<int> onFocused;
@@ -102,7 +112,16 @@ class CaptureEditor extends StatelessWidget {
                       isFocusTarget: state.focusedLineId == lines[i].id,
                       focusTick: state.focusTick,
                       placeholder: _placeholderFor(lines[i], onlyBlank),
+                      hint: state.focusedLineId == lines[i].id
+                          ? captureHintFor(
+                              i < session.lines.length
+                                  ? session.lines[i]
+                                  : null,
+                              lines[i].text,
+                            )
+                          : null,
                       onText: (t) => onText(lines[i].id, t),
+                      onPaste: (b, p, a) => onPaste(lines[i].id, b, p, a),
                       onEnter: () => onEnter(lines[i].id),
                       onBackspaceEmpty: () => onBackspaceEmpty(lines[i].id),
                       onFocused: () => onFocused(lines[i].id),

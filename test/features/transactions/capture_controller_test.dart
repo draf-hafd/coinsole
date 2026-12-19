@@ -457,4 +457,54 @@ void main() {
       expect(st().lines, hasLength(1));
     });
   });
+
+  group('paste', () {
+    test('splits into lines, focuses the last and parses them', () async {
+      await boot();
+      final first = id(0);
+      ctl().paste(
+        first,
+        '',
+        'kopi 18k gopay\n+ gaji 5jt bca\nbca > jago 500k',
+        '',
+      );
+      await settle();
+      expect(st().lines.map((l) => l.text), [
+        'kopi 18k gopay',
+        '+ gaji 5jt bca',
+        'bca > jago 500k',
+      ]);
+      expect(st().lines.first.id, first);
+      expect(st().focusedLineId, st().lines.last.id);
+      expect(st().session.lines, hasLength(3));
+      expect(st().session.lines[2].parsed, isA<TransferLine>());
+    });
+
+    test('inserts below the active line and keeps the rest', () async {
+      await boot();
+      await type(0, 'kopi gopay');
+      ctl().enter(id(0));
+      ctl().paste(id(0), 'kopi ', '18k\nramen 67k', 'gopay');
+      await settle();
+      expect(st().lines.map((l) => l.text), [
+        'kopi 18k',
+        'ramen 67k gopay',
+        '',
+      ]);
+    });
+
+    test('date lines take effect', () async {
+      await boot();
+      ctl().paste(id(0), '', '11/06\nkopi 18k gopay\n12/06\nramen 67k bca', '');
+      await settle();
+      final lines = st().session.lines;
+      expect(lines[1].date, DateTime(2026, 6, 11));
+      expect(lines[3].date, DateTime(2026, 6, 12));
+    });
+
+    test('unknown line is ignored', () async {
+      await boot();
+      expect(ctl().paste(999, '', 'a\nb', ''), isNull);
+    });
+  });
 }

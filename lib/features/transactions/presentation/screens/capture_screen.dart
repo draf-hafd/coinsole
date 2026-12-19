@@ -254,6 +254,18 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                         setState(() => _open = null);
                         _ctl.setText(id, t);
                       },
+                      onPaste: (id, before, pasted, after) {
+                        setState(() => _open = null);
+                        final result = _ctl.paste(id, before, pasted, after);
+                        if (result != null && result.truncated) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Pasted first 300 lines only'),
+                            ),
+                          );
+                        }
+                        return result;
+                      },
                       onEnter: _ctl.enter,
                       onBackspaceEmpty: _ctl.backspaceEmpty,
                       onFocused: _ctl.focus,

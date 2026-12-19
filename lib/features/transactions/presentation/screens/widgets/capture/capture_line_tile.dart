@@ -5,6 +5,7 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/core/utils/readable_on.dart';
+import 'package:coinsole/features/transactions/application/services/capture_paste.dart';
 import 'package:coinsole/features/transactions/domain/models/capture_line.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_display.dart';
@@ -22,7 +23,9 @@ class CaptureLineTile extends StatefulWidget {
     required this.isFocusTarget,
     required this.focusTick,
     required this.placeholder,
+    required this.hint,
     required this.onText,
+    required this.onPaste,
     required this.onEnter,
     required this.onBackspaceEmpty,
     required this.onFocused,
@@ -39,7 +42,10 @@ class CaptureLineTile extends StatefulWidget {
   final bool isFocusTarget;
   final int focusTick;
   final String? placeholder;
+  final String? hint;
   final ValueChanged<String> onText;
+  final PasteResult? Function(String before, String pasted, String after)
+  onPaste;
   final VoidCallback onEnter;
   final VoidCallback onBackspaceEmpty;
   final VoidCallback onFocused;
@@ -47,6 +53,43 @@ class CaptureLineTile extends StatefulWidget {
 
   @override
   State<CaptureLineTile> createState() => _CaptureLineTileState();
+}
+
+class CapturePasteFormatter extends TextInputFormatter {
+  CapturePasteFormatter(this.onPaste);
+
+  final void Function(String before, String pasted, String after) onPaste;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.text.contains(RegExp(r'[\r\n]'))) return newValue;
+    final sel = oldValue.selection;
+    final start = sel.isValid ? sel.start : oldValue.text.length;
+    final end = sel.isValid ? sel.end : oldValue.text.length;
+    final inserted =
+        newValue.text.length - (oldValue.text.length - (end - start));
+    if (inserted <= 1) {
+      final stripped = newValue.text.replaceAll(RegExp(r'[\r\n]'), '');
+      return TextEditingValue(
+        text: stripped,
+        selection: TextSelection.collapsed(offset: stripped.length),
+      );
+    }
+    final after = oldValue.text.substring(end);
+    final pasted = newValue.text.substring(
+      start,
+      newValue.text.length - after.length,
+    );
+    var before = oldValue.text.substring(0, start);
+    if (before.startsWith(captureGuard)) {
+      before = before.substring(1);
+    }
+    onPaste(before, pasted, after);
+    return newValue;
+  }
 }
 
 typedef HighlightSpan = ({int start, int end, Color color});
@@ -84,7 +127,9 @@ class _GuardedController extends TextEditingController {
       );
       cursor = h.end;
     }
-    if (cursor < body.length) children.add(TextSpan(text: body.substring(cursor)));
+    if (cursor < body.length) {
+      children.add(TextSpan(text: body.substring(cursor)));
+    }
     return TextSpan(style: style, children: children);
   }
 }
@@ -92,6 +137,7 @@ class _GuardedController extends TextEditingController {
 class _CaptureLineTileState extends State<CaptureLineTile> {
   late final TextEditingController _controller;
   late final FocusNode _node;
+  ({String before, String pasted, String after})? _pendingPaste;
 
   @override
   void initState() {
@@ -162,6 +208,22 @@ class _CaptureLineTileState extends State<CaptureLineTile> {
   }
 
   void _onChanged(String value) {
+    final paste = _pendingPaste;
+    if (paste != null) {
+      _pendingPaste = null;
+      final result = widget.onPaste(paste.before, paste.pasted, paste.after);
+      if (result != null) {
+        final text = '$captureGuard${result.lines.first}';
+        final single = result.lines.length == 1;
+        _controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(
+            offset: single ? 1 + result.cursor : text.length,
+          ),
+        );
+      }
+      return;
+    }
     if (value.isEmpty) {
       if (widget.line.text.isEmpty) {
         widget.onBackspaceEmpty();
@@ -265,7 +327,13 @@ class _CaptureLineTileState extends State<CaptureLineTile> {
             minLines: 1,
             maxLines: single ? 1 : null,
             inputFormatters: [
-              FilteringTextInputFormatter.deny(RegExp(r'[\r\n]')),
+              CapturePasteFormatter(
+                (before, pasted, after) => _pendingPaste = (
+                  before: before,
+                  pasted: pasted,
+                  after: after,
+                ),
+              ),
             ],
             onChanged: _onChanged,
             onEditingComplete: () {},
@@ -303,6 +371,7 @@ class _CaptureLineTileState extends State<CaptureLineTile> {
           : AppColors.textPrimary,
     );
 
+    final hint = widget.hint;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _node.requestFocus(),
@@ -317,12 +386,29 @@ class _CaptureLineTileState extends State<CaptureLineTile> {
               : null,
         ),
         alignment: Alignment.centerLeft,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final avail = constraints.maxWidth;
-            if (isDate) return _dateRow(style, avail, resolved!);
-            return _entryRow(style, avail, resolved, line);
-          },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final avail = constraints.maxWidth;
+                if (isDate) return _dateRow(style, avail, resolved!);
+                return _entryRow(style, avail, resolved, line);
+              },
+            ),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  hint,
+                  key: ValueKey('hint-${line.id}'),
+                  style: AppTextStyles.meta.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

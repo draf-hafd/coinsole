@@ -8,6 +8,7 @@ import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/theme/app_theme.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auto_lock_controller.dart';
+import 'package:coinsole/features/transactions/application/services/capture_hint.dart';
 import 'package:coinsole/features/transactions/data/datasources/transaction_dao.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
@@ -658,4 +659,111 @@ void main() {
     );
     expect(rows!.length, greaterThanOrEqualTo(3));
   });
+
+  Future<void> paste(
+    WidgetTester tester,
+    int id,
+    String text, {
+    int? cursor,
+  }) async {
+    final finder = find.byKey(ValueKey('field-$id'));
+    final controller = tester.widget<TextField>(finder).controller!;
+    final old = controller.text;
+    final at = cursor == null ? old.length : cursor + 1;
+    controller.selection = TextSelection.collapsed(offset: at);
+    await tester.enterText(
+      finder,
+      old.substring(0, at) + text + old.substring(at),
+    );
+    await settle(tester);
+  }
+
+  List<String> allTexts(WidgetTester tester) => [
+    for (final f in find.byType(TextField).evaluate())
+      (f.widget as TextField).controller!.text.substring(1),
+  ];
+
+  for (final width in [390.0, 320.0]) {
+    group('paste and hints at ${width.toInt()}', () {
+      testWidgets('three lines become three entries', (tester) async {
+        await open(tester, width: width);
+        await paste(
+          tester,
+          1,
+          'kopi 18k gopay\n+ gaji 5jt bca\nbca > jago 500k',
+        );
+        expect(allTexts(tester), [
+          'kopi 18k gopay',
+          '+ gaji 5jt bca',
+          'bca > jago 500k',
+        ]);
+        expect(find.byKey(const ValueKey('line-4')), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('date lines become headings, blanks dropped, crlf', (
+        tester,
+      ) async {
+        await open(tester, width: width);
+        await paste(
+          tester,
+          1,
+          '11/06\r\nkopi 18k gopay\r\n\r\n12/06\r\nramen 67k bca',
+        );
+        expect(allTexts(tester), [
+          '11/06',
+          'kopi 18k gopay',
+          '12/06',
+          'ramen 67k bca',
+        ]);
+        expect(find.byKey(const ValueKey('line-5')), findsNothing);
+        expect(find.textContaining('invalid date'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('paste in the middle of a line', (tester) async {
+        await open(tester, width: width);
+        await typeIn(tester, 1, 'kopi gopay');
+        await paste(tester, 1, '18k\nramen 67k', cursor: 5);
+        expect(allTexts(tester), [
+          'kopi 18kgopay'.replaceFirst('kopi 18kgopay', 'kopi 18k'),
+          'ramen 67k gopay',
+        ]);
+      });
+
+      testWidgets('single line paste is inserted with no new entry', (
+        tester,
+      ) async {
+        await open(tester, width: width);
+        await typeIn(tester, 1, 'kopi gopay');
+        await paste(tester, 1, '18k ', cursor: 5);
+        expect(allTexts(tester), ['kopi 18k gopay']);
+      });
+
+      testWidgets('hints follow the focused line', (tester) async {
+        await open(tester, width: width);
+        await typeIn(tester, 1, 'bca');
+        expect(find.text(captureHintTransfer), findsOneWidget);
+        await typeIn(tester, 1, 'kopi 18k');
+        expect(find.text(captureHintAccount), findsOneWidget);
+        expect(find.text(captureHintTransfer), findsNothing);
+        await typeIn(tester, 1, 'nasi uduk 25k bca');
+        expect(find.text(captureHintCategory), findsOneWidget);
+        expect(find.text(captureHintAccount), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('status-1')));
+        await pump2(tester);
+        await tester.tap(find.byKey(const ValueKey('picker-1')));
+        await pump2(tester);
+        expect(find.byKey(const ValueKey('hint-1')), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('key-TAB')));
+        await settle(tester);
+        await typeIn(tester, 2, 'kopi 18k');
+        expect(find.text(captureHintAccount), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('field-1')));
+        await settle(tester);
+        expect(find.byKey(const ValueKey('hint-2')), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    });
+  }
 }
