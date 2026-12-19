@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
+import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 
 enum RangeUnit { day, week, month, year, all }
@@ -171,9 +175,57 @@ class RangeFilter {
   int get hashCode => Object.hash(unit, anchor, salaryPeriod?.id);
 }
 
-final rangeFilterProvider = StateProvider<RangeFilter>(
-  (ref) => RangeFilter.now(RangeUnit.day),
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+RangeFilter _defaultRange(List<SalaryPeriodModel>? periods) {
+  final active = periods == null ? null : activePeriodFor(periods, _today());
+  return active == null
+      ? RangeFilter.now(RangeUnit.month)
+      : RangeFilter.period(active);
+}
+
+final rangeFilterProvider = StateProvider<RangeFilter>((ref) {
+  final initial = _defaultRange(ref.read(salaryPeriodProvider).valueOrNull);
+  var resolved = ref.read(salaryPeriodProvider).hasValue;
+  ref.listen(salaryPeriodProvider, (_, next) {
+    if (resolved || !next.hasValue) return;
+    resolved = true;
+    if (ref.controller.state != initial) return;
+    final resolvedRange = _defaultRange(next.value);
+    if (resolvedRange != initial) ref.controller.state = resolvedRange;
+  });
+  return initial;
+});
+
+enum HistoryTypeFilter { all, expense, income, transfer }
+
+final historySearchOpenProvider = StateProvider<bool>((ref) => false);
+
+final historyTypeFilterProvider = StateProvider<HistoryTypeFilter>(
+  (ref) => HistoryTypeFilter.all,
 );
+
+final rangeTotalsProvider = FutureProvider.autoDispose<DayTotals>((ref) {
+  final range = ref.watch(rangeFilterProvider);
+  ref.watch(transactionsRevisionProvider);
+  return ref
+      .watch(transactionServiceProvider)
+      .totals(range.toFilter(page: 1, limit: 1));
+});
+
+String dayTotalsKey(Iterable<String> dates) =>
+    (dates.toSet().toList()..sort()).join(',');
+
+final dayTotalsProvider = FutureProvider.autoDispose
+    .family<Map<String, DayTotals>, String>((ref, key) {
+      ref.watch(transactionsRevisionProvider);
+      return ref
+          .watch(transactionServiceProvider)
+          .dayTotals(key.isEmpty ? const [] : key.split(','));
+    });
 
 /// Free-text search query. Empty string means "no search" (normal pagination).
 /// When non-empty, the controller loads every transaction in the active range

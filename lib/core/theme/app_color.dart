@@ -33,14 +33,17 @@ class AppColors {
   static const Color receiptDash = Color(0xFF5C5652);
   static const Color goldBorder = Color(0xFF4A4024);
   static const Color goldBadge = Color(0xFF332B14);
+
   /// Bingkai panel grid bento.
   static const Color goldFrame = Color(0xFF937D3C);
+
   /// Border tombol tambah mengambang (`AppFab`).
   static const Color goldDeep = Color(0xFFB8922A);
   static const Color incomeLow = Color(0xFF164A2C);
   static const Color expenseMid = Color(0xFFC94145);
   static const Color dangerBg = Color(0xFF2A1315);
   static const Color dangerBorder = Color(0xFFC84E50);
+  static const Color liftedRow = Color(0xFF1E1E22);
 
   /// Parses an API hex color string (e.g. `"#CC7358"`) into a [Color].
   /// Falls back to [AppColors.other] when null or malformed.

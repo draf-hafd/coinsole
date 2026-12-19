@@ -275,4 +275,88 @@ void main() {
       expect(await dao.frequentAmounts(type: 'expense', since: '2026-04-01'), [4000]);
     });
   });
+
+  group('totals', () {
+    Future<void> seed() async {
+      await dao.create(tx(date: '2026-07-01', amount: 100));
+      await dao.create(tx(date: '2026-07-01', amount: 50));
+      await dao.create(tx(date: '2026-07-01', type: 'income', amount: 1000, categoryId: null));
+      await dao.create(tx(date: '2026-07-10', amount: 30));
+      await dao.create(tx(date: '2026-08-02', amount: 70));
+      await dao.create(tx(date: '2026-07-01', type: 'adjustment', amount: -500, categoryId: null));
+      await dao.createTransfer(
+        const TransactionModel(
+          id: 0, transactionDate: '2026-07-01', transactionType: 'transfer',
+          amount: 400, accountId: 1, toAccountId: 2,
+        ),
+      );
+    }
+
+    test('getTotals sums income and expense in a custom range only', () async {
+      await seed();
+      final totals = await dao.getTotals(const TransactionFilter(
+        filter: 'custom', startDate: '2026-07-01', endDate: '2026-07-31',
+      ));
+      expect(totals.income, 1000);
+      expect(totals.expense, 180);
+      expect(totals.net, 820);
+    });
+
+    test('getTotals is not limited by page size', () async {
+      await seed();
+      final totals = await dao.getTotals(const TransactionFilter(
+        filter: 'custom', startDate: '2026-07-01', endDate: '2026-07-31',
+        limit: 1,
+      ));
+      expect(totals.expense, 180);
+    });
+
+    test('getTotals with no range covers everything (All)', () async {
+      await seed();
+      final totals = await dao.getTotals(const TransactionFilter());
+      expect(totals.expense, 250);
+      expect(totals.income, 1000);
+    });
+
+    test('getTotals follows a salary period', () async {
+      await seed();
+      await db.into(db.salaryPeriods).insert(
+        SalaryPeriodsCompanion.insert(
+          id: const Value(1), name: 'Jul', startDate: '2026-07-05', endDate: '2026-07-31',
+        ),
+      );
+      final totals = await dao.getTotals(const TransactionFilter(salaryPeriodId: 1));
+      expect(totals.expense, 30);
+      expect(totals.income, 0);
+    });
+
+    test('getTotals on an empty range is zero', () async {
+      final totals = await dao.getTotals(const TransactionFilter(
+        filter: 'custom', startDate: '2026-01-01', endDate: '2026-01-31',
+      ));
+      expect(totals.income, 0);
+      expect(totals.expense, 0);
+    });
+
+    test('getDayTotals returns full per-day sums regardless of paging', () async {
+      for (var i = 0; i < 14; i++) {
+        await dao.create(tx(date: '2026-07-06', amount: 10));
+      }
+      await dao.create(tx(date: '2026-07-07', amount: 5));
+      final firstPage = await dao.getAll(const TransactionFilter(limit: 10));
+      expect(firstPage.where((t) => t.transactionDate == '2026-07-06'), hasLength(9));
+      final days = await dao.getDayTotals(['2026-07-06', '2026-07-07', '2026-07-08']);
+      expect(days['2026-07-06']!.expense, 140);
+      expect(days['2026-07-07']!.expense, 5);
+      expect(days.containsKey('2026-07-08'), isFalse);
+    });
+
+    test('getDayTotals excludes transfers and adjustments and handles empty', () async {
+      await seed();
+      final days = await dao.getDayTotals(['2026-07-01']);
+      expect(days['2026-07-01']!.income, 1000);
+      expect(days['2026-07-01']!.expense, 150);
+      expect(await dao.getDayTotals(const []), isEmpty);
+    });
+  });
 }

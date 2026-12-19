@@ -6,6 +6,8 @@ class DayTotals {
 
   const DayTotals({required this.income, required this.expense});
 
+  double get net => income - expense;
+
   factory DayTotals.of(Iterable<TransactionModel> items) {
     var income = 0.0;
     var expense = 0.0;
