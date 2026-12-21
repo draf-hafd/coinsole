@@ -9,6 +9,7 @@ Layar penuh `new entries` bergaya terminal untuk mencatat banyak transaksi sekal
 Layar `new entries` SHALL berupa layar penuh di luar shell (tanpa bar perintah dan tanpa grid bento) berisi, dari atas ke bawah: header, panel preview struk, editor input, dan extra-keys di atas keyboard sistem bertema gelap. Fokus SHALL langsung berada di baris pertama saat layar terbuka. Teks memakai font monospace aplikasi.
 
 #### Scenario: Dibuka dari prompt
+- **GIVEN** mode entri `Terminal`
 - **WHEN** pengguna mengetuk prompt `add transaction...`
 - **THEN** layar `new entries` terbuka dengan satu baris kosong berfokus dan keyboard muncul
 - **AND** bar perintah tidak tampil

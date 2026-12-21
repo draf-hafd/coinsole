@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
@@ -178,19 +179,24 @@ class _Key extends StatelessWidget {
   final Widget child;
   final Color background;
 
+  void _press() {
+    HapticFeedback.lightImpact();
+    onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       label: semantics,
       excludeSemantics: true,
-      onTap: onTap,
+      onTap: _press,
       child: Material(
         key: ValueKey('numpad-$keyId'),
         color: background,
         borderRadius: BorderRadius.circular(AppSizing.radiusCard),
         child: InkWell(
-          onTap: onTap,
+          onTap: _press,
           borderRadius: BorderRadius.circular(AppSizing.radiusCard),
           child: SizedBox(
             height: AppNumpad.keyHeight,

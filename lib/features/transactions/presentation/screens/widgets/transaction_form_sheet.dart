@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
@@ -24,6 +23,9 @@ import 'package:coinsole/features/transactions/domain/models/transaction_model.d
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_picker_list.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_popover.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/amount_editor.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/description_editor.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/ledger_row.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
 enum TransactionFormResult { saved, deleted }
@@ -426,7 +428,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         _dim(
           active: _editing == _Editing.amount,
           child: _editing == _Editing.amount
-              ? _AmountEditor(
+              ? AmountEditor(
                   key: const ValueKey('amount-editor'),
                   prefix: '$sign Rp ',
                   controller: _amountController,
@@ -457,7 +459,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         _dim(
           active: _editing == _Editing.description,
           child: _editing == _Editing.description
-              ? _DescriptionEditor(
+              ? DescriptionEditor(
                   key: const ValueKey('description-editor'),
                   controller: _descriptionController,
                   onDone: () => _setEditing(_Editing.none),
@@ -505,13 +507,13 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   }) {
     final rows = <Widget>[
       if (_isTransfer) ...[
-        _LedgerRow(
+        LedgerRow(
           rowKey: 'row-from',
           label: 'From',
           onTap: () => _pickAccount(destination: false),
           value: _chipValue(account?.name, AppColors.fromHex(account?.color)),
         ),
-        _LedgerRow(
+        LedgerRow(
           rowKey: 'row-to',
           label: '→ To',
           labelColor: AppColors.primary,
@@ -527,7 +529,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
           children: [
             CompositedTransformTarget(
               link: _typeLink,
-              child: _LedgerRow(
+              child: LedgerRow(
                 rowKey: 'row-type',
                 label: 'Type',
                 onTap: () => setState(() => _typeOpen = true),
@@ -548,7 +550,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
             ),
           ],
         ),
-        _LedgerRow(
+        LedgerRow(
           rowKey: 'row-account',
           label: 'Account',
           onTap: () => _pickAccount(destination: false),
@@ -559,7 +561,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   AppColors.textSecondary,
                 ),
         ),
-        _LedgerRow(
+        LedgerRow(
           rowKey: 'row-category',
           label: 'Category',
           onTap: _pickCategory,
@@ -570,7 +572,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
           ),
         ),
       ],
-      _LedgerRow(
+      LedgerRow(
         rowKey: 'row-date',
         label: 'Date',
         onTap: _pickDate,
@@ -609,7 +611,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     if (_editing == _Editing.fee) {
       return KeyedSubtree(
         key: _feeKey,
-        child: _AmountEditor(
+        child: AmountEditor(
           key: const ValueKey('fee-editor'),
           prefix: 'Rp ',
           label: 'Admin fee',
@@ -618,7 +620,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ),
       );
     }
-    return _LedgerRow(
+    return LedgerRow(
       rowKey: 'row-fee',
       label: 'Admin fee',
       onTap: () => _setEditing(_Editing.fee),
@@ -705,243 +707,6 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
               isLoading: isSubmitting,
               onPressed: isSubmitting ? null : _submit,
             ),
-    );
-  }
-}
-
-class _LedgerRow extends StatelessWidget {
-  const _LedgerRow({
-    required this.rowKey,
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.trailingIcon = Pixel.chevronright,
-    this.iconTurns = 0,
-    this.labelColor = AppColors.textMuted,
-  });
-
-  final String rowKey;
-  final String label;
-  final Widget value;
-  final VoidCallback onTap;
-  final IconData trailingIcon;
-  final double iconTurns;
-  final Color labelColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      key: ValueKey(rowKey),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: AppSizing.touchMd),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.s16,
-            vertical: AppSpacing.s8,
-          ),
-          child: Row(
-            children: [
-              Text(
-                label,
-                style: AppTextStyles.bodySecondary.copyWith(color: labelColor),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Align(alignment: Alignment.centerRight, child: value),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              AnimatedRotation(
-                key: ValueKey('$rowKey-chevron'),
-                turns: iconTurns,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  trailingIcon,
-                  size: AppSizing.iconSm,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AmountEditor extends StatelessWidget {
-  const _AmountEditor({
-    super.key,
-    required this.prefix,
-    required this.controller,
-    required this.style,
-    this.label,
-  });
-
-  final String prefix;
-  final String? label;
-  final AmountEditingController controller;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final field = Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-      ),
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (_, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '$prefix${controller.text.isEmpty ? '0' : controller.text}',
-              style: style,
-            ),
-            const SizedBox(width: 2),
-            _BlockCursor(height: (style.fontSize ?? 14) * 1.1),
-            if (controller.text.isNotEmpty)
-              GestureDetector(
-                key: const ValueKey('amount-clear'),
-                behavior: HitTestBehavior.opaque,
-                onTap: controller.clear,
-                child: const Padding(
-                  padding: EdgeInsets.only(left: AppSpacing.s8),
-                  child: Icon(
-                    Pixel.close,
-                    size: AppSizing.iconMd,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (label == null) {
-      return Center(
-        child: FittedBox(fit: BoxFit.scaleDown, child: field),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s16,
-        vertical: AppSpacing.s8,
-      ),
-      child: Row(
-        children: [
-          Text(
-            label!,
-            style: AppTextStyles.bodySecondary.copyWith(
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: field,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BlockCursor extends StatefulWidget {
-  const _BlockCursor({required this.height});
-
-  final double height;
-
-  @override
-  State<_BlockCursor> createState() => _BlockCursorState();
-}
-
-class _BlockCursorState extends State<_BlockCursor>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _blink = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1000),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _blink.stop();
-      _blink.value = 0;
-    } else if (!_blink.isAnimating) {
-      _blink.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _blink.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _blink,
-      builder: (_, _) => Opacity(
-        opacity: _blink.value < 0.5 ? 1 : 0,
-        child: Container(
-          key: const ValueKey('block-cursor'),
-          width: widget.height * 0.38,
-          height: widget.height,
-          color: AppColors.primary,
-        ),
-      ),
-    );
-  }
-}
-
-class _DescriptionEditor extends StatelessWidget {
-  const _DescriptionEditor({
-    super.key,
-    required this.controller,
-    required this.onDone,
-  });
-
-  final TextEditingController controller;
-  final VoidCallback onDone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-      ),
-      child: TextField(
-        controller: controller,
-        autofocus: true,
-        maxLines: 1,
-        textAlign: TextAlign.center,
-        textInputAction: TextInputAction.done,
-        keyboardAppearance: Brightness.dark,
-        inputFormatters: [LengthLimitingTextInputFormatter(200)],
-        onSubmitted: (_) => onDone(),
-        style: AppTextStyles.bodyPrimary,
-        cursorColor: AppColors.primary,
-        cursorWidth: 8,
-        cursorRadius: Radius.zero,
-        decoration: const InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          filled: false,
-          contentPadding: EdgeInsets.symmetric(vertical: 4),
-        ),
-      ),
     );
   }
 }

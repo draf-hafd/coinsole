@@ -168,6 +168,7 @@ class _DockedHeader extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: InkWell(
+                key: const ValueKey('sheet-close'),
                 onTap: () => Navigator.of(context).maybePop(),
                 child: Container(
                   width: 32,

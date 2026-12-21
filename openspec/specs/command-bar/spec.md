@@ -19,15 +19,21 @@ Bar perintah SHALL tampil di bawah layar pada Home, History, Chart, dan Settings
 - **THEN** isi bar berada di atas inset itu dan latar bar menutup area inset
 
 ### Requirement: Prompt membuka form tambah transaksi
-Mengetuk prompt atau tombol return-nya SHALL membuka layar `new entries` dengan tanggal awal yang sama seperti perilaku tombol tambah sebelumnya (mengikuti tab aktif). Prompt SHALL punya label aksesibilitas "Add transaction".
+Mengetuk prompt atau tombol return-nya SHALL membuka layar `new entries` pada mode entri `Terminal`, atau sheet `New entry` pada mode `Form`, dengan tanggal awal yang sama seperti perilaku tombol tambah sebelumnya (mengikuti tab aktif). Prompt SHALL punya label aksesibilitas "Add transaction".
 
 #### Scenario: Ketuk prompt
+- **GIVEN** mode entri `Terminal`
 - **WHEN** pengguna mengetuk prompt
 - **THEN** layar `new entries` terbuka
 
 #### Scenario: Pembaca layar
 - **WHEN** layanan aksesibilitas membaca prompt
 - **THEN** prompt terbaca sebagai tombol berlabel "Add transaction"
+
+#### Scenario: Mode Form
+- **GIVEN** mode entri `Form`
+- **WHEN** pengguna mengetuk prompt
+- **THEN** sheet `New entry` terbuka di atas tab aktif
 
 ### Requirement: Tombol bento menandai tab aktif
 Tombol bento SHALL berupa kisi 2x2 dengan urutan kiri-atas Home, kanan-atas History, kiri-bawah Chart, kanan-bawah Settings. Kotak milik tab aktif SHALL berwarna aksen dan kotak lain berwarna netral. Area sentuh tombol SHALL minimal 44 x 44 piksel logis.

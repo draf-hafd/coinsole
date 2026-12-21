@@ -1,16 +1,16 @@
 # settings-hub Specification
 
 ## Purpose
-Mengatur layar Settings sebagai hub ringkas: tiga kartu (Data, Backup, Security) yang menampilkan ringkasan kondisi dan menautkan ke layar pengelolaan data, tanpa daftar panjang yang perlu digulir.
+Mengatur layar Settings sebagai hub ringkas: empat kartu (Data, Entry, Backup, Security) yang menampilkan ringkasan kondisi dan menautkan ke layar pengelolaan data, tanpa daftar panjang yang perlu digulir.
 
 ## Requirements
 
-### Requirement: Hub Settings berisi tiga kartu
-Layar Settings SHALL menampilkan header berjudul `Settings` dengan teks `offline` di sisi kanan, diikuti tiga kartu berlabel `DATA`, `BACKUP`, dan `SECURITY` dalam satu layar. Layar SHALL NOT menampilkan tombol tambah (`Add ...`) untuk periode, kategori, atau rekening; penambahan dilakukan di sub-view masing-masing.
+### Requirement: Hub Settings berisi empat kartu
+Layar Settings SHALL menampilkan header berjudul `Settings` dengan teks `offline` di sisi kanan, diikuti empat kartu berlabel `DATA`, `ENTRY`, `BACKUP`, dan `SECURITY` dengan urutan itu. Layar SHALL NOT menampilkan tombol tambah (`Add ...`) untuk periode, kategori, atau rekening; penambahan dilakukan di sub-view masing-masing.
 
 #### Scenario: Tampilan awal
 - **WHEN** pengguna membuka tab Settings
-- **THEN** header `Settings` dan kartu `DATA`, `BACKUP`, dan `SECURITY` terlihat, dan tidak ada tombol `Add ...` di hub
+- **THEN** header `Settings` dan kartu `DATA`, `ENTRY`, `BACKUP`, dan `SECURITY` terlihat, dan tidak ada tombol tambah periode, kategori, atau rekening di hub
 
 #### Scenario: Bar perintah tetap ada
 - **WHEN** hub Settings tampil
@@ -154,7 +154,7 @@ Bila pembacaan data suatu kartu gagal, hub SHALL tetap tampil dan sublabel yang 
 - **THEN** sublabel Categories menampilkan `--` dan baris Salary Periods dan Accounts tetap menampilkan ringkasannya
 
 ### Requirement: Gaya kartu hub Settings
-Kartu `DATA`, `BACKUP`, dan `SECURITY` SHALL tampil sebagai permukaan kartu tanpa border, dengan label bagian berhuruf kapital redup di atas kartu. Garis pemisah antar baris SHALL berupa garis tipis yang inset (tidak menyentuh tepi kartu). Ikon baris SHALL berwarna sekunder, kecuali `Lock App` berwarna emas dan `Reset PIN` berwarna merah beserta judulnya.
+Kartu `DATA`, `ENTRY`, `BACKUP`, dan `SECURITY` SHALL tampil sebagai permukaan kartu tanpa border, dengan label bagian berhuruf kapital redup di atas kartu. Garis pemisah antar baris SHALL berupa garis tipis yang inset (tidak menyentuh tepi kartu). Ikon baris SHALL berwarna sekunder, kecuali `Lock App` berwarna emas dan `Reset PIN` berwarna merah beserta judulnya.
 
 #### Scenario: Kartu tanpa border
 - **WHEN** hub Settings dirender
@@ -274,3 +274,11 @@ Baris `Auto-lock` SHALL tampil di kartu Security hanya bila PIN sudah diatur, me
 - **GIVEN** PIN belum diatur
 - **WHEN** hub dibuka
 - **THEN** baris `Auto-lock` tidak tampil
+
+### Requirement: Kartu Entry
+Kartu `ENTRY` SHALL bergaya sama dengan kartu lain dan berisi satu baris `Add transaction` yang menampilkan mode aktif. Mengetuk baris SHALL membuka sheet pilihan `Terminal` dan `Form`; memilih SHALL langsung menyimpan dan menutup sheet.
+
+#### Scenario: Mengganti mode
+- **GIVEN** baris menampilkan `Terminal`
+- **WHEN** pengguna mengetuknya lalu memilih `Form`
+- **THEN** sheet menutup dan baris menampilkan `Form`
