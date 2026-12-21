@@ -259,4 +259,27 @@ void main() {
     expect(await amounts(nov), isEmpty);
     expect(await dao.getSavingsTarget(dec), 500000);
   });
+
+  test('copyFromPreviousPeriod skips archived categories', () async {
+    for (final (id, archived) in [(1, false), (2, true)]) {
+      await db
+          .into(db.categories)
+          .insert(
+            CategoriesCompanion.insert(
+              id: Value(id),
+              name: 'c$id',
+              type: 'expense',
+              isArchived: Value(archived),
+            ),
+          );
+    }
+    final nov = await period('2026-11-25', '2026-12-24');
+    await dao.replaceForPeriod(nov, {1: 900000, 2: 300000});
+    final dec = await period('2026-12-25', '2027-01-24');
+
+    await dao.copyFromPreviousPeriod(dec);
+
+    expect(await amounts(dec), {1: 900000});
+    expect(await amounts(nov), {1: 900000, 2: 300000});
+  });
 }

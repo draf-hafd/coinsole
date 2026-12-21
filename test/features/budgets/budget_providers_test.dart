@@ -204,7 +204,7 @@ void main() {
     });
     expect(await progress(), hasLength(2));
 
-    await container.read(categoryControllerProvider).delete(coffee);
+    await container.read(categoryControllerProvider).remove(coffee);
 
     expect((await progress()).map((p) => p.name), ['Meal']);
     expect(

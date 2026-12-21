@@ -242,7 +242,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ref.read(categoriesProvider).valueOrNull ?? const <CategoryModel>[];
     final items = [
       for (final c in all)
-        if ((c.type == _type || c.type == 'both') && !isSystemCategory(c))
+        if (!c.isArchived &&
+            (c.type == _type || c.type == 'both') &&
+            !isSystemCategory(c))
           CapturePickerItem(
             id: c.id,
             label: c.name,

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/application/services/capture_line_composer.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
 import 'package:coinsole/features/transactions/data/datasources/transaction_dao.dart';
@@ -505,6 +506,44 @@ void main() {
     test('unknown line is ignored', () async {
       await boot();
       expect(ctl().paste(999, '', 'a\nb', ''), isNull);
+    });
+  });
+
+  group('kategori arsip', () {
+    Future<void> archiveCoffee() =>
+        (db.update(db.categories)..where((c) => c.id.equals(coffee))).write(
+          const CategoriesCompanion(isArchived: Value(true)),
+        );
+
+    test('nama arsip tidak dikenali dan tidak ditawarkan', () async {
+      await boot();
+      await archiveCoffee();
+      container.invalidate(categoriesProvider);
+      container.invalidate(provider);
+      await settle();
+      await type(0, 'kopi 18k gopay Coffee');
+
+      final line = st().session.lines[0];
+      expect(line.categoryId, isNull);
+      expect(line.issue, LineIssue.needCategory);
+      expect((line.parsed as EntryLine).description, 'kopi Coffee');
+      expect(line.parsed.highlights.map((h) => h.kind), [
+        HighlightKind.account,
+      ]);
+      expect(ctl().categoryOptions(id(0)).items.map((c) => c.id), [meal]);
+    });
+
+    test('saran memakai kategori aktif terbaru', () async {
+      await boot();
+      await addHistory('kopi', meal);
+      await addHistory('kopi', coffee);
+      await archiveCoffee();
+      container.invalidate(categoriesProvider);
+      container.invalidate(provider);
+      await settle();
+      await type(0, 'kopi 18');
+
+      expect(ctl().suggestionsFor(id(0)).categoryId, meal);
     });
   });
 }

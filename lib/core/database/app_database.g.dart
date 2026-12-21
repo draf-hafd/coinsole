@@ -45,8 +45,23 @@ class $CategoriesTable extends Categories
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, color, type];
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, color, type, isArchived];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -84,6 +99,12 @@ class $CategoriesTable extends Categories
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
     return context;
   }
 
@@ -109,6 +130,10 @@ class $CategoriesTable extends Categories
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
     );
   }
 
@@ -123,11 +148,13 @@ class Category extends DataClass implements Insertable<Category> {
   final String name;
   final String? color;
   final String type;
+  final bool isArchived;
   const Category({
     required this.id,
     required this.name,
     this.color,
     required this.type,
+    required this.isArchived,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -138,6 +165,7 @@ class Category extends DataClass implements Insertable<Category> {
       map['color'] = Variable<String>(color);
     }
     map['type'] = Variable<String>(type);
+    map['is_archived'] = Variable<bool>(isArchived);
     return map;
   }
 
@@ -149,6 +177,7 @@ class Category extends DataClass implements Insertable<Category> {
           ? const Value.absent()
           : Value(color),
       type: Value(type),
+      isArchived: Value(isArchived),
     );
   }
 
@@ -162,6 +191,7 @@ class Category extends DataClass implements Insertable<Category> {
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<String?>(json['color']),
       type: serializer.fromJson<String>(json['type']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
     );
   }
   @override
@@ -172,6 +202,7 @@ class Category extends DataClass implements Insertable<Category> {
       'name': serializer.toJson<String>(name),
       'color': serializer.toJson<String?>(color),
       'type': serializer.toJson<String>(type),
+      'isArchived': serializer.toJson<bool>(isArchived),
     };
   }
 
@@ -180,11 +211,13 @@ class Category extends DataClass implements Insertable<Category> {
     String? name,
     Value<String?> color = const Value.absent(),
     String? type,
+    bool? isArchived,
   }) => Category(
     id: id ?? this.id,
     name: name ?? this.name,
     color: color.present ? color.value : this.color,
     type: type ?? this.type,
+    isArchived: isArchived ?? this.isArchived,
   );
   Category copyWithCompanion(CategoriesCompanion data) {
     return Category(
@@ -192,6 +225,9 @@ class Category extends DataClass implements Insertable<Category> {
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
       type: data.type.present ? data.type.value : this.type,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
     );
   }
 
@@ -201,13 +237,14 @@ class Category extends DataClass implements Insertable<Category> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
-          ..write('type: $type')
+          ..write('type: $type, ')
+          ..write('isArchived: $isArchived')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, color, type);
+  int get hashCode => Object.hash(id, name, color, type, isArchived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -215,7 +252,8 @@ class Category extends DataClass implements Insertable<Category> {
           other.id == this.id &&
           other.name == this.name &&
           other.color == this.color &&
-          other.type == this.type);
+          other.type == this.type &&
+          other.isArchived == this.isArchived);
 }
 
 class CategoriesCompanion extends UpdateCompanion<Category> {
@@ -223,17 +261,20 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<String> name;
   final Value<String?> color;
   final Value<String> type;
+  final Value<bool> isArchived;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
     this.type = const Value.absent(),
+    this.isArchived = const Value.absent(),
   });
   CategoriesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
     this.color = const Value.absent(),
     required String type,
+    this.isArchived = const Value.absent(),
   }) : name = Value(name),
        type = Value(type);
   static Insertable<Category> custom({
@@ -241,12 +282,14 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Expression<String>? name,
     Expression<String>? color,
     Expression<String>? type,
+    Expression<bool>? isArchived,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (color != null) 'color': color,
       if (type != null) 'type': type,
+      if (isArchived != null) 'is_archived': isArchived,
     });
   }
 
@@ -255,12 +298,14 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Value<String>? name,
     Value<String?>? color,
     Value<String>? type,
+    Value<bool>? isArchived,
   }) {
     return CategoriesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       color: color ?? this.color,
       type: type ?? this.type,
+      isArchived: isArchived ?? this.isArchived,
     );
   }
 
@@ -279,6 +324,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     if (type.present) {
       map['type'] = Variable<String>(type.value);
     }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
     return map;
   }
 
@@ -288,7 +336,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
-          ..write('type: $type')
+          ..write('type: $type, ')
+          ..write('isArchived: $isArchived')
           ..write(')'))
         .toString();
   }
@@ -2352,6 +2401,7 @@ typedef $$CategoriesTableCreateCompanionBuilder =
       required String name,
       Value<String?> color,
       required String type,
+      Value<bool> isArchived,
     });
 typedef $$CategoriesTableUpdateCompanionBuilder =
     CategoriesCompanion Function({
@@ -2359,6 +2409,7 @@ typedef $$CategoriesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String?> color,
       Value<String> type,
+      Value<bool> isArchived,
     });
 
 class $$CategoriesTableFilterComposer
@@ -2387,6 +2438,11 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2419,6 +2475,11 @@ class $$CategoriesTableOrderingComposer
     column: $table.type,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CategoriesTableAnnotationComposer
@@ -2441,6 +2502,11 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
 }
 
 class $$CategoriesTableTableManager
@@ -2475,11 +2541,13 @@ class $$CategoriesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> color = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 name: name,
                 color: color,
                 type: type,
+                isArchived: isArchived,
               ),
           createCompanionCallback:
               ({
@@ -2487,11 +2555,13 @@ class $$CategoriesTableTableManager
                 required String name,
                 Value<String?> color = const Value.absent(),
                 required String type,
+                Value<bool> isArchived = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 name: name,
                 color: color,
                 type: type,
+                isArchived: isArchived,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

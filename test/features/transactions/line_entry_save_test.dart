@@ -101,6 +101,19 @@ void main() {
       expect(r['kopi|expense'], meal);
     });
 
+    test(
+      'kategori arsip dilewati, jatuh ke transaksi aktif sebelumnya',
+      () async {
+        await add('kopi', categoryId: meal);
+        await add('kopi', categoryId: coffee);
+        await CategoryDao(db).setArchived(coffee, archived: true);
+        final r = await dao.suggestCategoryIds([
+          (key: 'kopi', type: 'expense'),
+        ]);
+        expect(r, {'kopi|expense': meal});
+      },
+    );
+
     test('biaya admin tertaut tidak ikut', () async {
       final t = await dao.createTransfer(
         TransactionModel(

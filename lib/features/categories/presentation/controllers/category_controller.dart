@@ -39,8 +39,20 @@ class CategoryController {
     unawaited(_ref.read(autoBackupCoordinatorProvider).markDirty());
   }
 
-  Future<void> delete(int id) async {
-    await _ref.read(categoryServiceProvider).delete(id);
+  Future<bool> isUsed(int id) => _ref.read(categoryServiceProvider).isUsed(id);
+
+  Future<CategoryRemoval> remove(int id) async {
+    final result = await _ref.read(categoryServiceProvider).remove(id);
+    _afterArchiveChange();
+    return result;
+  }
+
+  Future<void> restore(int id) async {
+    await _ref.read(categoryServiceProvider).restore(id);
+    _afterArchiveChange();
+  }
+
+  void _afterArchiveChange() {
     _ref.invalidate(categoriesProvider);
     _ref.read(budgetsRevisionProvider.notifier).state++;
     unawaited(_ref.read(autoBackupCoordinatorProvider).markDirty());

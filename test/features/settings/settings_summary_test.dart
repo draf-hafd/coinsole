@@ -58,6 +58,20 @@ void main() {
       expect(categoriesSummary(cats), '9 expense · 3 income');
     });
 
+    test('arsip tidak dihitung', () {
+      final cats = [
+        for (var i = 0; i < 8; i++) _c(i, 'expense'),
+        const CategoryModel(
+          id: 8,
+          name: 'old',
+          type: 'expense',
+          isArchived: true,
+        ),
+        for (var i = 9; i < 12; i++) _c(i, 'income'),
+      ];
+      expect(categoriesSummary(cats), '8 expense · 3 income');
+    });
+
     test('null menjadi --', () {
       expect(categoriesSummary(null), '--');
     });

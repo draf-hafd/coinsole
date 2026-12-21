@@ -53,6 +53,20 @@ void main() {
     expect(pc.name.value, 'Jul');
   });
 
+  test('archived category round-trips', () async {
+    final id = await db.into(db.categories).insert(CategoriesCompanion.insert(
+        name: 'Coffee', type: 'expense', isArchived: const Value(true)));
+    final row = await (db.select(db.categories)..where((c) => c.id.equals(id))).getSingle();
+    final cells = categoryToRow(row);
+    expect(cells, hasLength(categoriesHeader.length));
+    expect(categoryFromRow(cells).isArchived.value, isTrue);
+  });
+
+  test('a four column category row from an old backup reads as active', () {
+    final row = padRow(['3', 'Coffee', '#111111', 'expense'], categoriesHeader.length);
+    expect(categoryFromRow(row).isArchived.value, isFalse);
+  });
+
   test('padRow pads a short salary period row from trimmed sheet values', () {
     final row = padRow(['3', 'Jul', '2026-07-01', '2026-07-31'], salaryPeriodsHeader.length);
     final companion = salaryPeriodFromRow(row);

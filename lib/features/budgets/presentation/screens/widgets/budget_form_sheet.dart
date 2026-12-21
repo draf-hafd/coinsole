@@ -43,7 +43,7 @@ class BudgetFormSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(expenseCategoriesProvider);
+    final categories = ref.watch(categoriesProvider);
     final budgets = ref.watch(budgetsForPeriodProvider(period.id));
     final target = ref.watch(savingsTargetProvider(period.id));
     final error = categories.error ?? budgets.error ?? target.error;
@@ -55,9 +55,9 @@ class BudgetFormSheet extends ConsumerWidget {
         budgets.valueOrNull,
         target.valueOrNull,
       )) {
-        (final expense?, final current?, final savings?) => _BudgetForm(
+        (final all?, final current?, final savings?) => _BudgetForm(
           periodId: period.id,
-          categories: expense,
+          categories: _budgetable(all, current),
           budgets: current,
           savingsTarget: savings,
         ),
@@ -76,6 +76,19 @@ class BudgetFormSheet extends ConsumerWidget {
         ),
       },
     );
+  }
+
+  /// Kategori expense aktif, ditambah arsip yang sudah ber-budget: simpan
+  /// mengganti seluruh budget periode, jadi menyembunyikannya akan menghapusnya.
+  static List<CategoryModel> _budgetable(
+    List<CategoryModel> all,
+    List<BudgetModel> budgets,
+  ) {
+    final budgeted = {for (final b in budgets) b.categoryId};
+    return [
+      for (final c in all)
+        if (c.isExpense && (!c.isArchived || budgeted.contains(c.id))) c,
+    ];
   }
 }
 

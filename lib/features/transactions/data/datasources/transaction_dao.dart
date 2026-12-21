@@ -166,15 +166,16 @@ class TransactionDao {
     for (final r in requests) {
       final row = await _db
           .customSelect(
-            'SELECT category_id FROM transactions '
-            'WHERE LOWER(TRIM(description)) = ? AND transaction_type = ? '
-            'AND linked_transaction_id IS NULL AND category_id IS NOT NULL '
-            'ORDER BY id DESC LIMIT 1',
+            'SELECT t.category_id FROM transactions t '
+            'JOIN categories c ON c.id = t.category_id '
+            'WHERE LOWER(TRIM(t.description)) = ? AND t.transaction_type = ? '
+            'AND t.linked_transaction_id IS NULL AND c.is_archived = 0 '
+            'ORDER BY t.id DESC LIMIT 1',
             variables: [
               Variable.withString(r.key),
               Variable.withString(r.type),
             ],
-            readsFrom: {_db.transactions},
+            readsFrom: {_db.transactions, _db.categories},
           )
           .getSingleOrNull();
       final id = row?.read<int>('category_id');

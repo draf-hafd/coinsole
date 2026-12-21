@@ -44,6 +44,21 @@ class CategoryDao {
     return CategoryModel(id: id, name: name, color: color, type: type);
   }
 
+  /// Dipakai = ada transaksi berkategori [id].
+  Future<bool> isUsed(int id) async {
+    final row = await (_db.select(_db.transactions)
+          ..where((t) => t.categoryId.equals(id))
+          ..limit(1))
+        .getSingleOrNull();
+    return row != null;
+  }
+
+  Future<void> setArchived(int id, {required bool archived}) async {
+    await (_db.update(_db.categories)..where((t) => t.id.equals(id))).write(
+      CategoriesCompanion(isArchived: Value(archived)),
+    );
+  }
+
   Future<void> delete(int id) async {
     await _db.transaction(() async {
       await (_db.delete(_db.budgets)..where((b) => b.categoryId.equals(id)))
@@ -52,8 +67,13 @@ class CategoryDao {
     });
   }
 
-  CategoryModel _toModel(Category row) =>
-      CategoryModel(id: row.id, name: row.name, color: row.color, type: row.type);
+  CategoryModel _toModel(Category row) => CategoryModel(
+        id: row.id,
+        name: row.name,
+        color: row.color,
+        type: row.type,
+        isArchived: row.isArchived,
+      );
 }
 
 final categoryDaoProvider = Provider<CategoryDao>(
