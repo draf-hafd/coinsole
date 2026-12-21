@@ -10,9 +10,9 @@ Mengatur cara pengguna melihat, memfilter, menambah, mengubah, dan menghapus kat
 Layar Categories SHALL menampilkan kategori dalam kartu terpisah per jenis dengan label `EXPENSE · n` dan `INCOME · n`, dengan n adalah jumlah kategori jenis itu. Kartu jenis `both` berlabel `BOTH · n` SHALL tampil hanya bila ada kategori berjenis `both`. Tiap baris SHALL menampilkan kotak warna kategori, nama kategori, dan penanda `›`. Kartu tanpa isi SHALL NOT ditampilkan.
 
 #### Scenario: Kategori bawaan
-- **GIVEN** ada 9 kategori expense dan 3 kategori income
+- **GIVEN** ada 10 kategori expense dan 2 kategori income
 - **WHEN** layar Categories dibuka
-- **THEN** tampil kartu `EXPENSE · 9` berisi 9 baris dan kartu `INCOME · 3` berisi 3 baris, tanpa kartu `BOTH`
+- **THEN** tampil kartu `EXPENSE · 10` berisi 10 baris dan kartu `INCOME · 2` berisi 2 baris, tanpa kartu `BOTH`
 
 #### Scenario: Ada kategori both
 - **GIVEN** ada 1 kategori berjenis `both`
