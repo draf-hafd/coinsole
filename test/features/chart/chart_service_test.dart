@@ -18,15 +18,16 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<void> expense(double amount, {int? account}) =>
-      db.into(db.transactions).insert(
-            TransactionsCompanion.insert(
-              transactionDate: today,
-              transactionType: 'expense',
-              amount: amount,
-              accountId: Value(account),
-            ),
-          );
+  Future<void> expense(double amount, {int? account}) => db
+      .into(db.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          transactionDate: today,
+          transactionType: 'expense',
+          amount: amount,
+          accountId: Value(account),
+        ),
+      );
 
   test('is empty when no expense has an account', () async {
     await expense(5000);
@@ -34,8 +35,9 @@ void main() {
   });
 
   test('sorts accounts by total, largest first', () async {
-    final bca =
-        await db.into(db.accounts).insert(AccountsCompanion.insert(name: 'BCA'));
+    final bca = await db
+        .into(db.accounts)
+        .insert(AccountsCompanion.insert(name: 'BCA'));
     final gopay = await db
         .into(db.accounts)
         .insert(AccountsCompanion.insert(name: 'GoPay'));
@@ -46,4 +48,32 @@ void main() {
     final items = await service.expenseByAccount(filter: 'month');
     expect(items.map((i) => i.name), ['GoPay', 'No account', 'BCA']);
   });
+
+  test(
+    'sorts categories by total, largest first and keeps uncategorized',
+    () async {
+      final a = await db
+          .into(db.categories)
+          .insert(CategoriesCompanion.insert(name: 'A', type: 'expense'));
+      final b = await db
+          .into(db.categories)
+          .insert(CategoriesCompanion.insert(name: 'B', type: 'expense'));
+      Future<void> add(double amount, int? cat) => db
+          .into(db.transactions)
+          .insert(
+            TransactionsCompanion.insert(
+              transactionDate: today,
+              transactionType: 'expense',
+              amount: amount,
+              categoryId: Value(cat),
+            ),
+          );
+      await add(100, a);
+      await add(300, b);
+      await add(200, null);
+
+      final items = await service.expenseByCategory(filter: 'month');
+      expect(items.map((i) => i.name), ['B', 'No category', 'A']);
+    },
+  );
 }

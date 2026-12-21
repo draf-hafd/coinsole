@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/features/transactions/data/repositories/transaction_repository.dart';
+import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
@@ -13,6 +14,14 @@ class TransactionService {
 
   Future<List<TransactionModel>> list(TransactionFilter filter) =>
       _repo.getAll(filter);
+
+  Future<DayTotals> totals(TransactionFilter filter) => _repo.getTotals(filter);
+
+  Future<Map<String, double>> dailyExpense(String start, String end) =>
+      _repo.getDailyExpense(start, end);
+
+  Future<Map<String, DayTotals>> dayTotals(List<String> dates) =>
+      _repo.getDayTotals(dates);
 
   Future<TransactionModel> getById(int id) => _repo.getById(id);
 
@@ -27,10 +36,9 @@ class TransactionService {
 
   Future<Map<String, int>> suggestCategoryIds(
     List<({String key, String type})> requests,
-  ) =>
-      requests.isEmpty
-          ? Future.value(const {})
-          : _repo.suggestCategoryIds(requests);
+  ) => requests.isEmpty
+      ? Future.value(const {})
+      : _repo.suggestCategoryIds(requests);
 
   Future<int?> latestNonTransferAccountId() =>
       _repo.latestNonTransferAccountId();
@@ -162,16 +170,15 @@ class TransactionService {
     required int? fromAccountId,
     required int? toAccountId,
     String? description,
-  }) =>
-      TransactionModel(
-        id: id,
-        transactionDate: transactionDate,
-        transactionType: 'transfer',
-        amount: amount,
-        accountId: fromAccountId,
-        toAccountId: toAccountId,
-        description: description,
-      );
+  }) => TransactionModel(
+    id: id,
+    transactionDate: transactionDate,
+    transactionType: 'transfer',
+    amount: amount,
+    accountId: fromAccountId,
+    toAccountId: toAccountId,
+    description: description,
+  );
 
   void _validateTransfer({
     required double amount,

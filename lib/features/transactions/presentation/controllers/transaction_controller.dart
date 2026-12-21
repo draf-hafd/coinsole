@@ -28,12 +28,13 @@ class TransactionsController
   Future<List<TransactionModel>> build() async {
     final range = ref.watch(rangeFilterProvider);
     final query = ref.watch(transactionSearchProvider).trim();
+    final type = ref.watch(historyTypeFilterProvider);
     _page = 1;
 
-    if (query.isNotEmpty) {
+    if (_isSearching(query, type)) {
       _hasMore = false;
       final all = await _fetchAllInRange(range);
-      return _filter(all, query);
+      return _filter(all, query, type);
     }
 
     final items = await _service.list(range.toFilter(page: 1, limit: pageSize));
@@ -55,10 +56,26 @@ class TransactionsController
     return all;
   }
 
-  List<TransactionModel> _filter(List<TransactionModel> items, String query) {
+  static bool _isSearching(String query, HistoryTypeFilter type) =>
+      query.isNotEmpty || type != HistoryTypeFilter.all;
+
+  static bool _matchesType(TransactionModel t, HistoryTypeFilter type) =>
+      switch (type) {
+        HistoryTypeFilter.all => true,
+        HistoryTypeFilter.expense => t.isExpense,
+        HistoryTypeFilter.income => t.isIncome,
+        HistoryTypeFilter.transfer => t.isTransfer,
+      };
+
+  List<TransactionModel> _filter(
+    List<TransactionModel> items,
+    String query,
+    HistoryTypeFilter type,
+  ) {
     final q = query.toLowerCase();
     return items
         .where((t) {
+          if (!_matchesType(t, type)) return false;
           final desc = t.description?.toLowerCase() ?? '';
           final category = t.categoryName?.toLowerCase() ?? '';
           return desc.contains(q) || category.contains(q);
@@ -244,12 +261,13 @@ class TransactionsController
   Future<AsyncValue<List<TransactionModel>>> _loadFirstPage() async {
     final range = ref.read(rangeFilterProvider);
     final query = ref.read(transactionSearchProvider).trim();
+    final type = ref.read(historyTypeFilterProvider);
     _page = 1;
 
-    if (query.isNotEmpty) {
+    if (_isSearching(query, type)) {
       _hasMore = false;
       return AsyncValue.guard(
-        () async => _filter(await _fetchAllInRange(range), query),
+        () async => _filter(await _fetchAllInRange(range), query, type),
       );
     }
 
