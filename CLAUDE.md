@@ -81,7 +81,7 @@ lib/
 │   ├── database/
 │   │   ├── app_database.dart       ← Drift database + DAO registrations (schemaVersion 7: v1→v2 rekening, v2→v3 urutan rekening, v3→v4 budgets, v4→v5 pace budget, v5→v6 rekening tabungan + target tabungan, v6→v7 arsip kategori + pembersihan `category_id`/budget yatim)
 │   │   ├── tables.dart             ← definisi tabel: Categories, SalaryPeriods, Transactions, Accounts, Budgets, SavingsTargets
-│   │   └── default_categories.dart ← seed 12 kategori default (termasuk Admin Fee)
+│   │   └── default_categories.dart ← 12 kategori bawaan: 10 expense (termasuk Admin Fee) dan 2 income
 │   ├── error/
 │   │   └── failure.dart
 │   ├── router/
@@ -301,6 +301,7 @@ class DailyAllowance {
 
   double get savings => max(savingsTarget, savedNet, 0);
   bool get isOver => remaining < 0;
+  bool get hasNoMoney;           // current/past/upcoming dengan basis <= 0
 }
 // Target tabungan disimpan per periode (tabel SavingsTargets, satu baris per periode) dan disalin
 // ke periode baru bersama budget; di domain hanya berupa double, tidak ada model sendiri.
@@ -520,6 +521,14 @@ Parse hex string (kolom `color` dari tabel `categories`) ke `Color`:
 ```dart
 AppColors.fromHex(category.color); // null/invalid → fallback ke AppColors.other
 ```
+
+---
+
+## Data Awal dan Periode Tanpa Uang
+
+`AppDatabase.seedFirstRunData(today)` mengisi data awal dalam satu transaksi **hanya bila tabel kategori kosong** (penanda data baru, karena `Admin Fee` tidak bisa dihapus): kategori bawaan, rekening `Cash` (`#7D9B76`) dan `Bank` (`#4A7C8C`) bersaldo nol, serta periode tanggal 1 sampai akhir bulan `today` bernama `MMM yyyy` (`en_US`) tanpa gaji. Dipanggil `main.dart` dan `wipeAllData` (reset PIN), sehingga pembaruan aplikasi tidak menambah apa pun pada data lama. `seedDefaultCategoriesIfEmpty` hanya bagian kategorinya. Setelah reset PIN, `PinController.resetForgottenPin` mengembalikan `selectedPeriodProvider` ke `AutoPeriod` dan, setelah daftar periode baru termuat, meng-invalidate `rangeFilterProvider` dan `chartFilterProvider` (ID periode dipakai ulang, jadi rentang lama tidak boleh tertinggal).
+
+**Periode tanpa uang** (`DailyAllowance.hasNoMoney`) adalah aturan tampilan; `calculateAllowance` tidak berubah. `AllowanceHeroCard` menampilkan `Spending this period`, total expense periode (ikut samaran), dan tautan `Set salary ›` (`push` ke `/settings/salary-periods`), tanpa angka per hari, sisa, atau warna peringatan; `Day x / y`, bar hari, baris `In`/`Out`/`Saved`, dan tombol mata tetap. `buildBentoStats` menampilkan angka Home `--`.
 
 ---
 

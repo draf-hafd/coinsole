@@ -225,7 +225,7 @@ class _AuthRefreshNotifier extends ChangeNotifier {
   required bool? hasPin,
 }) {
   final a = allowance.valueOrNull;
-  final perDay = a?.perDay;
+  final perDay = a == null || a.hasNoMoney ? null : a.perDay;
   final used = a?.usedPercent;
   final count = summary.valueOrNull?.transactionCount;
   return (

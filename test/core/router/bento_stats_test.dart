@@ -79,6 +79,23 @@ void main() {
     expect(r.stats.chart, '--');
   });
 
+  test('basis nol → angka Home strip di semua mode berperiode', () {
+    for (final mode in [
+      AllowanceMode.current,
+      AllowanceMode.past,
+      AllowanceMode.upcoming,
+    ]) {
+      final r = buildBentoStats(
+        allowance: _allow(
+          DailyAllowance(mode: mode, spent: 18000, perDay: 600),
+        ),
+        summary: AsyncData(_summary(1)),
+        hasPin: true,
+      );
+      expect(r.stats.home, '--', reason: mode.name);
+    }
+  });
+
   test('loading dan error → strip tanpa melempar', () {
     final loading = buildBentoStats(
       allowance: const AsyncLoading(),

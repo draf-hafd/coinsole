@@ -15,6 +15,10 @@ import 'package:coinsole/features/backup/application/services/backup_service.dar
 import 'package:coinsole/features/backup/presentation/controllers/backup_controller.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
+import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
+import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String _day(int offset) {
@@ -183,14 +187,24 @@ void main() {
     await db.close();
   });
 
-  test('a forgot-PIN wipe drops the cached accounts and balances', () async {
+  test('a forgot-PIN wipe replaces the cached accounts and balances',
+      () async {
     await container.read(pinControllerProvider.notifier).resetForgottenPin();
 
-    expect(await container.read(accountsProvider.future), isEmpty);
-    expect(await container.read(accountBalancesProvider.future), isEmpty);
+    expect(
+      (await container.read(accountsProvider.future)).map((a) => a.name),
+      ['Cash', 'Bank'],
+    );
+    expect(
+      (await container.read(accountBalancesProvider.future)).map(
+        (b) => b.balance,
+      ),
+      [0, 0],
+    );
+    // Tanpa transaksi, bawaannya rekening pertama.
     expect(
       await container.read(lastUsedAccountIdProvider(false).future),
-      isNull,
+      (await container.read(accountsProvider.future)).first.id,
     );
   });
 
@@ -219,9 +233,38 @@ void main() {
     expect(await container.read(budgetsForPeriodProvider(1).future), isEmpty);
     expect(await container.read(savingsTargetProvider(1).future), 0);
     expect(await container.read(budgetProgressProvider.future), isEmpty);
+    final allowance = await container.read(dailyAllowanceProvider.future);
+    expect(allowance.mode, AllowanceMode.current);
+    expect(allowance.basis, 0);
+  });
+
+  test('a forgot-PIN wipe does not keep a picked period', () async {
+    final old = (await container.read(salaryPeriodProvider.future)).single;
+    container.read(selectedPeriodProvider.notifier).state = SpecificPeriod(old);
+    container.read(rangeFilterProvider.notifier).state = RangeFilter.period(
+      old,
+    );
+    container.read(chartFilterProvider.notifier).state = ChartFilter.period(
+      old,
+    );
+
+    await container.read(pinControllerProvider.notifier).resetForgottenPin();
+
+    final seeded = (await container.read(salaryPeriodProvider.future)).single;
+    expect(seeded.name, isNot('Now'));
+    expect(container.read(selectedPeriodProvider), isA<AutoPeriod>());
     expect(
-      (await container.read(dailyAllowanceProvider.future)).mode,
-      AllowanceMode.noPeriod,
+      (await container.read(effectivePeriodProvider.future))?.name,
+      seeded.name,
+    );
+    // ID periode dipakai ulang, jadi bandingkan isinya, bukan filternya.
+    expect(
+      container.read(rangeFilterProvider).salaryPeriod?.name,
+      seeded.name,
+    );
+    expect(
+      container.read(chartFilterProvider).salaryPeriod?.name,
+      seeded.name,
     );
   });
 

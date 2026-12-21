@@ -24,12 +24,9 @@ void main() async {
   final container = ProviderContainer(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
   );
-  await container.read(appDatabaseProvider).seedDefaultCategoriesIfEmpty();
+  await container.read(appDatabaseProvider).seedFirstRunData(DateTime.now());
   runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const CoinsoleApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const CoinsoleApp()),
   );
 }
 

@@ -4,6 +4,7 @@ import 'package:coinsole/features/auth/application/services/pin_reset_service.da
 import 'package:coinsole/features/auth/application/services/pin_service.dart';
 import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
+import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
@@ -57,6 +58,7 @@ class PinController extends Notifier<bool?> {
   Future<void> resetForgottenPin() async {
     await ref.read(pinResetServiceProvider).resetForgottenPin();
     state = false;
+    ref.read(selectedPeriodProvider.notifier).state = const AutoPeriod();
     ref.invalidate(categoriesProvider);
     ref.invalidate(transactionsControllerProvider);
     ref.invalidate(dashboardSummaryProvider);
@@ -68,5 +70,10 @@ class PinController extends Notifier<bool?> {
     ref.invalidate(lastUsedAccountIdProvider);
     ref.read(transactionsRevisionProvider.notifier).state++;
     ref.read(budgetsRevisionProvider.notifier).state++;
+    // Rentang History dan Chart menyimpan periode lama. Keduanya mengambil
+    // bawaan dari daftar periode, jadi daftar baru harus termuat dulu.
+    await ref.read(salaryPeriodProvider.future);
+    ref.invalidate(rangeFilterProvider);
+    ref.invalidate(chartFilterProvider);
   }
 }

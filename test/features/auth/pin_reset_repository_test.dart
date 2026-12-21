@@ -32,7 +32,7 @@ class _ThrowingWipeDatabase extends AppDatabase {
   _ThrowingWipeDatabase() : super.forTesting(NativeDatabase.memory());
 
   @override
-  Future<void> wipeAllData() async {
+  Future<void> wipeAllData({DateTime? today}) async {
     throw Exception('simulated DB wipe failure');
   }
 }

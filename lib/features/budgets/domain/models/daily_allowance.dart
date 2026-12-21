@@ -33,6 +33,13 @@ class DailyAllowance {
 
   bool get isOver => remaining < 0;
 
+  /// Ada periode tetapi belum ada uangnya (gaji dan pemasukan nol), sehingga
+  /// angka per hari, sisa, dan peringatan minus tidak bermakna.
+  bool get hasNoMoney =>
+      mode != AllowanceMode.noPeriod &&
+      mode != AllowanceMode.allPeriods &&
+      basis <= 0;
+
   double get elapsed => totalDays <= 0 ? 0 : dayIndex / totalDays;
 
   /// Persen pengeluaran terhadap basis (0.67 = 67%); tidak dipotong di 1.0.
