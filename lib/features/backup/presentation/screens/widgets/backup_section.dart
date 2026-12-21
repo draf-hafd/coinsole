@@ -151,7 +151,7 @@ class BackupSection extends ConsumerWidget {
               Expanded(
                 child: AppButton(
                   label: 'Restore',
-                  variant: AppButtonVariant.inset,
+                  variant: AppButtonVariant.surface,
                   isFullWidth: true,
                   isLoading: running == BackupAction.restore,
                   onPressed: busy ? null : () => _restore(context, ref),
