@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
+import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
@@ -27,12 +28,13 @@ class TransactionsController
   Future<List<TransactionModel>> build() async {
     final range = ref.watch(rangeFilterProvider);
     final query = ref.watch(transactionSearchProvider).trim();
+    final type = ref.watch(historyTypeFilterProvider);
     _page = 1;
 
-    if (query.isNotEmpty) {
+    if (_isSearching(query, type)) {
       _hasMore = false;
       final all = await _fetchAllInRange(range);
-      return _filter(all, query);
+      return _filter(all, query, type);
     }
 
     final items = await _service.list(range.toFilter(page: 1, limit: pageSize));
@@ -54,10 +56,26 @@ class TransactionsController
     return all;
   }
 
-  List<TransactionModel> _filter(List<TransactionModel> items, String query) {
+  static bool _isSearching(String query, HistoryTypeFilter type) =>
+      query.isNotEmpty || type != HistoryTypeFilter.all;
+
+  static bool _matchesType(TransactionModel t, HistoryTypeFilter type) =>
+      switch (type) {
+        HistoryTypeFilter.all => true,
+        HistoryTypeFilter.expense => t.isExpense,
+        HistoryTypeFilter.income => t.isIncome,
+        HistoryTypeFilter.transfer => t.isTransfer,
+      };
+
+  List<TransactionModel> _filter(
+    List<TransactionModel> items,
+    String query,
+    HistoryTypeFilter type,
+  ) {
     final q = query.toLowerCase();
     return items
         .where((t) {
+          if (!_matchesType(t, type)) return false;
           final desc = t.description?.toLowerCase() ?? '';
           final category = t.categoryName?.toLowerCase() ?? '';
           return desc.contains(q) || category.contains(q);
@@ -99,6 +117,37 @@ class TransactionsController
         description: description,
         accountId: accountId,
       ),
+    );
+  }
+
+  Future<LineSaveResult> saveEntries(ResolvedSession session) async {
+    final entries = session.entriesToSave;
+    if (entries.isEmpty) {
+      return LineSaveResult(saved: 0, remaining: session.pendingLines);
+    }
+    state = const AsyncLoading<List<TransactionModel>>().copyWithPrevious(
+      state,
+    );
+    try {
+      await _service.saveEntries(entries);
+    } on Failure catch (e, st) {
+      state = AsyncError<List<TransactionModel>>(e, st).copyWithPrevious(state);
+      return LineSaveResult(
+        saved: 0,
+        remaining: [
+          for (final l in session.lines)
+            if (l.isCounted) l,
+        ],
+        failureMessage: e.message,
+      );
+    }
+
+    unawaited(ref.read(autoBackupCoordinatorProvider).markDirty());
+    ref.read(transactionsRevisionProvider.notifier).state++;
+    state = await _loadFirstPage();
+    return LineSaveResult(
+      saved: entries.length,
+      remaining: session.pendingLines,
     );
   }
 
@@ -212,12 +261,13 @@ class TransactionsController
   Future<AsyncValue<List<TransactionModel>>> _loadFirstPage() async {
     final range = ref.read(rangeFilterProvider);
     final query = ref.read(transactionSearchProvider).trim();
+    final type = ref.read(historyTypeFilterProvider);
     _page = 1;
 
-    if (query.isNotEmpty) {
+    if (_isSearching(query, type)) {
       _hasMore = false;
       return AsyncValue.guard(
-        () async => _filter(await _fetchAllInRange(range), query),
+        () async => _filter(await _fetchAllInRange(range), query, type),
       );
     }
 

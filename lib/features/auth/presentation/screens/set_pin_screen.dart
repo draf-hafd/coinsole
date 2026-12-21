@@ -63,21 +63,17 @@ class _SetPinScreenState extends ConsumerState<SetPinScreen> {
     widget.onComplete?.call();
   }
 
-  List<PinLine> get _lines => [
-    const PinLine('SETUP QUICK LOCK'),
-    if (_error) const PinLine.error('PIN MISMATCH. START OVER'),
-    PinLine(
-      _confirming
-          ? 'CREATE $_pinLength-DIGIT PIN ✓'
-          : 'CREATE $_pinLength-DIGIT PIN',
-    ),
-    if (_confirming) const PinLine('RE-ENTER PIN TO CONFIRM'),
-  ];
+  PinLine get _prompt {
+    if (_error) return const PinLine.error("PINs don't match · Start over");
+    return PinLine(
+      _confirming ? 'Re-enter PIN to confirm' : 'Create $_pinLength-digit PIN',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return PinScaffold(
-      lines: _lines,
+      prompt: _prompt,
       length: _pinLength,
       filled: _input.length,
       error: _error,

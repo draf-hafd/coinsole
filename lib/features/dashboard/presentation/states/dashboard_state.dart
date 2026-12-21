@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/features/dashboard/application/services/dashboard_service.dart';
 import 'package:coinsole/features/dashboard/domain/models/category_summary.dart';
 import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
@@ -47,7 +48,7 @@ final effectivePeriodProvider = FutureProvider<SalaryPeriodModel?>((ref) async {
       return period;
     case AutoPeriod():
       final periods = await ref.watch(salaryPeriodProvider.future);
-      return _periodForToday(periods, ref.watch(todayProvider));
+      return activePeriodFor(periods, ref.watch(todayProvider));
   }
 });
 
@@ -82,16 +83,4 @@ final recentTransactionsProvider = FutureProvider<List<TransactionModel>>((
 DateTime _todayFloor() {
   final now = DateTime.now();
   return DateTime(now.year, now.month, now.day);
-}
-
-SalaryPeriodModel? _periodForToday(
-  List<SalaryPeriodModel> periods,
-  DateTime today,
-) {
-  for (final p in periods) {
-    final start = DateTime.parse(p.startDate);
-    final end = DateTime.parse(p.endDate);
-    if (!today.isBefore(start) && !today.isAfter(end)) return p;
-  }
-  return null;
 }

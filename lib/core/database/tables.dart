@@ -5,6 +5,7 @@ class Categories extends Table {
   TextColumn get name => text()();
   TextColumn get color => text().nullable()();
   TextColumn get type => text()();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};

@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_pace.dart';
 
-const categoriesHeader = ['id', 'name', 'color', 'type'];
+const categoriesHeader = ['id', 'name', 'color', 'type', 'is_archived'];
 const salaryPeriodsHeader = ['id', 'name', 'start_date', 'end_date', 'salary_amount'];
 const transactionsHeader = [
   'id', 'transaction_date', 'transaction_type', 'amount',
@@ -36,13 +36,15 @@ List<Object?> padRow(List<Object?> row, int width) => row.length >= width
     ? row
     : [...row, ...List.filled(width - row.length, '')];
 
-List<Object?> categoryToRow(Category c) => [_s(c.id), _s(c.name), _s(c.color), _s(c.type)];
+List<Object?> categoryToRow(Category c) =>
+    [_s(c.id), _s(c.name), _s(c.color), _s(c.type), _s(c.isArchived)];
 
 CategoriesCompanion categoryFromRow(List<Object?> r) => CategoriesCompanion(
   id: Value(_int(r[0])),
   name: Value(r[1].toString()),
   color: Value(_nullable(r[2])),
   type: Value(r[3].toString()),
+  isArchived: Value(r[4].toString().toLowerCase() == 'true'),
 );
 
 List<Object?> salaryPeriodToRow(SalaryPeriod p) =>

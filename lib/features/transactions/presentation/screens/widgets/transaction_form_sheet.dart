@@ -1,46 +1,53 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
+import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/utils/readable_on.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_numpad.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
+import 'package:coinsole/features/categories/domain/system_category.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
-import 'package:coinsole/features/transactions/presentation/screens/widgets/amount_suggestion_chips.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_picker_list.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_popover.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/amount_editor.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/description_editor.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/ledger_row.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
+enum TransactionFormResult { saved, deleted }
+
+enum _Editing { none, amount, description, fee }
+
+const _noAccountId = -1;
+const _dimmed = 0.45;
+const _headerHeight = 68.0;
+
 class TransactionFormSheet extends ConsumerStatefulWidget {
-  const TransactionFormSheet({super.key, this.existing, this.initialDate});
+  const TransactionFormSheet({super.key, required this.existing});
 
-  final TransactionModel? existing;
+  final TransactionModel existing;
 
-  final DateTime? initialDate;
-
-  bool get isEditing => existing != null;
-
-  static Future<bool?> show(
+  static Future<TransactionFormResult?> show(
     BuildContext context, {
-    TransactionModel? existing,
-    DateTime? initialDate,
+    required TransactionModel existing,
   }) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<TransactionFormResult>(
       context: context,
-      builder: (_) =>
-          TransactionFormSheet(existing: existing, initialDate: initialDate),
+      builder: (_) => TransactionFormSheet(existing: existing),
     );
   }
 
@@ -50,8 +57,8 @@ class TransactionFormSheet extends ConsumerStatefulWidget {
 }
 
 class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
-  final _formKey = GlobalKey<FormState>();
   final _dateFormat = DateFormat('yyyy-MM-dd');
+  final _shownDate = DateFormat('d MMM yyyy');
 
   late final AmountEditingController _amountController;
   late final AmountEditingController _feeController;
@@ -63,28 +70,29 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   int? _accountId;
   int? _toAccountId;
   late final bool _allowNoAccount;
+  _Editing _editing = _Editing.none;
+  final _feeKey = GlobalKey();
+  final _typeLink = LayerLink();
+  bool _typeOpen = false;
 
+  TransactionModel get _existing => widget.existing;
   bool get _isTransfer => _type == 'transfer';
 
   @override
   void initState() {
     super.initState();
-    final existing = widget.existing;
-    _type = existing?.transactionType ?? 'expense';
-    _date = existing != null
-        ? (DateTime.tryParse(existing.transactionDate) ?? _todayFloor())
-        : (widget.initialDate ?? ref.read(rangeFilterProvider).defaultEntryDate);
-    _categoryId = existing?.categoryId;
-    _accountId = existing?.accountId;
-    _toAccountId = existing?.toAccountId;
-    _allowNoAccount =
-        existing != null && !existing.isTransfer && existing.accountId == null;
-    _amountController = AmountEditingController(amount: existing?.amount ?? 0);
-    _feeController = AmountEditingController(amount: existing?.feeAmount ?? 0);
+    final existing = _existing;
+    _type = existing.transactionType;
+    _date = DateTime.tryParse(existing.transactionDate) ?? _todayFloor();
+    _categoryId = existing.categoryId;
+    _accountId = existing.accountId;
+    _toAccountId = existing.toAccountId;
+    _allowNoAccount = !existing.isTransfer && existing.accountId == null;
+    _amountController = AmountEditingController(amount: existing.amount);
+    _feeController = AmountEditingController(amount: existing.feeAmount ?? 0);
     _descriptionController = TextEditingController(
-      text: existing?.description ?? '',
+      text: existing.description ?? '',
     );
-    if (existing == null) unawaited(_applyDefaultAccount());
   }
 
   DateTime _todayFloor() {
@@ -100,26 +108,154 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     super.dispose();
   }
 
-  Future<void> _applyDefaultAccount() async {
-    final transfer = _isTransfer;
-    final int? id;
-    try {
-      id = await ref.read(lastUsedAccountIdProvider(transfer).future);
-    } catch (_) {
-      return;
-    }
-    if (!mounted || _isTransfer != transfer || _accountId != null) return;
-    setState(() => _accountId = id);
-  }
-
   List<AccountModel> _accountOptions(List<AccountModel> all) {
-    final keep = {widget.existing?.accountId, widget.existing?.toAccountId};
+    final keep = {_existing.accountId, _existing.toAccountId};
     return all.where((a) => !a.isArchived || keep.contains(a.id)).toList();
   }
 
   bool get _accountRequired {
-    final all = ref.read(accountsProvider).valueOrNull ?? const <AccountModel>[];
+    final all =
+        ref.read(accountsProvider).valueOrNull ?? const <AccountModel>[];
     return _accountOptions(all).isNotEmpty && !_allowNoAccount;
+  }
+
+  void _setEditing(_Editing mode) {
+    setState(() => _editing = mode);
+    if (mode != _Editing.fee) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _feeKey.currentContext;
+      if (context == null) return;
+      Scrollable.ensureVisible(context, duration: Duration.zero);
+    });
+  }
+
+  Future<int?> _pickFromList(
+    String title,
+    List<CapturePickerItem> items,
+    int? selectedId,
+  ) {
+    return showAppBottomSheet<int>(
+      context: context,
+      builder: (ctx) => AppBottomSheetFrame(
+        docked: true,
+        title: title,
+        child: CapturePickerList(
+          items: items,
+          selectedId: selectedId,
+          onPick: (id) => Navigator.of(ctx).pop(id),
+        ),
+      ),
+    );
+  }
+
+  void _chooseType(String next) {
+    setState(() => _typeOpen = false);
+    if (next == _type) return;
+    setState(() {
+      _type = next;
+      _categoryId = null;
+    });
+  }
+
+  Widget _typeSwatch(String type) => Container(
+    width: 8,
+    height: 8,
+    color: type == 'income' ? AppColors.income : AppColors.expense,
+  );
+
+  Widget _typeLabel(String type) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _typeSwatch(type),
+      const SizedBox(width: 8),
+      Text(
+        type == 'income' ? 'Income' : 'Expense',
+        style: AppTextStyles.bodyPrimary,
+      ),
+    ],
+  );
+
+  Widget _typeMenu() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final type in const ['expense', 'income'])
+          InkWell(
+            key: ValueKey('type-option-$type'),
+            onTap: () => _chooseType(type),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              color: type == _type ? AppColors.surfaceVariant : null,
+              alignment: Alignment.centerLeft,
+              child: _typeLabel(type),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<CapturePickerItem> _accountItems(
+    List<AccountModel> accounts, {
+    int? excluding,
+    bool withNone = false,
+  }) {
+    return [
+      if (withNone)
+        const CapturePickerItem(id: _noAccountId, label: 'No account'),
+      for (final a in accounts)
+        if (a.id != excluding)
+          CapturePickerItem(
+            id: a.id,
+            label: a.name,
+            color: AppColors.fromHex(a.color),
+          ),
+    ];
+  }
+
+  Future<void> _pickAccount({required bool destination}) async {
+    final all =
+        ref.read(accountsProvider).valueOrNull ?? const <AccountModel>[];
+    final options = _accountOptions(all);
+    final current = destination ? _toAccountId : _accountId;
+    final id = await _pickFromList(
+      _isTransfer ? (destination ? 'To' : 'From') : 'Account',
+      _accountItems(
+        options,
+        excluding: destination ? _accountId : null,
+        withNone: !_isTransfer && _allowNoAccount,
+      ),
+      current ?? (!_isTransfer && _allowNoAccount ? _noAccountId : null),
+    );
+    if (id == null || !mounted) return;
+    setState(() {
+      if (destination) {
+        _toAccountId = id;
+      } else {
+        _accountId = id == _noAccountId ? null : id;
+        if (_toAccountId == id) _toAccountId = null;
+      }
+    });
+  }
+
+  Future<void> _pickCategory() async {
+    final all =
+        ref.read(categoriesProvider).valueOrNull ?? const <CategoryModel>[];
+    final items = [
+      for (final c in all)
+        if (!c.isArchived &&
+            (c.type == _type || c.type == 'both') &&
+            !isSystemCategory(c))
+          CapturePickerItem(
+            id: c.id,
+            label: c.name,
+            color: AppColors.fromHex(c.color),
+          ),
+    ];
+    final id = await _pickFromList('Category', items, _categoryId);
+    if (id == null || !mounted) return;
+    setState(() => _categoryId = id);
   }
 
   Future<void> _pickDate() async {
@@ -129,50 +265,35 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       firstDate: RangeFilter.entryDateMin,
       lastDate: RangeFilter.entryDateMax,
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null && mounted) setState(() => _date = picked);
   }
 
-  List<CategoryModel> _categoriesForType(List<CategoryModel> all) =>
-      all.where((c) => c.type == _type).toList();
-
-  static const _quickAmounts = <(String, int)>[
-    ('+5K', 5000),
-    ('+10K', 10000),
-    ('+50K', 50000),
-    ('+100K', 100000),
-  ];
-
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-
     final amount = _amountController.amount;
+    if (amount <= 0) {
+      _showSnack('Enter a valid amount', isError: true);
+      return;
+    }
     final description = _descriptionController.text.trim();
     final note = description.isEmpty ? null : description;
     final date = _dateFormat.format(_date);
     final controller = ref.read(transactionsControllerProvider.notifier);
-    final existing = widget.existing;
 
     final bool ok;
     if (_isTransfer) {
-      final fee = _feeController.amount;
-      ok = existing != null
-          ? await controller.editTransfer(
-              id: existing.id,
-              transactionDate: date,
-              amount: amount,
-              fromAccountId: _accountId,
-              toAccountId: _toAccountId,
-              fee: fee,
-              description: note,
-            )
-          : await controller.createTransfer(
-              transactionDate: date,
-              amount: amount,
-              fromAccountId: _accountId,
-              toAccountId: _toAccountId,
-              fee: fee,
-              description: note,
-            );
+      if (_accountId == null || _toAccountId == null) {
+        _showSnack('Please select both accounts first', isError: true);
+        return;
+      }
+      ok = await controller.editTransfer(
+        id: _existing.id,
+        transactionDate: date,
+        amount: amount,
+        fromAccountId: _accountId,
+        toAccountId: _toAccountId,
+        fee: _feeController.amount,
+        description: note,
+      );
     } else {
       if (_categoryId == null) {
         _showSnack('Please select a category first', isError: true);
@@ -182,322 +303,410 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         _showSnack('Please select an account first', isError: true);
         return;
       }
-      ok = existing != null
-          ? await controller.edit(
-              id: existing.id,
-              transactionDate: date,
-              transactionType: _type,
-              amount: amount,
-              categoryId: _categoryId,
-              accountId: _accountId,
-              description: note,
-            )
-          : await controller.create(
-              transactionDate: date,
-              transactionType: _type,
-              amount: amount,
-              categoryId: _categoryId,
-              accountId: _accountId,
-              description: note,
-            );
+      ok = await controller.edit(
+        id: _existing.id,
+        transactionDate: date,
+        transactionType: _type,
+        amount: amount,
+        categoryId: _categoryId,
+        accountId: _accountId,
+        description: note,
+      );
     }
 
     if (!mounted) return;
     if (ok) {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(TransactionFormResult.saved);
     } else {
-      final error = ref.read(transactionsControllerProvider).error;
-      _showSnack(
-        error is Failure ? error.message : 'Failed to save transaction',
-        isError: true,
-      );
+      _showSnack(_failureMessage('Failed to save transaction'), isError: true);
     }
   }
 
+  Future<void> _delete() async {
+    final confirmed = await showAppConfirm(
+      context,
+      title: 'Delete transaction?',
+      message: 'This action cannot be undone.',
+      confirmLabel: 'Delete',
+      confirmVariant: AppButtonVariant.danger,
+      icon: Pixel.trash,
+    );
+    if (!confirmed || !mounted) return;
+    final ok = await ref
+        .read(transactionsControllerProvider.notifier)
+        .delete(_existing.id);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(TransactionFormResult.deleted);
+    } else {
+      _showSnack(_failureMessage('Failed to delete'), isError: true);
+    }
+  }
+
+  String _failureMessage(String fallback) {
+    final error = ref.read(transactionsControllerProvider).error;
+    return error is Failure ? error.message : fallback;
+  }
+
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showPixelSnackBar(message, isError: isError);
+    ScaffoldMessenger.of(context).showAppSnackBar(message, isError: isError);
+  }
+
+  AccountModel? _accountById(List<AccountModel> all, int? id) {
+    for (final a in all) {
+      if (a.id == id) return a;
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
-    final categoriesAsync = ref.watch(categoriesProvider);
     final accounts =
         ref.watch(accountsProvider).valueOrNull ?? const <AccountModel>[];
-    final options = _accountOptions(accounts);
+    final categories =
+        ref.watch(categoriesProvider).valueOrNull ?? const <CategoryModel>[];
     final isSubmitting = ref.watch(transactionsControllerProvider).isLoading;
-    final existing = widget.existing;
-    final showIncomeExpense = existing == null || !existing.isTransfer;
-    final showTransfer = existing == null
-        ? accounts.where((a) => !a.isArchived).length >= 2
-        : existing.isTransfer;
+    final size = MediaQuery.sizeOf(context);
+    final editing = _editing != _Editing.none;
 
-    return PixelBottomSheetFrame(
-      title: widget.isEditing ? 'EDIT TRANSACTION' : 'NEW TRANSACTION',
-      child: SingleChildScrollView(
-        padding: AppSpacing.form,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (showIncomeExpense) ...[
-                    _typeButton(
-                      'expense',
-                      'EXPENSE',
-                      PixelButtonVariant.expense,
-                    ),
-                    const SizedBox(width: AppSpacing.s12),
-                    _typeButton('income', 'INCOME', PixelButtonVariant.income),
-                  ],
-                  if (showIncomeExpense && showTransfer)
-                    const SizedBox(width: AppSpacing.s12),
-                  if (showTransfer)
-                    _typeButton(
-                      'transfer',
-                      'TRANSFER',
-                      PixelButtonVariant.primary,
-                    ),
-                ],
-              ),
+    final account = _accountById(accounts, _accountId);
+    final toAccount = _accountById(accounts, _toAccountId);
+    CategoryModel? category;
+    for (final c in categories) {
+      if (c.id == _categoryId) category = c;
+    }
 
-              const SizedBox(height: AppSpacing.section),
-
-              const PixelFieldLabel('DATE'),
-              InkWell(
-                onTap: _pickDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    suffixIcon: Icon(Pixel.calendar, size: 18),
-                  ),
-                  child: Text(_dateFormat.format(_date)),
-                ),
-              ),
-
-              const SizedBox(height: AppSpacing.section),
-
-              const PixelFieldLabel('AMOUNT'),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  PixelIconButton(
-                    icon: Pixel.minus,
-                    variant: PixelButtonVariant.primary,
-                    onPressed: () => _amountController.add(-1000),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  Expanded(
-                    child: PixelAmountField(
-                      controller: _amountController,
-                      showClear: true,
-                      validator: (_) => _amountController.amount <= 0
-                          ? 'Enter a valid amount'
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s8),
-                  PixelIconButton(
-                    icon: Pixel.plus,
-                    variant: PixelButtonVariant.primary,
-                    onPressed: () => _amountController.add(1000),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              AmountSuggestionChips(
-                type: _type,
-                onSelected: (amount) => _amountController.amount = amount,
-              ),
-              Wrap(
-                spacing: AppSpacing.s6,
-                runSpacing: AppSpacing.s6,
-                children: [
-                  for (final (label, value) in _quickAmounts)
-                    PixelButton(
-                      label: label,
-                      variant: PixelButtonVariant.surface,
-                      size: PixelButtonSize.sm,
-                      onPressed: () => _amountController.add(value.toDouble()),
-                    ),
-                ],
-              ),
-
-              const SizedBox(height: AppSpacing.section),
-
-              if (_isTransfer)
-                ..._transferFields(options)
-              else
-                ..._entryFields(categoriesAsync, options),
-
-              const PixelFieldLabel('DESCRIPTION (OPTIONAL)'),
-              TextFormField(controller: _descriptionController, maxLines: 2),
-              const SizedBox(height: AppSpacing.s24),
-
-              PixelButton(
-                label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE TRANSACTION',
-                isFullWidth: true,
-                isLoading: isSubmitting,
-                onPressed: isSubmitting ? null : _submit,
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              PixelButton(
-                label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
-                isFullWidth: true,
-                onPressed: isSubmitting
-                    ? null
-                    : () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _entryFields(
-    AsyncValue<List<CategoryModel>> categoriesAsync,
-    List<AccountModel> options,
-  ) {
-    return [
-      if (options.isNotEmpty) ...[
-        const PixelFieldLabel('ACCOUNT'),
-        _AccountChips(
-          accounts: options,
-          selectedId: _accountId,
-          noAccountLabel: _allowNoAccount ? 'No account' : null,
-          onSelected: (id) => setState(() => _accountId = id),
-        ),
-        const SizedBox(height: AppSpacing.section),
-      ],
-      const PixelFieldLabel('CATEGORY'),
-      categoriesAsync.when(
-        loading: () => const LinearProgressIndicator(),
-        error: (e, _) => Text(
-          'Failed to load categories: $e',
-          style: const TextStyle(color: AppColors.expense),
-        ),
-        data: (all) {
-          final categories = _categoriesForType(all);
-          final validIds = categories.map((c) => c.id).toSet();
-          final value = validIds.contains(_categoryId) ? _categoryId : null;
-          return DropdownButtonFormField<int>(
-            initialValue: value,
-            isExpanded: true,
-            items: categories
-                .map(
-                  (c) => DropdownMenuItem(
-                    value: c.id,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 14,
-                          height: 14,
-                          color: AppColors.fromHex(c.color),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(c.name),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-            onChanged: (id) => setState(() => _categoryId = id),
-          );
-        },
-      ),
-      const SizedBox(height: AppSpacing.section),
-    ];
-  }
-
-  List<Widget> _transferFields(List<AccountModel> options) {
-    return [
-      const PixelFieldLabel('FROM'),
-      _AccountChips(
-        accounts: options,
-        selectedId: _accountId,
-        onSelected: (id) => setState(() {
-          _accountId = id;
-          if (_toAccountId == id) _toAccountId = null;
-        }),
-      ),
-      const SizedBox(height: AppSpacing.section),
-      const PixelFieldLabel('TO'),
-      _AccountChips(
-        accounts: options.where((a) => a.id != _accountId).toList(),
-        selectedId: _toAccountId,
-        onSelected: (id) => setState(() => _toAccountId = id),
-      ),
-      const SizedBox(height: AppSpacing.section),
-      const PixelFieldLabel('ADMIN FEE (OPTIONAL)'),
-      PixelAmountField(controller: _feeController),
-      const SizedBox(height: AppSpacing.section),
-    ];
-  }
-
-  Widget _typeButton(String value, String label, PixelButtonVariant variant) {
-    final selected = _type == value;
-    return Expanded(
-      child: PixelButton(
-        label: label,
-        isFullWidth: true,
-        variant: selected ? variant : PixelButtonVariant.surface,
-        pressed: selected,
-        onPressed: () => _setType(value),
-      ),
-    );
-  }
-
-  void _setType(String type) {
-    if (_type == type) return;
-    final crossesTransfer = type == 'transfer' || _isTransfer;
-    setState(() {
-      _type = type;
-      _categoryId = null;
-      if (crossesTransfer) {
-        _accountId = null;
-        _toAccountId = null;
-      }
-    });
-    if (crossesTransfer) unawaited(_applyDefaultAccount());
-  }
-}
-
-class _AccountChips extends StatelessWidget {
-  const _AccountChips({
-    required this.accounts,
-    required this.selectedId,
-    required this.onSelected,
-    this.noAccountLabel,
-  });
-
-  final List<AccountModel> accounts;
-  final int? selectedId;
-  final ValueChanged<int?> onSelected;
-  final String? noAccountLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final noAccount = noAccountLabel;
-    return Wrap(
-      spacing: AppSpacing.s6,
-      runSpacing: AppSpacing.s6,
+    final body = Column(
       children: [
-        if (noAccount != null)
-          PixelSelectChip(
-            label: noAccount,
-            selected: selectedId == null,
-            onTap: () => onSelected(null),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _hero(),
+                const SizedBox(height: AppSpacing.s24),
+                _ledger(
+                  account: account,
+                  toAccount: toAccount,
+                  category: category,
+                ),
+                const SizedBox(height: AppSpacing.s16),
+              ],
+            ),
           ),
-        for (final a in accounts)
-          PixelSelectChip(
-            label: a.name,
-            selected: a.id == selectedId,
-            onTap: () => onSelected(a.id),
-          ),
+        ),
+        _dock(isSubmitting),
       ],
+    );
+
+    return AppBottomSheetFrame(
+      docked: true,
+      title: _isTransfer ? 'Edit transfer' : 'Edit entry',
+      maxHeightFactor: 0.92,
+      trailing: AppSheetDeleteAction(onPressed: isSubmitting ? null : _delete),
+      child: SizedBox(
+        height: editing ? double.infinity : size.height * 0.61 - _headerHeight,
+        child: body,
+      ),
+    );
+  }
+
+  Widget _dim({required bool active, required Widget child}) {
+    if (_editing == _Editing.none || active) return child;
+    return IgnorePointer(
+      child: Opacity(opacity: _dimmed, child: child),
+    );
+  }
+
+  Widget _hero() {
+    final sign = _isTransfer ? '→' : (_type == 'income' ? '+' : '−');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.s16),
+        _dim(
+          active: _editing == _Editing.amount,
+          child: _editing == _Editing.amount
+              ? AmountEditor(
+                  key: const ValueKey('amount-editor'),
+                  prefix: '$sign Rp ',
+                  controller: _amountController,
+                  style: AppTextStyles.numericXl,
+                )
+              : InkWell(
+                  key: const ValueKey('hero-amount'),
+                  onTap: () => _setEditing(_Editing.amount),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s8,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: _amountController,
+                      builder: (_, _) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$sign Rp ${_displayAmount(_amountController)}',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.numericXl,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        _dim(
+          active: _editing == _Editing.description,
+          child: _editing == _Editing.description
+              ? DescriptionEditor(
+                  key: const ValueKey('description-editor'),
+                  controller: _descriptionController,
+                  onDone: () => _setEditing(_Editing.none),
+                )
+              : InkWell(
+                  key: const ValueKey('hero-description'),
+                  onTap: () => _setEditing(_Editing.description),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s8,
+                    ),
+                    child: ListenableBuilder(
+                      listenable: _descriptionController,
+                      builder: (_, _) {
+                        final text = _descriptionController.text.trim();
+                        return Text(
+                          text.isEmpty ? 'Add description...' : text,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.isEmpty
+                              ? AppTextStyles.bodySecondary.copyWith(
+                                  color: AppColors.textMuted,
+                                )
+                              : AppTextStyles.bodyPrimary.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  String _displayAmount(AmountEditingController c) =>
+      c.text.isEmpty ? '0' : c.text;
+
+  Widget _ledger({
+    required AccountModel? account,
+    required AccountModel? toAccount,
+    required CategoryModel? category,
+  }) {
+    final rows = <Widget>[
+      if (_isTransfer) ...[
+        LedgerRow(
+          rowKey: 'row-from',
+          label: 'From',
+          onTap: () => _pickAccount(destination: false),
+          value: _chipValue(account?.name, AppColors.fromHex(account?.color)),
+        ),
+        LedgerRow(
+          rowKey: 'row-to',
+          label: '→ To',
+          labelColor: AppColors.primary,
+          onTap: () => _pickAccount(destination: true),
+          value: _chipValue(
+            toAccount?.name,
+            AppColors.fromHex(toAccount?.color),
+          ),
+        ),
+        _feeRow(),
+      ] else ...[
+        Column(
+          children: [
+            CompositedTransformTarget(
+              link: _typeLink,
+              child: LedgerRow(
+                rowKey: 'row-type',
+                label: 'Type',
+                onTap: () => setState(() => _typeOpen = true),
+                trailingIcon: Pixel.chevrondown,
+                iconTurns: _typeOpen ? 0.5 : 0,
+                value: _typeLabel(_type),
+              ),
+            ),
+            CapturePopover(
+              link: _typeLink,
+              open: _typeOpen,
+              onClose: () => setState(() => _typeOpen = false),
+              width: 160,
+              targetAnchor: Alignment.bottomRight,
+              followerAnchor: Alignment.topRight,
+              offset: const Offset(-AppSpacing.s16, 0),
+              child: _typeMenu(),
+            ),
+          ],
+        ),
+        LedgerRow(
+          rowKey: 'row-account',
+          label: 'Account',
+          onTap: () => _pickAccount(destination: false),
+          value: account != null
+              ? _chipValue(account.name, AppColors.fromHex(account.color))
+              : _chipValue(
+                  _allowNoAccount ? 'No account' : null,
+                  AppColors.textSecondary,
+                ),
+        ),
+        LedgerRow(
+          rowKey: 'row-category',
+          label: 'Category',
+          onTap: _pickCategory,
+          value: _chipValue(
+            category?.name,
+            AppColors.fromHex(category?.color),
+            square: category != null,
+          ),
+        ),
+      ],
+      LedgerRow(
+        rowKey: 'row-date',
+        label: 'Date',
+        onTap: _pickDate,
+        trailingIcon: Pixel.calendar,
+        value: Text(_shownDate.format(_date), style: AppTextStyles.bodyPrimary),
+      ),
+    ];
+
+    return _dim(
+      active: false,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: AppSpacing.s16,
+                  endIndent: AppSpacing.s16,
+                  color: AppColors.surfaceVariant,
+                ),
+              rows[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _feeRow() {
+    if (_editing == _Editing.fee) {
+      return KeyedSubtree(
+        key: _feeKey,
+        child: AmountEditor(
+          key: const ValueKey('fee-editor'),
+          prefix: 'Rp ',
+          label: 'Admin fee',
+          controller: _feeController,
+          style: AppTextStyles.bodyPrimary,
+        ),
+      );
+    }
+    return LedgerRow(
+      rowKey: 'row-fee',
+      label: 'Admin fee',
+      onTap: () => _setEditing(_Editing.fee),
+      value: ListenableBuilder(
+        listenable: _feeController,
+        builder: (_, _) => Text(
+          _feeController.amount > 0 ? 'Rp ${_feeController.text}' : '—',
+          style: AppTextStyles.bodyPrimary,
+        ),
+      ),
+    );
+  }
+
+  Widget _chipValue(String? text, Color color, {bool square = false}) {
+    if (text == null) {
+      return Text(
+        'Select',
+        style: AppTextStyles.bodyPrimary.copyWith(color: AppColors.textMuted),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (square) ...[
+            Container(width: 8, height: 8, color: color),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodyPrimary.copyWith(
+                color: readableOn(color, AppColors.surface),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dock(bool isSubmitting) {
+    final numeric = _editing == _Editing.amount || _editing == _Editing.fee;
+    if (numeric) {
+      return AppNumpad(
+        key: ValueKey('dock-numpad-${_editing.name}'),
+        controller: _editing == _Editing.amount
+            ? _amountController
+            : _feeController,
+        replaceOnFirstDigit: true,
+        onDone: () => _setEditing(_Editing.none),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s16,
+        AppSpacing.s16,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.surfaceVariant)),
+      ),
+      child: _editing == _Editing.description
+          ? AppButton(
+              key: const ValueKey('dock-done'),
+              label: 'Done',
+              uppercase: false,
+              isFullWidth: true,
+              onPressed: () => _setEditing(_Editing.none),
+            )
+          : AppButton(
+              key: const ValueKey('dock-save'),
+              label: 'Save Changes',
+              uppercase: false,
+              isFullWidth: true,
+              isLoading: isSubmitting,
+              onPressed: isSubmitting ? null : _submit,
+            ),
     );
   }
 }

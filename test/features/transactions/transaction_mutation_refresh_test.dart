@@ -9,7 +9,6 @@ import 'package:coinsole/features/accounts/presentation/states/account_state.dar
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
-import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The navbar's + button saves from Home and Chart too, so the read models
@@ -153,14 +152,5 @@ void main() {
       expect(rows.single.isTransfer, isTrue);
       expect(rows.single.feeAmount, isNull);
     });
-  });
-
-  test('saving a transaction refreshes the amount suggestions', () async {
-    container.listen(frequentAmountsProvider('expense'), (_, _) {});
-    expect(await container.read(frequentAmountsProvider('expense').future), isEmpty);
-
-    expect(await saveExpenseToday(), isTrue);
-
-    expect(await container.read(frequentAmountsProvider('expense').future), [25000]);
   });
 }

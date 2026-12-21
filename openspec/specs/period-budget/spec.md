@@ -63,7 +63,7 @@ Untuk periode yang mencakup hari ini, sisa periode SHALL sama dengan basis dikur
 - **THEN** sisa periode tidak berubah
 
 ### Requirement: Sisa periode yang minus
-Bila sisa periode bernilai negatif, termasuk karena tabungan periode melebihi basis, Home SHALL menampilkan berapa sisa itu kurang, dengan warna peringatan, alih-alih angka per hari yang negatif.
+Bila basis periode lebih dari nol dan sisa periode bernilai negatif, termasuk karena tabungan periode melebihi basis, Home SHALL menampilkan berapa sisa itu kurang, dengan warna peringatan, alih-alih angka per hari yang negatif.
 
 #### Scenario: Pengeluaran melewati basis
 - **GIVEN** basis Rp 6.000.000, tanpa tabungan, dan expense periode Rp 6.250.000
@@ -77,44 +77,44 @@ Bila sisa periode bernilai negatif, termasuk karena tabungan periode melebihi ba
 - **THEN** hero card menampilkan lewat Rp 500.000 dalam warna peringatan
 
 ### Requirement: Hero card mengikuti periode yang dipilih
-Isi hero card SHALL mengikuti pilihan di filter periode Home: sisa per hari untuk periode berjalan, rata-rata expense per hari untuk periode yang sudah lewat, basis dikurangi tabungan periode lalu dibagi seluruh hari periode untuk periode yang belum mulai, dan ajakan membuat periode gaji bila tidak ada periode yang mencakup hari ini.
+Isi hero SHALL mengikuti pilihan di pemilih periode pada header Home: sisa per hari untuk periode berjalan, rata-rata expense per hari untuk periode yang sudah lewat, basis dikurangi tabungan periode lalu dibagi seluruh hari periode untuk periode yang belum mulai, dan ajakan membuat periode gaji bila tidak ada periode yang mencakup hari ini.
 
 #### Scenario: Periode yang sudah lewat
-- **GIVEN** filter memilih periode 30 hari yang sudah selesai dengan expense Rp 4.500.000
+- **GIVEN** pemilih periode memilih periode 30 hari yang sudah selesai dengan expense Rp 4.500.000
 - **WHEN** Home menampilkan periode itu
-- **THEN** hero card menampilkan rata-rata Rp 150.000 per hari, bukan sisa per hari
+- **THEN** hero menampilkan rata-rata Rp 150.000 per hari, bukan sisa per hari
 
 #### Scenario: Periode yang belum mulai
-- **GIVEN** filter memilih periode 30 hari yang belum mulai, dengan Salary Amount Rp 6.000.000, tanpa target tabungan, dan belum ada transaksi
+- **GIVEN** pemilih periode memilih periode 30 hari yang belum mulai, dengan Salary Amount Rp 6.000.000, tanpa target tabungan, dan belum ada transaksi
 - **WHEN** Home menampilkan periode itu
-- **THEN** hero card menampilkan Rp 200.000 per hari dan 30 hari
+- **THEN** hero menampilkan Rp 200.000 per hari dan 30 hari
 
 #### Scenario: Periode yang belum mulai dengan target tabungan
-- **GIVEN** filter memilih periode 30 hari yang belum mulai, dengan Salary Amount Rp 6.000.000, target tabungan Rp 1.500.000, dan belum ada transaksi
+- **GIVEN** pemilih periode memilih periode 30 hari yang belum mulai, dengan Salary Amount Rp 6.000.000, target tabungan Rp 1.500.000, dan belum ada transaksi
 - **WHEN** Home menampilkan periode itu
-- **THEN** hero card menampilkan Rp 150.000 per hari dan 30 hari
+- **THEN** hero menampilkan Rp 150.000 per hari dan 30 hari
 
 #### Scenario: Tidak ada periode untuk hari ini
-- **GIVEN** filter pada mode periode otomatis dan tidak ada periode gaji yang mencakup hari ini
+- **GIVEN** pemilih periode pada mode periode otomatis dan tidak ada periode gaji yang mencakup hari ini
 - **WHEN** Home ditampilkan
-- **THEN** hero card mengajak pengguna membuat periode gaji, dengan jalan ke Settings
+- **THEN** hero mengajak pengguna membuat periode gaji, dengan jalan ke Settings
 
 #### Scenario: Semua periode
-- **WHEN** filter memilih All Periods
-- **THEN** hero card tidak menampilkan angka per hari
+- **WHEN** pemilih periode memilih All Periods
+- **THEN** hero tidak menampilkan angka per hari
 
 ### Requirement: Privasi angka di hero card
-Angka per hari SHALL selalu terlihat. Sisa periode, total income, dan total expense di hero card SHALL mengikuti tombol tampil/samarkan saldo yang sudah ada, yang secara default menyamarkan.
+Angka per hari SHALL selalu terlihat. Sisa periode serta nominal In, Out, dan Saved di baris ringkasan hero SHALL mengikuti tombol tampil/samarkan saldo yang sudah ada, yang secara default menyamarkan.
 
 #### Scenario: Home dibuka dalam keadaan tersamar
 - **GIVEN** saldo dalam keadaan tersamar
 - **WHEN** Home ditampilkan untuk periode berjalan
 - **THEN** angka per hari terlihat
-- **AND** sisa periode, income, dan expense tampil tersamar
+- **AND** sisa periode serta nominal In dan Out tampil tersamar
 
 #### Scenario: Pengguna membuka samaran
 - **WHEN** pengguna menekan tombol mata
-- **THEN** sisa periode, income, dan expense tampil sebagai nominal
+- **THEN** sisa periode serta nominal In dan Out tampil sebagai nominal
 
 ### Requirement: Budget per kategori per periode
 Pengguna SHALL dapat memberi satu nominal budget lebih dari nol untuk tiap kategori expense dalam satu periode gaji. Budget bersifat opsional; kategori tanpa budget tetap dihitung dalam sisa per hari. Kategori income SHALL NOT dapat diberi budget.
@@ -157,7 +157,7 @@ Setiap budget SHALL punya satu pace: None, Weekly, atau Daily, dengan default No
 - **THEN** Meal tidak lagi punya budget, dan pilihan pace-nya kembali ke None bila nominalnya diisi lagi nanti
 
 ### Requirement: Budget disalin ke periode baru
-Saat periode gaji baru dibuat, semua budget dari periode dengan tanggal mulai terdekat sebelum tanggal mulai periode baru SHALL disalin ke periode baru, beserta pace-nya. Mengedit periode yang sudah ada SHALL NOT menyalin budget.
+Saat periode gaji baru dibuat, semua budget kategori aktif dari periode dengan tanggal mulai terdekat sebelum tanggal mulai periode baru SHALL disalin ke periode baru, beserta pace-nya. Budget kategori arsip SHALL NOT disalin. Mengedit periode yang sudah ada SHALL NOT menyalin budget.
 
 #### Scenario: Membuat periode berikutnya
 - **GIVEN** periode November punya budget Meal Rp 900.000 dan Coffee Rp 300.000
@@ -178,6 +178,11 @@ Saat periode gaji baru dibuat, semua budget dari periode dengan tanggal mulai te
 - **GIVEN** belum ada periode yang mulai sebelum periode baru
 - **WHEN** pengguna membuat periode itu
 - **THEN** periode itu tidak punya budget
+
+#### Scenario: Kategori arsip tidak disalin
+- **GIVEN** periode November punya budget Coffee, lalu Coffee diarsipkan
+- **WHEN** pengguna membuat periode Desember
+- **THEN** periode Desember tidak punya budget Coffee
 
 ### Requirement: Budget mengikuti umur periode dan kategorinya
 Menghapus periode gaji SHALL menghapus semua budget periode itu. Menghapus kategori SHALL menghapus semua budget kategori itu di setiap periode.
@@ -207,11 +212,11 @@ Kartu BUDGET SHALL menggantikan EXPENSES BY CATEGORY dan menampilkan expense per
 
 #### Scenario: Semua periode
 - **WHEN** filter memilih All Periods
-- **THEN** kartu tidak menampilkan bagian budget maupun tombol EDIT atau SET BUDGET
+- **THEN** kartu tidak menampilkan bagian budget maupun tautan Edit atau tombol SET BUDGET
 - **AND** tetap menampilkan expense per kategori
 
 ### Requirement: Bar budget dan penanda pace
-Setiap kategori ber-budget SHALL menampilkan bar expense terhadap budget. Penanda pace SHALL tampil hanya untuk budget berpace Daily atau Weekly, di periode berjalan, selama terpakai di bawah 100%. Kategori yang melewati budget SHALL tampil dengan warna peringatan dan selisihnya, apa pun pace-nya.
+Setiap kategori ber-budget SHALL menampilkan bar dither expense terhadap budget berwarna kategori. Penanda pace SHALL tampil hanya untuk budget berpace Daily atau Weekly, di periode berjalan, selama terpakai di bawah 100%. Kategori yang melewati budget SHALL tampil dengan warna peringatan dan selisihnya, apa pun pace-nya.
 
 #### Scenario: Pace None
 - **GIVEN** periode berjalan di hari ke-5 dari 30 dan Coffee berpace None terpakai 75% dari budget
@@ -258,20 +263,30 @@ Untuk budget berpace Weekly, penanda SHALL berada di posisi hari terakhir minggu
 - **THEN** penanda berada di 100%
 
 ### Requirement: Mengatur budget dari Home
-Tombol EDIT atau SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di filter, berisi semua kategori expense dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
+Tautan Edit atau tombol SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di pemilih periode, berisi semua kategori expense aktif, ditambah kategori arsip yang sudah ber-budget di periode itu, dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
 
 #### Scenario: Mengatur budget periode depan
 - **GIVEN** periode Desember sudah dibuat tapi belum mulai
-- **WHEN** pengguna memilih Desember di filter lalu menekan EDIT
+- **WHEN** pengguna memilih Desember di pemilih periode lalu menekan Edit
 - **THEN** sheet budget menampilkan budget Desember dan menyimpan perubahan ke Desember
 
+#### Scenario: Kategori arsip tanpa budget
+- **GIVEN** Coffee diarsipkan dan tidak punya budget di periode terpilih
+- **WHEN** sheet budget dibuka
+- **THEN** Coffee tidak tampil
+
+#### Scenario: Kategori arsip ber-budget
+- **GIVEN** Coffee ber-budget di periode terpilih lalu diarsipkan
+- **WHEN** sheet budget dibuka lalu disimpan tanpa mengubah Coffee
+- **THEN** budget Coffee periode itu tetap ada
+
 ### Requirement: Kartu ACCOUNTS terlipat
-Kartu ACCOUNTS di Home SHALL tampil terlipat secara default sebagai satu baris berisi total saldo dan jumlah rekening aktif. Menekan baris itu SHALL membuka atau menutup daftar rekening. Status terakhir SHALL diingat saat app dibuka lagi. Total saldo SHALL mengikuti tombol samarkan saldo.
+Kartu ACCOUNTS di Home SHALL tampil terlipat secara default dengan baris judul berisi jumlah rekening aktif dan total saldo, serta satu baris chip rekening di bawahnya. Menekan kartu SHALL membuka atau menutup daftar rekening. Status terakhir SHALL diingat saat app dibuka lagi. Total saldo SHALL mengikuti tombol samarkan saldo.
 
 #### Scenario: Pertama kali membuka Home
 - **GIVEN** ada 5 rekening aktif
 - **WHEN** Home ditampilkan untuk pertama kali setelah update
-- **THEN** kartu ACCOUNTS tampil sebagai satu baris berisi total dan angka 5
+- **THEN** kartu ACCOUNTS tampil terlipat dengan judul berisi angka 5 dan total, serta lima chip rekening
 
 #### Scenario: Status buka diingat
 - **GIVEN** pengguna membuka daftar rekening
@@ -284,7 +299,7 @@ Bagian RECENT di Home SHALL menampilkan paling banyak 3 transaksi terbaru dari p
 #### Scenario: Periode dengan banyak transaksi
 - **GIVEN** periode terpilih punya 40 transaksi
 - **WHEN** Home ditampilkan
-- **THEN** RECENT menampilkan 3 transaksi terbaru dan tautan SEE ALL
+- **THEN** RECENT menampilkan 3 transaksi terbaru dan tautan History
 
 ### Requirement: Budget ikut backup dan restore
 Backup ke Google Sheets SHALL menyertakan semua budget beserta pace-nya. Restore SHALL mengganti budget di perangkat dengan budget dari backup; data pace yang kosong atau tidak dikenal SHALL menjadi None. Restore dari backup yang dibuat sebelum fitur budget SHALL berhasil dan meninggalkan perangkat tanpa budget.
@@ -413,3 +428,29 @@ Baris tambahan di kartu BUDGET dan daftar rekening di kartu ACCOUNTS SHALL membu
 #### Scenario: Menutup
 - **WHEN** pengguna menutupnya
 - **THEN** isinya tetap terlihat selama animasi, lalu hilang
+
+### Requirement: Mengarsipkan kategori mempertahankan budget
+Mengarsipkan kategori SHALL NOT menghapus budget kategori itu di periode mana pun, dan kartu BUDGET periode yang memilikinya SHALL tetap menampilkannya.
+
+#### Scenario: Diarsipkan di tengah periode
+- **GIVEN** Coffee punya budget di periode berjalan
+- **WHEN** pengguna mengarsipkan Coffee
+- **THEN** kartu BUDGET tetap menampilkan Coffee dengan budget dan pemakaiannya
+
+### Requirement: Periode tanpa uang
+Bila basis periode yang dipilih nol (gaji kosong atau nol dan belum ada pemasukan), hero SHALL menampilkan judul `Spending this period`, total expense periode, dan tautan `Set salary` ke daftar periode, tanpa angka per hari, sisa, atau warna peringatan. Total itu SHALL mengikuti tombol samarkan saldo. Elemen hero lainnya SHALL tetap seperti biasa.
+
+#### Scenario: Pengeluaran pertama pengguna baru
+- **GIVEN** periode tanpa gaji dan satu expense Rp 18.000, saldo terbuka
+- **WHEN** Home ditampilkan
+- **THEN** hero menampilkan `Spending this period`, `Rp 18.000`, dan `Set salary`, tanpa `Over budget`
+
+#### Scenario: Setelah gaji diisi
+- **GIVEN** periode tanpa gaji
+- **WHEN** pengguna mengisi gaji periode itu
+- **THEN** hero kembali menampilkan angka per hari
+
+#### Scenario: Ringkasan grid
+- **GIVEN** basis periode berjalan nol
+- **WHEN** grid ringkasan dibuka
+- **THEN** angka Home tampil `--`

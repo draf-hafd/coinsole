@@ -11,6 +11,9 @@ import 'package:coinsole/core/theme/app_color.dart';
 /// - [caption]  → teks kecil pendukung (kategori, tanggal)
 /// - [button]   → teks interaktif (button, chip, toggle)
 /// - [input]    → teks dalam input field
+///
+/// Skala handoff Deep Obsidian ([hero] … [micro]) ditambahkan di bagian
+/// bawah; semuanya berangka tabular. Layar berpindah ke skala ini bertahap.
 class AppTextStyles {
   AppTextStyles._();
 
@@ -217,5 +220,88 @@ class AppTextStyles {
     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
     color: active ? AppColors.primary : AppColors.textMuted,
     letterSpacing: 1,
+  );
+
+  // ── Skala handoff Deep Obsidian (angka tabular) ────────────────────────────
+  static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
+
+  /// 24px · medium
+  static const TextStyle hero = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 23px · medium
+  static const TextStyle net = TextStyle(
+    fontSize: 23,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 18px · medium
+  static const TextStyle brand = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 16px · regular
+  static const TextStyle screenTitle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 14px · semibold
+  static const TextStyle dialogTitle = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 12px · regular
+  static const TextStyle bodyPrimary = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 12px · medium
+  static const TextStyle bodyStrong = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: AppColors.textPrimary,
+    fontFeatures: _tabular,
+  );
+
+  /// 11px · regular
+  static const TextStyle bodySecondary = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textSecondary,
+    fontFeatures: _tabular,
+  );
+
+  /// 10px · regular
+  static const TextStyle meta = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textMuted,
+    fontFeatures: _tabular,
+  );
+
+  /// 9px · regular
+  static const TextStyle micro = TextStyle(
+    fontSize: 9,
+    fontWeight: FontWeight.w400,
+    color: AppColors.textMuted,
+    fontFeatures: _tabular,
   );
 }

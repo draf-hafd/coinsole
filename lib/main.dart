@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:coinsole/features/auth/presentation/controllers/auto_lock_controller.dart';
 import 'package:coinsole/features/auth/presentation/states/auth_state.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
@@ -23,12 +24,9 @@ void main() async {
   final container = ProviderContainer(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
   );
-  await container.read(appDatabaseProvider).seedDefaultCategoriesIfEmpty();
+  await container.read(appDatabaseProvider).seedFirstRunData(DateTime.now());
   runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const CoinsoleApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const CoinsoleApp()),
   );
 }
 
@@ -58,8 +56,10 @@ class _CoinsoleAppState extends ConsumerState<CoinsoleApp>
     final coordinator = ref.read(autoBackupCoordinatorProvider);
     switch (state) {
       case AppLifecycleState.paused:
+        ref.read(autoLockControllerProvider.notifier).onPaused();
         unawaited(coordinator.flush());
       case AppLifecycleState.resumed:
+        ref.read(autoLockControllerProvider.notifier).onResumed();
         ref.invalidate(todayProvider);
         unawaited(coordinator.onResume());
       case AppLifecycleState.inactive:
@@ -95,7 +95,7 @@ class _CoinsoleAppState extends ConsumerState<CoinsoleApp>
       child: MaterialApp.router(
         title: 'Coinsole',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         routerConfig: ref.watch(routerProvider),
       ),
     );

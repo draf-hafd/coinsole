@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
+import 'package:coinsole/features/auth/presentation/controllers/auto_lock_controller.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/backup/application/services/backup_service.dart';
 import 'package:coinsole/features/backup/presentation/states/backup_state.dart';
@@ -16,8 +17,12 @@ class BackupController extends AutoDisposeAsyncNotifier<void> {
 
   BackupService get _service => ref.read(backupServiceProvider);
 
-  Future<bool> connect() =>
-      _run(BackupAction.connect, () => _service.connect());
+  Future<bool> connect() => _run(
+    BackupAction.connect,
+    () => ref
+        .read(autoLockControllerProvider.notifier)
+        .suspendWhile(() => _service.connect()),
+  );
   Future<bool> backup() => _run(BackupAction.backup, () => _service.backup());
   Future<bool> disconnect() =>
       _run(BackupAction.disconnect, () => _service.disconnect());

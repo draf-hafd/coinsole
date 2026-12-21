@@ -5,10 +5,11 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_confirm_dialog.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_toggle.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
 import 'package:coinsole/features/backup/presentation/controllers/backup_controller.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/restore_decision_dialog.dart';
@@ -27,7 +28,7 @@ class BackupSection extends ConsumerWidget {
     final busy = isLoading || autoBackupStatus.running;
 
     if (!status.connected) {
-      return PixelCard(
+      return AppCard(
         onTap: isLoading ? null : () => _connect(context, ref),
         padding: AppSpacing.card,
         child: Row(
@@ -57,42 +58,72 @@ class BackupSection extends ConsumerWidget {
       );
     }
 
-    return PixelCard(
+    return AppCard(
       padding: AppSpacing.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Pixel.clouddone, size: 20, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: Text(
-                  status.email ?? 'Connected',
-                  style: AppTextStyles.bodyBold,
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              children: [
+                const Icon(Pixel.clouddone, size: 24, color: AppColors.income),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Google Sheets', style: AppTextStyles.bodyPrimary),
+                      Text(
+                        status.email ?? 'Connected',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.meta.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+                if (!status.needsRestoreDecision) ...[
+                  const SizedBox(width: AppSpacing.s8),
+                  // Bukan flex: diukur dulu (maks. 55% baris), sisanya milik
+                  // judul, sehingga status menempel di tepi kanan.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: box.maxWidth * 0.55,
+                    ),
+                    child: _SyncStatus(
+                      autoBackupStatus: autoBackupStatus,
+                      lastBackupAt: status.lastBackupAt,
+                      isBackingUp: busy,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          const Divider(
+            key: Key('backup-divider'),
+            height: 1,
+            thickness: 1,
+            color: AppColors.surfaceVariant,
           ),
           const SizedBox(height: AppSpacing.s12),
           Row(
             children: [
               Expanded(
-                child: Text('Auto-backup', style: AppTextStyles.bodyNormal),
+                child: Text('Auto-backup', style: AppTextStyles.bodyPrimary),
               ),
-              Switch(
+              AppToggle(
                 value: autoBackupStatus.enabled,
                 onChanged: (value) =>
                     ref.read(autoBackupCoordinatorProvider).setEnabled(value),
-                activeThumbColor: AppColors.primary,
-                activeTrackColor: AppColors.primary.withValues(alpha: 0.35),
-                inactiveThumbColor: AppColors.textMuted,
-                inactiveTrackColor: AppColors.surfaceVariant,
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s8),
-          if (status.needsRestoreDecision)
+          const SizedBox(height: AppSpacing.s12),
+          if (status.needsRestoreDecision) ...[
             _RestoreDecisionBanner(
               transactionCount: status.remoteTransactionCount,
               busy: busy,
@@ -100,36 +131,38 @@ class BackupSection extends ConsumerWidget {
               keepingLocal: running == BackupAction.keepLocal,
               onRestore: () => _runRestore(context, ref),
               onKeepLocal: () => _keepLocal(context, ref),
-            )
-          else
-            _AutoBackupStatusRow(
-              autoBackupStatus: autoBackupStatus,
-              lastBackupAt: status.lastBackupAt,
-              isBackingUp: busy,
             ),
-          const SizedBox(height: AppSpacing.section),
-          PixelButton(
-            label: 'Backup Now',
-            icon: Pixel.cloudupload,
-            isFullWidth: true,
-            isLoading:
-                running == BackupAction.backup || autoBackupStatus.running,
-            onPressed: busy ? null : () => _backup(context, ref),
+            const SizedBox(height: AppSpacing.s12),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Backup Now',
+                  variant: AppButtonVariant.accent,
+                  isFullWidth: true,
+                  isLoading:
+                      running == BackupAction.backup ||
+                      autoBackupStatus.running,
+                  onPressed: busy ? null : () => _backup(context, ref),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: AppButton(
+                  label: 'Restore',
+                  variant: AppButtonVariant.surface,
+                  isFullWidth: true,
+                  isLoading: running == BackupAction.restore,
+                  onPressed: busy ? null : () => _restore(context, ref),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.s8),
-          PixelButton(
-            label: 'Restore',
-            icon: Pixel.clouddownload,
-            variant: PixelButtonVariant.secondary,
-            isFullWidth: true,
-            isLoading: running == BackupAction.restore,
-            onPressed: busy ? null : () => _restore(context, ref),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          PixelButton(
+          AppButton(
             label: 'Disconnect',
-            icon: Pixel.unlink,
-            variant: PixelButtonVariant.danger,
+            variant: AppButtonVariant.danger,
             isFullWidth: true,
             isLoading: running == BackupAction.disconnect,
             onPressed: busy ? null : () => _disconnect(context, ref),
@@ -182,14 +215,14 @@ class BackupSection extends ConsumerWidget {
   }
 
   Future<void> _restore(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showPixelConfirm(
+    final confirmed = await showAppConfirm(
       context,
       title: 'Restore data?',
       message:
           'Your local data will be replaced with the data from Google Sheets. '
           'This cannot be undone.',
       confirmLabel: 'Restore',
-      confirmVariant: PixelButtonVariant.danger,
+      confirmVariant: AppButtonVariant.danger,
       icon: Pixel.clouddownload,
     );
     if (!confirmed || !context.mounted) return;
@@ -215,16 +248,28 @@ class BackupSection extends ConsumerWidget {
     required String success,
   }) {
     if (ok) {
-      messenger.showPixelSnackBar(success);
+      messenger.showAppSnackBar(success);
       return;
     }
     final error = ref.read(backupControllerProvider).error;
-    messenger.showPixelSnackBar(asFailure(error).toString(), isError: true);
+    messenger.showAppSnackBar(asFailure(error).toString(), isError: true);
   }
 }
 
-class _AutoBackupStatusRow extends StatelessWidget {
-  const _AutoBackupStatusRow({
+/// Label waktu relatif untuk status sinkron: `Never`, `now`, `Nm`, `Nh`, `Nd`,
+/// atau `d MMM` bila lebih dari 30 hari.
+String relativeSyncLabel(DateTime? at, DateTime now) {
+  if (at == null) return 'Never';
+  final diff = now.difference(at);
+  if (diff.inMinutes < 1) return 'now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+  if (diff.inHours < 24) return '${diff.inHours}h';
+  if (diff.inDays < 30) return '${diff.inDays}d';
+  return DateFormat('d MMM').format(at);
+}
+
+class _SyncStatus extends StatelessWidget {
+  const _SyncStatus({
     required this.autoBackupStatus,
     required this.lastBackupAt,
     required this.isBackingUp,
@@ -236,29 +281,24 @@ class _AutoBackupStatusRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String label;
+    final Color color;
     if (isBackingUp) {
-      return Text(
-        'Backing up…',
-        style: AppTextStyles.bodyNormal.copyWith(color: AppColors.textMuted),
-      );
+      label = 'Backing up…';
+      color = AppColors.textMuted;
+    } else if (autoBackupStatus.pending) {
+      label = 'Changes not backed up yet';
+      color = AppColors.secondary;
+    } else {
+      label = 'Synced · ${relativeSyncLabel(lastBackupAt, DateTime.now())}';
+      color = AppColors.income;
     }
-
-    if (autoBackupStatus.pending) {
-      return Text(
-        '⚠ Changes not backed up yet',
-        style: AppTextStyles.bodyNormal.copyWith(color: AppColors.secondary),
-      );
-    }
-
     return Text(
-      'Synced — last backup: ${_lastBackupLabel(lastBackupAt)}',
-      style: AppTextStyles.bodyNormal.copyWith(color: AppColors.textMuted),
+      label,
+      key: const Key('backup-sync-status'),
+      textAlign: TextAlign.right,
+      style: AppTextStyles.meta.copyWith(color: color),
     );
-  }
-
-  String _lastBackupLabel(DateTime? value) {
-    if (value == null) return 'Never';
-    return DateFormat('d MMM yyyy, HH:mm').format(value);
   }
 }
 
@@ -306,10 +346,10 @@ class _RestoreDecisionBanner extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: PixelButton(
+                child: AppButton(
                   label: 'Keep Local',
-                  variant: PixelButtonVariant.secondary,
-                  size: PixelButtonSize.sm,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.sm,
                   isFullWidth: true,
 
                   isLoading: keepingLocal,
@@ -318,9 +358,9 @@ class _RestoreDecisionBanner extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.s8),
               Expanded(
-                child: PixelButton(
+                child: AppButton(
                   label: 'Restore',
-                  size: PixelButtonSize.sm,
+                  size: AppButtonSize.sm,
                   isFullWidth: true,
                   isLoading: restoring,
                   onPressed: busy ? null : onRestore,

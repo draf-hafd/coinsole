@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_nav.dart';
+import 'package:coinsole/core/router/bento_stats.dart';
+import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/widgets/app_command_bar.dart';
+import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
+import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
+import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
+import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/accounts/presentation/screens/account_detail_screen.dart';
+import 'package:coinsole/features/accounts/presentation/screens/accounts_screen.dart';
+import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
+import 'package:coinsole/features/salary_period/presentation/screens/salary_periods_screen.dart';
 import 'package:coinsole/features/chart/presentation/screens/chart_screen.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:coinsole/features/settings/presentation/screens/settings_screen.dart';
 import 'package:coinsole/features/transactions/presentation/screens/transaction_screen.dart';
-import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_form_sheet.dart';
-import 'package:pixelarticons/pixel.dart';
+import 'package:coinsole/features/transactions/presentation/screens/capture_screen.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
+import 'package:coinsole/features/transactions/domain/models/entry_mode.dart';
+import 'package:coinsole/features/transactions/presentation/controllers/entry_mode_controller.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_form_sheet.dart';
 
 import '../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../features/auth/presentation/controllers/pin_controller.dart';
@@ -27,23 +39,21 @@ class AppRoutes {
   static const resetPin = '/reset-pin';
   static const String dashboard = '/';
   static const String transactions = '/transactions';
-  static const String addTransaction = '/transactions/add';
+  static const String capture = '/capture';
   static const String chart = '/chart';
   static const String settings = '/settings';
   static const String salaryPeriods = '/settings/salary-periods';
+  static const String categories = '/settings/categories';
+  static const String accounts = '/settings/accounts';
   static const String accountDetail = '/accounts/:id';
   static String accountDetailPath(int id) => '/accounts/$id';
 }
 
-const _navItems = [
-  PixelNavItem(icon: Pixel.home, label: 'HOME', path: AppRoutes.dashboard),
-  PixelNavItem(icon: Pixel.reciept, label: 'TXN', path: AppRoutes.transactions),
-  PixelNavItem(icon: Pixel.chartbar, label: 'CHART', path: AppRoutes.chart),
-  PixelNavItem(
-    icon: Pixel.sliders,
-    label: 'SETTINGS',
-    path: AppRoutes.settings,
-  ),
+const _tabPaths = [
+  AppRoutes.dashboard,
+  AppRoutes.transactions,
+  AppRoutes.chart,
+  AppRoutes.settings,
 ];
 
 /// Default date for a transaction started from the navbar's + button. On the
@@ -56,6 +66,24 @@ DateTime? addTransactionInitialDate({
 }) => currentPath == AppRoutes.transactions
     ? null
     : DateTime(now.year, now.month, now.day);
+
+/// Sub-view Settings; rute tingkat atas di luar shell sehingga bar perintah
+/// tidak tampil. Dibuka dari hub lewat `push`, jadi tombol kembali menutup
+/// layar dan mengembalikan ke hub.
+final List<RouteBase> settingsChildRoutes = [
+  GoRoute(
+    path: AppRoutes.salaryPeriods,
+    builder: (context, state) => const SalaryPeriodsScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.categories,
+    builder: (context, state) => const CategoriesScreen(),
+  ),
+  GoRoute(
+    path: AppRoutes.accounts,
+    builder: (context, state) => const AccountsScreen(),
+  ),
+];
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -122,6 +150,15 @@ final routerProvider = Provider<GoRouter>((ref) {
           accountId: int.parse(state.pathParameters['id']!),
         ),
       ),
+      GoRoute(
+        path: AppRoutes.capture,
+        builder: (context, state) => CaptureScreen(
+          startDate:
+              (state.extra as DateTime?) ??
+              ref.read(rangeFilterProvider).defaultEntryDate,
+        ),
+      ),
+      ...settingsChildRoutes,
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) {
           return AppShell(shell: shell);
@@ -180,35 +217,126 @@ class _AuthRefreshNotifier extends ChangeNotifier {
   }
 }
 
-class AppShell extends StatelessWidget {
+/// Memetakan data provider ke ringkasan sel grid perintah. `--` bila data
+/// belum ada (null, loading, error). `showLock` hanya true bila PIN sudah diatur.
+({BentoStats stats, bool showLock}) buildBentoStats({
+  required AsyncValue<DailyAllowance> allowance,
+  required AsyncValue<TransactionSummary> summary,
+  required bool? hasPin,
+}) {
+  final a = allowance.valueOrNull;
+  final perDay = a == null || a.hasNoMoney ? null : a.perDay;
+  final used = a?.usedPercent;
+  final count = summary.valueOrNull?.transactionCount;
+  return (
+    stats: BentoStats(
+      home: perDay == null ? '--' : '${CurrencyFormatter.compact(perDay)}/day',
+      history: count == null ? '--' : '$count entries',
+      chart: used == null ? '--' : '${(used * 100).round()}% used',
+      settings: 'accounts · pin',
+    ),
+    showLock: hasPin == true,
+  );
+}
+
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  bool _open = false;
+
+  void _setOpen(bool value) {
+    if (_open != value) setState(() => _open = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(bottom: false, child: shell),
-      bottomNavigationBar: PixelBottomNav(
-        items: _navItems,
-        currentIndex: shell.currentIndex,
-        onTap: _onTap,
-        onAdd: () => _onAdd(context),
+    final shell = widget.shell;
+    return PopScope(
+      canPop: !_open,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _setOpen(false);
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            SafeArea(bottom: false, child: shell),
+            if (_open) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _setOpen(false),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final data = _watchStats(ref);
+                    return AppCommandGrid(
+                      stats: data.stats,
+                      currentIndex: shell.currentIndex,
+                      onSelect: _onSelect,
+                      onLock: data.showLock ? () => _onLock(ref) : null,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+        bottomNavigationBar: Consumer(
+          builder: (_, ref, _) => AppCommandBar(
+            currentIndex: shell.currentIndex,
+            isOpen: _open,
+            onToggle: () => _setOpen(!_open),
+            onAdd: () => _onAdd(context, ref),
+          ),
+        ),
       ),
     );
   }
 
-  void _onTap(int index) {
+  ({BentoStats stats, bool showLock}) _watchStats(WidgetRef ref) =>
+      buildBentoStats(
+        allowance: ref.watch(dailyAllowanceProvider),
+        summary: ref.watch(dashboardSummaryProvider),
+        hasPin: ref.watch(pinControllerProvider),
+      );
+
+  void _onSelect(int index) {
+    final shell = widget.shell;
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
+    _setOpen(false);
   }
 
-  void _onAdd(BuildContext context) {
-    TransactionFormSheet.show(
-      context,
-      initialDate: addTransactionInitialDate(
-        currentPath: _navItems[shell.currentIndex].path,
-        now: DateTime.now(),
-      ),
+  void _onLock(WidgetRef ref) {
+    _setOpen(false);
+    ref.read(authControllerProvider.notifier).lock();
+  }
+
+  void _onAdd(BuildContext context, WidgetRef ref) {
+    _setOpen(false);
+    final date = addTransactionInitialDate(
+      currentPath: _tabPaths[widget.shell.currentIndex],
+      now: DateTime.now(),
     );
+    switch (ref.read(entryModeProvider)) {
+      case EntryMode.terminal:
+        context.push(AppRoutes.capture, extra: date);
+      case EntryMode.form:
+        EntryFormSheet.show(
+          context,
+          initialDate: date ?? ref.read(rangeFilterProvider).defaultEntryDate,
+        );
+    }
   }
 }

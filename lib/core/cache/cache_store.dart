@@ -21,6 +21,11 @@ class CacheStore {
     return raw == null ? null : jsonDecode(raw) as List<dynamic>;
   }
 
+  String? readString(String key) => _prefs.getString(key);
+
+  Future<void> writeString(String key, String value) =>
+      _prefs.setString(key, value);
+
   Future<void> remove(String key) => _prefs.remove(key);
 
   Future<void> removeByPrefix(String prefix) async {

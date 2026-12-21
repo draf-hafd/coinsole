@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/router/app_router.dart';
+import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/features/auth/presentation/controllers/pin_controller.dart';
 import 'package:coinsole/features/auth/presentation/widgets/pin_scaffold.dart';
 
@@ -23,10 +25,13 @@ class _UnlockPinScreenState extends ConsumerState<UnlockPinScreen> {
 
   static const _lockoutSeconds = 30;
 
+  static const _lockBarWidth = 228.0;
+
   String _input = '';
   bool _error = false;
   bool _checking = false;
   int _wrongAttempts = 0;
+  bool _hasFailed = false;
   int _lockSecondsLeft = 0;
   Timer? _lockTimer;
 
@@ -87,47 +92,61 @@ class _UnlockPinScreenState extends ConsumerState<UnlockPinScreen> {
       _input = '';
       _checking = false;
       _wrongAttempts++;
+      _hasFailed = true;
       if (_wrongAttempts >= _maxAttempts) _startLockout();
     });
   }
 
-  List<PinLine> get _lines {
+  PinLine get _prompt {
     if (_locked) {
-      return [
-        const PinLine('AUTH REQUIRED'),
-        const PinLine.error('TOO MANY ATTEMPTS'),
-        PinLine.error('SYSTEM LOCKED: ${_lockSecondsLeft}s'),
-      ];
+      return PinLine.error('Too many attempts · Wait ${_lockSecondsLeft}s');
     }
-    final remaining = _maxAttempts - _wrongAttempts;
-    return [
-      const PinLine('AUTH REQUIRED'),
-      const PinLine('ENTER $_pinLength-DIGIT PIN'),
-      if (_wrongAttempts > 0) ...[
-        const PinLine.error('ACCESS DENIED'),
-        PinLine.error(
-          '$remaining ${remaining == 1 ? 'ATTEMPT' : 'ATTEMPTS'} LEFT',
-        ),
-      ],
-    ];
+    if (_wrongAttempts > 0) {
+      final remaining = _maxAttempts - _wrongAttempts;
+      return PinLine.error(
+        'Wrong PIN · $remaining ${remaining == 1 ? 'attempt' : 'attempts'} left',
+      );
+    }
+    return const PinLine('Enter $_pinLength-digit PIN');
+  }
+
+  Widget? get _footer {
+    if (_locked) {
+      return PinLink(
+        label: 'Reset PIN',
+        cta: true,
+        onTap: () => context.push(AppRoutes.resetPin),
+      );
+    }
+    if (_hasFailed) {
+      return PinLink(
+        label: 'Forgot PIN?',
+        onTap: () => context.push(AppRoutes.resetPin),
+      );
+    }
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     return PinScaffold(
-      lines: _lines,
+      prompt: _prompt,
       length: _pinLength,
       filled: _input.length,
       error: _error,
       keypadEnabled: !_locked,
       onDigit: _onDigit,
       onBackspace: _onBackspace,
-      footer: _locked
-          ? PinLink(
-              label: 'FORGOT PIN?',
-              onTap: () => context.push(AppRoutes.resetPin),
+      slotsOverride: _locked
+          ? SizedBox(
+              width: _lockBarWidth,
+              child: AppDitherBar(
+                fraction: _lockSecondsLeft / _lockoutSeconds,
+                color: AppColors.expense,
+              ),
             )
           : null,
+      footer: _footer,
     );
   }
 }

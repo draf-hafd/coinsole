@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -27,40 +28,64 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(accounts);
-            await m.addColumn(transactions, transactions.accountId);
-            await m.addColumn(transactions, transactions.toAccountId);
-            await m.addColumn(transactions, transactions.linkedTransactionId);
-            final hasCategories =
-                (await (select(categories)..limit(1)).get()).isNotEmpty;
-            if (hasCategories) {
-              await adminFeeCategoryId();
-            }
-          }
-          if (from == 2) {
-            await m.addColumn(accounts, accounts.sortOrder);
-          }
-          if (from < 4) {
-            await m.createTable(budgets);
-          }
-          if (from == 4) {
-            await m.addColumn(budgets, budgets.pace);
-          }
-          if (from >= 2 && from < 6) {
-            await m.addColumn(accounts, accounts.isSavings);
-          }
-          if (from < 6) {
-            await m.createTable(savingsTargets);
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // Harus sebelum blok `from < 2`: adminFeeCategoryId() men-select
+      // categories dan sudah mengharapkan kolom ini.
+      if (from < 7) {
+        await m.addColumn(categories, categories.isArchived);
+      }
+      if (from < 2) {
+        await m.createTable(accounts);
+        await m.addColumn(transactions, transactions.accountId);
+        await m.addColumn(transactions, transactions.toAccountId);
+        await m.addColumn(transactions, transactions.linkedTransactionId);
+        final hasCategories = (await (select(
+          categories,
+        )..limit(1)).get()).isNotEmpty;
+        if (hasCategories) {
+          await adminFeeCategoryId();
+        }
+      }
+      if (from == 2) {
+        await m.addColumn(accounts, accounts.sortOrder);
+      }
+      if (from < 4) {
+        await m.createTable(budgets);
+      }
+      if (from == 4) {
+        await m.addColumn(budgets, budgets.pace);
+      }
+      if (from >= 2 && from < 6) {
+        await m.addColumn(accounts, accounts.isSavings);
+      }
+      if (from < 6) {
+        await m.createTable(savingsTargets);
+      }
+      if (from < 7) {
+        await _purgeMissingCategories();
+      }
+    },
+  );
+
+  /// Kosongkan referensi ke kategori yang sudah tidak ada. ID kategori dipakai
+  /// ulang, sehingga referensi yatim akan menempel ke kategori baru.
+  Future<void> _purgeMissingCategories() async {
+    await customUpdate(
+      'UPDATE transactions SET category_id = NULL '
+      'WHERE category_id NOT IN (SELECT id FROM categories)',
+      updates: {transactions},
+    );
+    await customUpdate(
+      'DELETE FROM budgets WHERE category_id NOT IN (SELECT id FROM categories)',
+      updates: {budgets},
+      updateKind: UpdateKind.delete,
+    );
+  }
 
   Future<void> seedDefaultCategoriesIfEmpty() async {
     final count = await customSelect(
@@ -85,14 +110,53 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  /// Data awal untuk database kosong: kategori, rekening `Cash` dan `Bank`,
+  /// serta periode bulan [today] tanpa gaji. Kategori kosong menandai data
+  /// baru karena `Admin Fee` tidak bisa dihapus.
+  Future<void> seedFirstRunData(DateTime today) async {
+    await transaction(() async {
+      final hasCategories = (await (select(
+        categories,
+      )..limit(1)).get()).isNotEmpty;
+      if (hasCategories) return;
+
+      await seedDefaultCategoriesIfEmpty();
+      await batch((b) {
+        b.insertAll(accounts, [
+          AccountsCompanion.insert(
+            name: 'Cash',
+            color: const Value('#7D9B76'),
+            sortOrder: const Value(0),
+          ),
+          AccountsCompanion.insert(
+            name: 'Bank',
+            color: const Value('#4A7C8C'),
+            sortOrder: const Value(1),
+          ),
+        ]);
+      });
+      final date = DateFormat('yyyy-MM-dd', 'en_US');
+      final first = DateTime(today.year, today.month);
+      await into(salaryPeriods).insert(
+        SalaryPeriodsCompanion.insert(
+          name: DateFormat('MMM yyyy', 'en_US').format(first),
+          startDate: date.format(first),
+          endDate: date.format(DateTime(today.year, today.month + 1, 0)),
+        ),
+      );
+    });
+  }
+
   Future<int> adminFeeCategoryId() async {
-    final existing = await (select(categories)
-          ..where(
-            (c) =>
-                c.name.equals(adminFeeCategoryName) & c.type.equals('expense'),
-          )
-          ..limit(1))
-        .getSingleOrNull();
+    final existing =
+        await (select(categories)
+              ..where(
+                (c) =>
+                    c.name.equals(adminFeeCategoryName) &
+                    c.type.equals('expense'),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     if (existing != null) return existing.id;
     return into(categories).insert(
       CategoriesCompanion.insert(
@@ -129,31 +193,24 @@ class AppDatabase extends _$AppDatabase {
           salaryPeriods,
           mode: InsertMode.insertOrReplace,
         );
-        b.insertAll(
-          this.accounts,
-          accounts,
-          mode: InsertMode.insertOrReplace,
-        );
+        b.insertAll(this.accounts, accounts, mode: InsertMode.insertOrReplace);
         b.insertAll(
           this.transactions,
           transactions,
           mode: InsertMode.insertOrReplace,
         );
-        b.insertAll(
-          this.budgets,
-          budgets,
-          mode: InsertMode.insertOrReplace,
-        );
+        b.insertAll(this.budgets, budgets, mode: InsertMode.insertOrReplace);
         b.insertAll(
           this.savingsTargets,
           savingsTargets,
           mode: InsertMode.insertOrReplace,
         );
       });
+      await _purgeMissingCategories();
     });
   }
 
-  Future<void> wipeAllData() async {
+  Future<void> wipeAllData({DateTime? today}) async {
     await transaction(() async {
       await delete(savingsTargets).go();
       await delete(budgets).go();
@@ -161,7 +218,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(accounts).go();
       await delete(salaryPeriods).go();
       await delete(categories).go();
-      await seedDefaultCategoriesIfEmpty();
+      await seedFirstRunData(today ?? DateTime.now());
     });
   }
 }

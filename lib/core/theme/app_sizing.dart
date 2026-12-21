@@ -31,6 +31,12 @@ class AppSizing {
   static const double borderNormal = 1.5; // card, input, button
   static const double borderThick = 2; // container utama / emphasis
 
+  // ── Radius ─────────────────────────────────────────────────────────────────
+  static const double radiusPixel = 1; // ibu jari toggle, titik kecil
+  static const double radiusCard = 2; // kartu, tombol
+  static const double radiusControl = 4; // kontrol input
+  static const double radiusModal = 8; // dialog, bottom sheet
+
   // ── Pixel shadow depth ─────────────────────────────────────────────────────
   static const double shadowSm = 2; // ghost button, secondary
   static const double shadowMd = 3; // button normal

@@ -3,11 +3,22 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:coinsole/core/cache/cache_store.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_form_sheet.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:coinsole/core/router/app_router.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_nav.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
+import 'package:coinsole/core/widgets/app_command_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
+import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
+import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
+import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
+import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
+import 'package:coinsole/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:coinsole/features/auth/presentation/controllers/pin_controller.dart';
+import 'package:coinsole/features/auth/presentation/states/auth_state.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
@@ -18,6 +29,18 @@ import 'package:coinsole/features/transactions/presentation/screens/widgets/tran
 class _IdleTransactionsController extends TransactionsController {
   @override
   Future<List<TransactionModel>> build() async => const [];
+}
+
+class _SignedInAuth extends AuthController {
+  @override
+  AuthState build() => const AuthSignedIn(null);
+}
+
+class _PinSet extends PinController {
+  _PinSet(this._value);
+  final bool _value;
+  @override
+  bool? build() => _value;
 }
 
 const _tx = TransactionModel(
@@ -43,10 +66,20 @@ Widget _tab(String path) => SafeArea(
   ),
 );
 
-Widget _app() {
+Object? _captureExtra;
+
+Widget _app({required SharedPreferences prefs, bool? hasPin}) {
+  _captureExtra = null;
   final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
     routes: [
+      GoRoute(
+        path: AppRoutes.capture,
+        builder: (_, state) {
+          _captureExtra = state.extra;
+          return const Scaffold(body: Center(child: Text('CAPTURE STUB')));
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
@@ -65,6 +98,28 @@ Widget _app() {
   );
   return ProviderScope(
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      salaryPeriodProvider.overrideWith((ref) async => const []),
+      if (hasPin != null) ...[
+        authControllerProvider.overrideWith(_SignedInAuth.new),
+        pinControllerProvider.overrideWith(() => _PinSet(hasPin)),
+      ],
+      dailyAllowanceProvider.overrideWith(
+        (ref) async => const DailyAllowance(
+          mode: AllowanceMode.current,
+          basis: 1000,
+          spent: 500,
+          perDay: 100,
+        ),
+      ),
+      dashboardSummaryProvider.overrideWith(
+        (ref) async => const TransactionSummary(
+          totalIncome: 0,
+          totalExpense: 0,
+          balance: 0,
+          transactionCount: 3,
+        ),
+      ),
       categoriesProvider.overrideWith((ref) async => const <CategoryModel>[]),
       accountsProvider.overrideWith((ref) async => const <AccountModel>[]),
       lastUsedAccountIdProvider.overrideWith((ref, transfer) async => null),
@@ -76,6 +131,11 @@ Widget _app() {
   );
 }
 
+Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
+  SharedPreferences.setMockInitialValues(values);
+  return SharedPreferences.getInstance();
+}
+
 /// iPhone-sized view with a home indicator.
 void _phone(WidgetTester tester) {
   tester.view.devicePixelRatio = 3;
@@ -85,8 +145,15 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// The sheet's block cursor blinks forever, so `pumpAndSettle` can't be used.
+Future<void> _settleSheet(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
 Rect _barRect(WidgetTester tester) =>
-    tester.getRect(find.byType(PixelBottomNav));
+    tester.getRect(find.byType(AppCommandBar));
 
 bool _hits(WidgetTester tester, Offset point, Finder target) {
   final result = HitTestResult();
@@ -95,29 +162,29 @@ bool _hits(WidgetTester tester, Offset point, Finder target) {
   return result.path.any((entry) => entry.target == renderObject);
 }
 
-Finder get _addButton => find.descendant(
-  of: find.byType(PixelBottomNav),
-  matching: find.byType(PixelButton),
-);
+Finder get _addButton => find.text('add transaction...');
+
+final _bento = find.byKey(const Key('command-bar-bento'));
 
 void main() {
-  testWidgets('CANCEL in a sheet opened from a tab takes its own tap',
-      (tester) async {
+  testWidgets('Save Changes in a sheet opened from a tab takes its own tap', (
+    tester,
+  ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('edit ${AppRoutes.dashboard}'));
     await tester.pumpAndSettle();
 
-    final cancel = tester.getRect(find.text('CANCEL'));
-    expect(_hits(tester, cancel.center, find.text('CANCEL')), isTrue);
-    expect(_hits(tester, cancel.center, find.byType(PixelBottomNav)), isFalse);
+    final save = tester.getRect(find.text('Save Changes'));
+    expect(_hits(tester, save.center, find.text('Save Changes')), isTrue);
+    expect(_hits(tester, save.center, find.byType(AppCommandBar)), isFalse);
   });
 
   testWidgets('a sheet opened from a tab covers the navbar', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     final bar = _barRect(tester);
 
@@ -128,48 +195,219 @@ void main() {
     // sheet's barrier, not the navbar.
     for (final x in [bar.left + 20, bar.center.dx, bar.right - 20]) {
       expect(
-        _hits(tester, Offset(x, bar.center.dy), find.byType(PixelBottomNav)),
+        _hits(tester, Offset(x, bar.center.dy), find.byType(AppCommandBar)),
         isFalse,
         reason: 'x=$x',
       );
     }
   });
 
-  testWidgets('+ cannot stack a second sheet while one is open',
-      (tester) async {
+  testWidgets('+ opens the capture screen above the shell, once', (
+    tester,
+  ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     final addCenter = tester.getCenter(_addButton);
 
     await tester.tap(_addButton);
     await tester.pumpAndSettle();
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
+    expect(_addButton, findsNothing);
+
     await tester.tapAt(addCenter);
     await tester.pumpAndSettle();
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
 
-    expect(find.text('NEW TRANSACTION'), findsOneWidget);
+    final now = DateTime.now();
+    expect(_captureExtra, DateTime(now.year, now.month, now.day));
   });
 
-  testWidgets('a validation snackbar from the + sheet is shown above it',
-      (tester) async {
+  testWidgets('capture opened from History passes no start date', (
+    tester,
+  ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grid-cell-1')));
     await tester.pumpAndSettle();
 
     await tester.tap(_addButton);
     await tester.pumpAndSettle();
-    expect(find.text('NEW TRANSACTION'), findsOneWidget);
 
-    // Amount but no category → the form answers with a snackbar.
-    await tester.tap(find.text('+5K'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('SAVE TRANSACTION'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE TRANSACTION'));
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
+    expect(_captureExtra, isNull);
+  });
+
+  testWidgets('mode Form: + opens the entry sheet over the active tab', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs({'entry_mode': 'form'})));
     await tester.pumpAndSettle();
 
-    final message = find.text('Please select a category first');
-    expect(message, findsOneWidget);
-    expect(_hits(tester, tester.getCenter(message), message), isTrue);
+    await tester.tap(_addButton);
+    await _settleSheet(tester);
+
+    expect(find.byType(EntryFormSheet), findsOneWidget);
+    expect(find.text('CAPTURE STUB'), findsNothing);
+    final now = DateTime.now();
+    expect(
+      tester.widget<EntryFormSheet>(find.byType(EntryFormSheet)).initialDate,
+      DateTime(now.year, now.month, now.day),
+    );
+  });
+
+  testWidgets('mode Form from History follows the visible range', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs({'entry_mode': 'form'})));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grid-cell-1')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    container.read(rangeFilterProvider.notifier).state = RangeFilter(
+      unit: RangeUnit.month,
+      anchor: DateTime(2024, 3),
+    );
+
+    await tester.tap(_addButton);
+    await _settleSheet(tester);
+
+    expect(
+      tester.widget<EntryFormSheet>(find.byType(EntryFormSheet)).initialDate,
+      container.read(rangeFilterProvider).defaultEntryDate,
+    );
+  });
+
+  testWidgets('bento opens the grid with live numbers, a cell switches tab', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-grid')), findsOneWidget);
+    expect(find.text('Rp 100/day'), findsOneWidget);
+    expect(find.text('3 entries'), findsOneWidget);
+    expect(find.text('50% used'), findsOneWidget);
+    // No PIN set in this harness → no Lock app.
+    expect(find.text('Lock app (PIN)'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('grid-cell-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+    expect(find.text('edit ${AppRoutes.chart}'), findsOneWidget);
+  });
+
+  testWidgets('system back closes the grid without leaving the route', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+    expect(find.text('edit ${AppRoutes.dashboard}'), findsOneWidget);
+  });
+
+  testWidgets('a tap outside the grid closes it and is not passed on', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+
+    // The button under the scrim; hitting it would open the edit sheet.
+    await tester.tapAt(
+      tester.getCenter(find.text('edit ${AppRoutes.dashboard}')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+    expect(find.text('CANCEL'), findsNothing);
+  });
+
+  testWidgets('add from an open grid closes it and opens the capture screen', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+
+    await tester.tap(_addButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+    expect(find.text('CAPTURE STUB'), findsOneWidget);
+  });
+
+  testWidgets('all four tabs are reachable through the grid cells', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs()));
+    await tester.pumpAndSettle();
+
+    for (final entry in {
+      1: AppRoutes.transactions,
+      2: AppRoutes.chart,
+      3: AppRoutes.settings,
+      0: AppRoutes.dashboard,
+    }.entries) {
+      await tester.tap(_bento);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('grid-cell-${entry.key}')));
+      await tester.pumpAndSettle();
+      expect(find.text('edit ${entry.value}'), findsOneWidget);
+      expect(find.byKey(const Key('command-grid')), findsNothing);
+    }
+  });
+
+  testWidgets('Lock app locks the app and closes the grid', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs(), hasPin: true));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    expect(container.read(authControllerProvider), isA<AuthSignedIn>());
+
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lock app (PIN)'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(authControllerProvider), isA<AuthLocked>());
+    expect(find.byKey(const Key('command-grid')), findsNothing);
+  });
+
+  testWidgets('Lock app is not offered without a PIN', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs(), hasPin: false));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('command-grid')), findsOneWidget);
+    expect(find.text('Lock app (PIN)'), findsNothing);
   });
 }

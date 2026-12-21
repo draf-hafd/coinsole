@@ -9,7 +9,7 @@ void main() {
   tearDown(() => db.close());
 
   test('wipeAllData clears transactions, salary periods, accounts and '
-      'categories, then reseeds the 19 default categories', () async {
+      'categories, then reseeds the first run data', () async {
     await db.seedDefaultCategoriesIfEmpty();
     await db.into(db.salaryPeriods).insert(
           SalaryPeriodsCompanion.insert(
@@ -38,21 +38,27 @@ void main() {
           ),
         );
 
-    await db.wipeAllData();
+    await db.wipeAllData(today: DateTime(2026, 12, 21));
 
     expect(await db.select(db.savingsTargets).get(), isEmpty);
     expect(await db.select(db.budgets).get(), isEmpty);
     expect(await db.select(db.transactions).get(), isEmpty);
-    expect(await db.select(db.salaryPeriods).get(), isEmpty);
-    expect(await db.select(db.accounts).get(), isEmpty);
+    expect(
+      (await db.select(db.salaryPeriods).get()).single.name,
+      'Dec 2026',
+    );
+    expect((await db.select(db.accounts).get()).map((a) => a.name), [
+      'Cash',
+      'Bank',
+    ]);
     final cats = await db.select(db.categories).get();
-    expect(cats.length, 19);
+    expect(cats.length, 12);
   });
 
   test('wipeAllData works even when called on an already-empty database', () async {
     await db.wipeAllData();
 
     final cats = await db.select(db.categories).get();
-    expect(cats.length, 19);
+    expect(cats.length, 12);
   });
 }

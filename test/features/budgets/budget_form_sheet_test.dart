@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:coinsole/core/theme/app_color.dart';
-import 'package:coinsole/core/widgets/pixel_select_chip.dart';
+import 'package:coinsole/core/widgets/app_select_chip.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_model.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_pace.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
@@ -55,6 +55,7 @@ void main() {
     double width = 400,
     double savingsTarget = 0,
     double savedNet = 0,
+    Set<int> archived = const {},
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
@@ -74,11 +75,19 @@ void main() {
             (ref, periodId) async => periodId == 7 ? savingsTarget : 0,
           ),
           categoriesProvider.overrideWith(
-            (ref) async => const [
-              CategoryModel(id: 1, name: 'Transport', type: 'expense'),
-              CategoryModel(id: 2, name: 'Meal', type: 'expense'),
-              CategoryModel(id: 3, name: 'Salary', type: 'income'),
-              CategoryModel(id: 4, name: 'Coffee', type: 'expense'),
+            (ref) async => [
+              for (final (id, name, type) in const [
+                (1, 'Transport', 'expense'),
+                (2, 'Meal', 'expense'),
+                (3, 'Salary', 'income'),
+                (4, 'Coffee', 'expense'),
+              ])
+                CategoryModel(
+                  id: id,
+                  name: name,
+                  type: type,
+                  isArchived: archived.contains(id),
+                ),
             ],
           ),
           budgetsForPeriodProvider.overrideWith(
@@ -168,11 +177,11 @@ void main() {
 
   Finder chips(int categoryId) => find.descendant(
     of: find.byKey(ValueKey('budget-field-$categoryId')),
-    matching: find.byType(PixelSelectChip),
+    matching: find.byType(AppSelectChip),
   );
 
   String? selectedPace(WidgetTester tester, int categoryId) => tester
-      .widgetList<PixelSelectChip>(chips(categoryId))
+      .widgetList<AppSelectChip>(chips(categoryId))
       .where((c) => c.selected)
       .map((c) => c.label)
       .singleOrNull;
@@ -642,5 +651,26 @@ void main() {
       expect(find.textContaining('savings'), findsNothing);
       expect(find.textContaining('unbudgeted'), findsNothing);
     });
+  });
+
+  testWidgets('an archived category without a budget is not listed', (
+    tester,
+  ) async {
+    await open(tester, archived: {1});
+
+    expect(find.text('Transport'), findsNothing);
+    expect(find.text('Meal'), findsOneWidget);
+  });
+
+  testWidgets('saving keeps the budget of an archived category', (
+    tester,
+  ) async {
+    await open(tester, archived: {4});
+    expect(find.text('Coffee'), findsOneWidget);
+
+    await save(tester);
+
+    expect(controller().saved.single.$2, {2: 900000, 4: 300000});
+    expect(controller().savedPaces.single[4], BudgetPace.weekly);
   });
 }

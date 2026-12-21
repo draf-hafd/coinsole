@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
+import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
-import 'package:coinsole/core/widgets/pixel_amount_field.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_field_label.dart';
-import 'package:coinsole/core/widgets/pixel_snack_bar.dart';
+import 'package:coinsole/core/widgets/app_amount_field.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_snack_bar.dart';
+import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/controllers/salary_period_controller.dart';
 import 'package:pixelarticons/pixel.dart';
+
+/// Hasil sheet periode: `saved` bila tersimpan, `deleted` bila pengguna
+/// menekan tombol hapus di header (layar pemanggil menjalankan konfirmasi).
+enum SalaryPeriodFormResult { saved, deleted }
 
 class SalaryPeriodFormSheet extends ConsumerStatefulWidget {
   const SalaryPeriodFormSheet({super.key, this.existing});
@@ -20,11 +28,11 @@ class SalaryPeriodFormSheet extends ConsumerStatefulWidget {
 
   bool get isEditing => existing != null;
 
-  static Future<bool?> show(
+  static Future<SalaryPeriodFormResult?> show(
     BuildContext context, {
     SalaryPeriodModel? existing,
   }) {
-    return showPixelBottomSheet<bool>(
+    return showAppBottomSheet<SalaryPeriodFormResult>(
       context: context,
       builder: (_) => SalaryPeriodFormSheet(existing: existing),
     );
@@ -37,6 +45,7 @@ class SalaryPeriodFormSheet extends ConsumerStatefulWidget {
 
 class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
   final _dateFormat = DateFormat('yyyy-MM-dd');
+  final _displayFormat = DateFormat('d MMM yyyy');
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   late final AmountEditingController _amountController;
@@ -91,7 +100,7 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
     if (_end.isBefore(_start)) {
       ScaffoldMessenger.of(
         context,
-      ).showPixelSnackBar('End date must be after start date');
+      ).showAppSnackBar('End date must be after start date');
       return;
     }
     setState(() => _saving = true);
@@ -120,69 +129,121 @@ class _SalaryPeriodFormSheetState extends ConsumerState<SalaryPeriodFormSheet> {
         );
       }
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(SalaryPeriodFormResult.saved);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       final message = e is Failure ? e.message : 'Failed to save period';
-      messenger.showPixelSnackBar(message, isError: true);
+      messenger.showAppSnackBar(message, isError: true);
     }
+  }
+
+  /// Jumlah hari rentang yang sedang dipilih, plus ` · active` (emas) bila
+  /// rentang memuat hari ini.
+  Widget _daysLabel() {
+    final range = SalaryPeriodModel(
+      id: 0,
+      name: '',
+      startDate: _dateFormat.format(_start),
+      endDate: _dateFormat.format(_end),
+    );
+    final days = periodLengthDays(range);
+    final active = periodCovers(range, ref.watch(todayProvider));
+    final base = AppTextStyles.meta.copyWith(color: AppColors.textMuted);
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          TextSpan(text: days == 1 ? '1 day' : '$days days'),
+          if (active)
+            TextSpan(
+              text: ' · active',
+              style: base.copyWith(color: AppColors.primary),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return PixelBottomSheetFrame(
-      title: widget.isEditing ? 'EDIT SALARY PERIOD' : 'NEW SALARY PERIOD',
-      child: SingleChildScrollView(
-        padding: AppSpacing.form,
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const PixelFieldLabel('NAME'),
-              TextFormField(
-                controller: _nameController,
-                textCapitalization: TextCapitalization.words,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
-              ),
-              const SizedBox(height: AppSpacing.section),
-
-              const PixelFieldLabel('START DATE'),
-              _DateField(
-                value: _dateFormat.format(_start),
-                onTap: () => _pickDate(isStart: true),
-              ),
-              const SizedBox(height: AppSpacing.section),
-
-              const PixelFieldLabel('END DATE'),
-              _DateField(
-                value: _dateFormat.format(_end),
-                onTap: () => _pickDate(isStart: false),
-              ),
-              const SizedBox(height: AppSpacing.section),
-
-              const PixelFieldLabel('SALARY AMOUNT (OPTIONAL)'),
-              PixelAmountField(controller: _amountController),
-              const SizedBox(height: AppSpacing.s24),
-
-              PixelButton(
-                label: widget.isEditing ? 'SAVE CHANGES' : 'SAVE PERIOD',
-                isFullWidth: true,
-                isLoading: _saving,
-                onPressed: _saving ? null : _submit,
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              PixelButton(
-                label: 'CANCEL',
-                variant: PixelButtonVariant.secondary,
-                isFullWidth: true,
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
-              ),
-            ],
+    return AppBottomSheetFrame(
+      docked: true,
+      title: widget.isEditing ? 'Edit salary period' : 'New salary period',
+      trailing: widget.isEditing
+          ? AppSheetDeleteAction(
+              onPressed: _saving
+                  ? null
+                  : () => Navigator.of(
+                      context,
+                    ).pop(SalaryPeriodFormResult.deleted),
+            )
+          : null,
+      child: Form(
+        key: _formKey,
+        child: AppSheetFormBody(
+          cta: AppButton(
+            label: widget.isEditing ? 'Save changes' : 'Save period',
+            uppercase: false,
+            isFullWidth: true,
+            isLoading: _saving,
+            onPressed: _saving ? null : _submit,
           ),
+          children: [
+            const AppFieldLabel('NAME'),
+            TextFormField(
+              controller: _nameController,
+              autofocus: !widget.isEditing,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'e.g. January 2027',
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppFieldLabel('START DATE'),
+                      _DateField(
+                        value: _displayFormat.format(_start),
+                        onTap: () => _pickDate(isStart: true),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AppFieldLabel('END DATE'),
+                      _DateField(
+                        value: _displayFormat.format(_end),
+                        onTap: () => _pickDate(isStart: false),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Row(
+              children: [
+                const Expanded(child: AppFieldLabel('SALARY AMOUNT (OPTIONAL)')),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  child: _daysLabel(),
+                ),
+              ],
+            ),
+            AppAmountField(controller: _amountController),
+          ],
         ),
       ),
     );

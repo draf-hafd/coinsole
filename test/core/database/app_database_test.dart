@@ -9,21 +9,34 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
   tearDown(() => db.close());
 
-  test('seeds 19 default categories when empty', () async {
+  test('seeds 10 expense and 2 income categories when empty', () async {
     await db.seedDefaultCategoriesIfEmpty();
     final rows = await db.select(db.categories).get();
-    expect(rows.length, 19);
-    expect(rows.where((c) => c.type == 'income').length, 5);
-    expect(rows.where((c) => c.type == 'expense').length, 14);
+    expect(rows.length, 12);
+    expect(rows.where((c) => c.type == 'income').length, 2);
+    expect(rows.where((c) => c.type == 'expense').length, 10);
     expect(rows.first.color, startsWith('#'));
-    expect(rows.last.name, adminFeeCategoryName);
+    expect(rows.map((c) => c.name), [
+      'Housing & Household',
+      'Groceries',
+      'Meals & Snacks',
+      'Transport',
+      'Selfcare & Health',
+      'Shopping & Hobbies',
+      'Digital & Subscriptions',
+      'Family & Social',
+      'Other',
+      adminFeeCategoryName,
+      'Salary',
+      'Other Income',
+    ]);
   });
 
   test('seed is idempotent', () async {
     await db.seedDefaultCategoriesIfEmpty();
     await db.seedDefaultCategoriesIfEmpty();
     final rows = await db.select(db.categories).get();
-    expect(rows.length, 19);
+    expect(rows.length, 12);
   });
 
   test('adminFeeCategoryId returns the seeded Admin Fee category', () async {
@@ -32,7 +45,7 @@ void main() {
     final row = await (db.select(db.categories)..where((c) => c.id.equals(id)))
         .getSingle();
     expect(row.name, adminFeeCategoryName);
-    expect((await db.select(db.categories).get()).length, 19);
+    expect((await db.select(db.categories).get()).length, 12);
   });
 
   test('adminFeeCategoryId recreates the category when it was deleted',

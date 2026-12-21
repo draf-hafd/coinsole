@@ -7,10 +7,11 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_card.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
-import 'package:coinsole/core/widgets/pixel_expandable.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
+import 'package:coinsole/core/widgets/app_expandable.dart';
+import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_amount.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_form_sheet.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -29,7 +30,7 @@ class AccountsCard extends ConsumerWidget {
     final hidden = ref.watch(balanceHiddenProvider);
 
     if (async.hasError && !async.hasValue) {
-      return PixelErrorView(
+      return AppErrorView(
         failure: asFailure(async.error),
         onRetry: () => ref.invalidate(accountBalancesProvider),
         compact: true,
@@ -39,7 +40,7 @@ class AccountsCard extends ConsumerWidget {
     if (items == null) {
       return const SizedBox(
         width: double.infinity,
-        child: PixelCard(
+        child: AppCard(
           padding: AppSpacing.card,
           child: LinearProgressIndicator(),
         ),
@@ -56,12 +57,17 @@ class AccountsCard extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final (index, b) in active.indexed) ...[
-          if (index > 0) const Divider(height: 1, color: AppColors.border),
+          if (index > 0)
+            Divider(
+              height: 1,
+              color: collapsible ? AppColors.surfaceVariant : AppColors.border,
+            ),
           _AccountRow(
             name: b.account.name,
             color: AppColors.fromHex(b.account.color),
             balance: b.balance,
             hidden: hidden,
+            compact: collapsible,
             onTap: () =>
                 context.push(AppRoutes.accountDetailPath(b.account.id)),
           ),
@@ -69,42 +75,123 @@ class AccountsCard extends ConsumerWidget {
       ],
     );
 
+    if (collapsible) {
+      return SizedBox(
+        width: double.infinity,
+        child: AppCard(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SummaryRow(
+                count: active.length,
+                total: total,
+                hidden: hidden,
+                expanded: expanded,
+                onTap: () =>
+                    ref.read(accountsExpandedProvider.notifier).toggle(),
+              ),
+              AppExpandable(
+                expanded: !expanded,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s12),
+                  child: _ChipsRow(active: active),
+                ),
+              ),
+              AppExpandable(
+                expanded: expanded,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s8),
+                  child: rows,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: collapsible
-              ? [
-                  _SummaryRow(
-                    count: active.length,
-                    total: total,
-                    hidden: hidden,
-                    expanded: expanded,
-                    onTap: () =>
-                        ref.read(accountsExpandedProvider.notifier).toggle(),
-                  ),
-                  PixelExpandable(
-                    expanded: expanded,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Divider(height: 1, color: AppColors.border),
-                        rows,
-                      ],
-                    ),
-                  ),
-                ]
-              : [
-                  rows,
-                  const Divider(height: 1, color: AppColors.border),
-                  _AccountRow(
-                    name: 'Total',
-                    balance: total,
-                    hidden: hidden,
-                    bold: true,
-                  ),
-                ],
+          children: [
+            rows,
+            const Divider(height: 1, color: AppColors.border),
+            _AccountRow(
+              name: 'Total',
+              balance: total,
+              hidden: hidden,
+              bold: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Satu chip per rekening aktif; turun baris bila tidak muat.
+class _ChipsRow extends StatelessWidget {
+  const _ChipsRow({required this.active});
+
+  final List<AccountBalance> active;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) => SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: AppSpacing.s8,
+          runSpacing: AppSpacing.s8,
+          children: [
+            for (final b in active)
+              _AccountChip(
+                name: b.account.name,
+                color: AppColors.fromHex(b.account.color),
+                maxWidth: c.maxWidth,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountChip extends StatelessWidget {
+  const _AccountChip({
+    required this.name,
+    required this.color,
+    required this.maxWidth,
+  });
+
+  final String name;
+  final Color color;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Container(
+        height: 18,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(AppSizing.radiusCard),
+        ),
+        child: Align(
+          alignment: Alignment.center,
+          widthFactor: 1,
+          child: Text(
+            name.toLowerCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.meta.copyWith(color: color, height: 1),
+          ),
         ),
       ),
     );
@@ -130,46 +217,33 @@ class _SummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
-          vertical: AppSpacing.s12,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ACCOUNTS · $count',
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyNormal,
-                  ),
-                  const SizedBox(height: AppSpacing.s2),
-                  Text(
-                    'current balance',
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.captionMd,
-                  ),
-                ],
-              ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Accounts · $count',
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySecondary,
             ),
-            const SizedBox(width: AppSpacing.s8),
-            AccountAmount(value: total, hidden: hidden),
-            const SizedBox(width: AppSpacing.s4),
-            AnimatedRotation(
-              turns: expanded ? 0.5 : 0,
-              duration: PixelExpandable.duration,
-              curve: Curves.easeOut,
-              child: const Icon(
-                Pixel.chevrondown,
-                size: AppSizing.iconSm,
-                color: AppColors.textMuted,
-              ),
+          ),
+          const SizedBox(width: AppSpacing.s8),
+          AccountAmount(
+            value: total,
+            hidden: hidden,
+            style: AppTextStyles.bodyStrong,
+          ),
+          const SizedBox(width: AppSpacing.s4),
+          AnimatedRotation(
+            turns: expanded ? 0.5 : 0,
+            duration: AppExpandable.duration,
+            curve: Curves.easeOut,
+            child: const Icon(
+              Pixel.chevrondown,
+              size: AppSizing.iconSm,
+              color: AppColors.textMuted,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -183,6 +257,7 @@ class _AccountRow extends StatelessWidget {
     this.color,
     this.onTap,
     this.bold = false,
+    this.compact = false,
   });
 
   final String name;
@@ -191,20 +266,25 @@ class _AccountRow extends StatelessWidget {
   final Color? color;
   final VoidCallback? onTap;
   final bool bold;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
-          vertical: AppSpacing.s12,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 0 : AppSpacing.s16,
+          vertical: compact ? AppSpacing.s10 : AppSpacing.s12,
         ),
         child: Row(
           children: [
             if (color != null) ...[
-              Container(width: 10, height: 10, color: color),
+              Container(
+                width: compact ? 8 : 10,
+                height: compact ? 8 : 10,
+                color: color,
+              ),
               const SizedBox(width: AppSpacing.s8),
             ],
             Expanded(
@@ -215,7 +295,11 @@ class _AccountRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.s8),
-            AccountAmount(value: balance, hidden: hidden),
+            AccountAmount(
+              value: balance,
+              hidden: hidden,
+              style: compact ? AppTextStyles.bodyPrimary : null,
+            ),
             if (onTap != null) ...[
               const SizedBox(width: AppSpacing.s4),
               const Icon(
@@ -240,7 +324,7 @@ class _EmptyAccounts extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      child: PixelCard(
+      child: AppCard(
         padding: AppSpacing.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +336,7 @@ class _EmptyAccounts extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.section),
-            PixelButton(
+            AppButton(
               label: 'ADD ACCOUNT',
               icon: Pixel.plus,
               isFullWidth: true,

@@ -1,0 +1,45 @@
+## Context
+
+Lihat proposal.md. Inti baris dari 4A sudah ada: `LineEntryParser` (teks → `ParsedLine`), `LineEntryResolver` (`ResolveContext` dengan `startDate`, `lastAccountId`, `suggestedCategoryIds`, `userCategoryByLine`, `userAccountByLine` → `ResolvedSession` berisi baris, `readyCount`, `fixCount`, `net`), `TransactionsController.saveEntries(ResolvedSession)` → `LineSaveResult{saved, remaining, failureMessage}`, serta `TransactionService.suggestCategoryIds` / `latestNonTransferAccountId`. Tanggal awal tombol tambah dihitung `addTransactionInitialDate` (null berarti `rangeFilterProvider.defaultEntryDate`). Rujukan visual: `03_new_entries_main.png` dan `03b_new_entries_states.png` (lima keadaan: kosong, saran rekening, transfer tanpa tujuan, dropdown kategori, dialog tutup), `terminal-capture.spec.md`. Font IBM Plex Mono dibundel; keyboard sistem iOS dengan `keyboardAppearance: dark`.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Layar `new entries` yang dapat dipakai penuh dari mengetik sampai menyimpan, menutup, dan menyimpan sebagian.
+- Seluruh logika komposisi dan konversi chip berupa fungsi murni yang teruji; widget tipis.
+- Popover ber-anchor yang dapat dipakai ulang oleh `capture-assist`.
+
+**Non-Goals:**
+- Popover saran ketik, saran kategori/`> transfer` di baris pertama extra-keys, paste banyak baris (change `capture-assist`).
+- Restyle sheet edit (4C) dan perubahan `TransactionFormSheet`.
+- Perubahan aturan parser/resolver/simpan dari 4A selain satu fungsi ekstraksi kata rekening.
+
+## Decisions
+
+1. **Rute `/capture`** (`AppRoutes.capture`) sebagai `GoRoute` tingkat atas di luar shell (pola yang sama dengan sub-view Settings); `extra` berisi `DateTime?` tanggal awal. `_onAdd` di `AppShell` memanggil `context.push(AppRoutes.capture, extra: addTransactionInitialDate(...))`. Layar menghitung `startDate = extra ?? rangeFilterProvider.defaultEntryDate`. `TransactionFormSheet` tidak diubah.
+2. **Teks adalah satu-satunya sumber kebenaran (revisi dari uji manual).** `CaptureLine{id, text}`; tidak ada `fromAccountId`/`toAccountId`/`accountId`/`categoryId` tersembunyi. Rekening dan kategori diturunkan dari teks oleh `LineEntryParser` (rekening sejak 4A; kategori ditambah di change ini) dan hanya diwarnai di tempatnya. Alasan: pengalaman mengetik harus seamless seperti terminal atau IDE; kata yang diketik tidak boleh hilang, pindah, atau berubah menjadi widget. Konsekuensi: `composeLineText`, `extractChipWord`, pengupasan chip pada Backspace, dan pilihan per-baris di state dihapus.
+3. **Tidak ada komposisi:** teks field langsung diberikan ke `LineEntryParser.parse(text, today, accounts, categories)`. Parser menerima `categories` (alias nama penuh dan kata unik, per jenis) dan mengembalikan, selain nilai baris, daftar sorotan `highlights: List<({int start, int end, HighlightKind kind, int? id})>` (rekening, kategori) terhadap teks asli untuk pewarnaan.
+4. **Tombol menulis teks:** `applyPick(lineText, selection, kind, name)` (fungsi murni) menggantikan kata sejenis yang sudah dikenali (rentang dari `highlights`) atau menyisipkan nama di posisi kursor dengan spasi pemisah; dipakai oleh ketuk saran maupun pilihan dari daftar. Nama ditulis sebagaimana tersimpan (mis. `BCA`, `Groceries`).
+5. **Alur data satu arah:** `CaptureController` (`AutoDisposeFamilyNotifier<CaptureState, DateTime>`) menyimpan `lines`, `session` (`ResolvedSession`), `focusedLineId`, `suggested` (peta kunci→id), `banner`, `saving`. Tiap perubahan (ketik, pilih chip, token) → `_recompute()`: komposisi semua baris → parse → minta saran (`suggestionRequests` → `service.suggestCategoryIds`, hasil di-cache per kunci; hasil asinkron memicu `_recompute` lagi) → `resolve`. Widget hanya membaca `session` dan `lines`.
+5a. **Rekening terakhir** diambil sekali saat controller dibuat (`latestNonTransferAccountId`) dan disimpan di state.
+6. **Field per baris.** Tiap baris adalah `TextField` satu baris dengan `TextEditingController` dan `FocusNode` milik widget baris (dipetakan lewat `id`), `onChanged` → controller. Enter (`onSubmitted`/`textInputAction: newline` dengan `onSubmitted`) membuat baris baru. Untuk mendeteksi Backspace di baris kosong pada keyboard sentuh, setiap field diawali karakter penjaga `\u200B` yang tidak terlihat (dibuang saat menyimpan ke state); bila field menjadi kosong sepenuhnya, itu dianggap Backspace di baris kosong. Penjaga mengikuti kursor (seleksi dijepit setelah penjaga). Risiko: perilaku iOS; mitigasi di bagian Risks.
+7. **Tampilan baris (revisi):** `Row[ Expanded(TextField dengan sorotan), status ]`; tidak ada `Row` chip atau teks pilihan terpisah. Pewarnaan lewat `TextEditingController.buildTextSpan` (sudah dipakai untuk karakter penjaga) yang membuat `TextSpan` per rentang `highlights`; baris tanggal tetap `Row[teks emas, garis emas, keterangan tanggal]`. Baris bermasalah diberi border merah tipis di atas dan bawah. `CaptureColoredText` dan penataan pilihan di bawah teks dihapus.
+8. **Warna sorotan:** helper `readableOn` terhadap latar editor (abu `textSecondary` bila tanpa warna); nominal, penanda, dan kata lain netral; `>` dan judul tanggal emas.
+9. **Tombol pilihan di extra-keys dan `CapturePopover`:** baris 1 extra-keys memuat `CapturePickerButtons` (kiri) dan `SAVE (N)` (kanan, lebar tetap); tombol menampilkan nilai terpilih dalam warnanya atau petunjuk (`account`, `category`, `from`, `to`), kontekstual pada baris berfokus (entri: rekening + kategori; transfer: asal + tujuan; baris kosong tanpa pilihan atau baris tanggal: nonaktif). Daftar dibuka dengan `CapturePopover` yang di-anchor ke bar (membuka ke atas, lebar bar, tinggi dijepit di atas keyboard) lewat `LayerLink` + `CompositedTransformFollower` di `OverlayPortal` dan `TapRegion` untuk menutup; isi daftar = `CapturePickerList` (item berwarna, penanda `suggested`, catatan kaki `Remembered for 'x' (-)` bila ada saran). Popover tetap generik (anchor boleh baris) agar `capture-assist` memakainya untuk saran ketik. Status `pick cat` dapat diketuk: memfokuskan baris lalu membuka daftar kategori.
+10. **Daftar kategori:** sumber `categoriesProvider`; filter menurut jenis baris (`type == jenis || both`), tanpa Admin Fee (`adminFeeCategoryName`), urutan: saran paling atas lalu nama.
+11. **Simpan dan sisa:** `controller.save()` memanggil `transactionsControllerProvider.notifier.saveEntries(session)`; bila `saved > 0` dan tidak ada sisa → pop + snackbar `N transactions saved` (lewat `showAppSnackBar` pada `ScaffoldMessenger` akar); bila ada sisa → bangun ulang `lines` hanya dari baris bermasalah beserta judul tanggal yang masih punya baris sisa di bawahnya (dan judul tidak valid), buang baris kosong dan baris tersimpan, tampilkan banner; bila `isFailure` → isi tidak berubah, snackbar error.
+12. **Tutup:** `PopScope(canPop: terhitung == 0)` + dialog `showAppConfirm` (`Keep editing` / `Discard` merah, pesan dengan jumlah siap dan perlu diperbaiki); `×` memanggil `maybePop`.
+13. **Tata letak:** `Scaffold(resizeToAvoidBottomInset: true)` dengan `Column[Header, Preview, Expanded(Editor), ExtraKeys]` sehingga extra-keys otomatis berada di atas keyboard. Preview dibatasi tinggi (~192) dan `ListView` dengan gulir otomatis ke akhir saat jumlah baris berubah.
+14. **Token extra-keys** adalah fungsi murni `applyToken(CaptureLine, TextSelection, Token)` → teks + kursor baru (penanda jenis diganti, `>`/`adm`/`k`/`jt` disisipkan di kursor); `+date` dan `TAB` adalah aksi controller.
+
+## Risks / Trade-offs
+
+- **Backspace di baris kosong pada iOS:** karakter penjaga adalah trik yang pernah rapuh; test widget memakai `enterText('')` sehingga tidak membuktikan perilaku keyboard asli. Mitigasi: spike singkat di simulator pada tugas 3.2 (hasil dilaporkan ke techlead); cadangan bila gagal: tombol `⌫` baris pada extra-keys.
+- **Kategori dikenali dari teks** dapat salah mengenali kata deskripsi yang kebetulan sama dengan nama kategori (mis. `bayar transport`); aturan (bukan kata pertama, hanya jenis yang cocok) meredam ini, dan pengguna dapat menyunting teks karena tidak ada status tersembunyi.
+- **Layout baris dan baris pertama extra-keys** pada layar 320 poin padat; teks pilihan dan tombol pilihan menyusut dengan elipsis, `SAVE` berlebar tetap, dan status tetap terlihat; wajib diuji pada lebar nyata 320 dan 390 (pelajaran chip Accounts).
+- **Hasil saran kategori asinkron** dapat tiba setelah ketikan berikutnya; `_recompute` idempoten sehingga hasil yang telat tetap konsisten.
+- **Ukuran change besar:** dipecah menjadi tiga grup bertahap (logika, widget, perakitan) dengan laporan per grup.
+
+## Revisi 2 (uji manual): teks sebagai sumber kebenaran
+
+Masukan uji manual: kata rekening menghilang saat spasi dan rekening/kategori tampil terpisah dari teks, sehingga tidak terasa seperti mengetik di terminal atau IDE. Keputusan: semua yang tampil di baris adalah teks yang dapat disunting; rekening dan kategori hanya sorotan warna pada kata yang dikenali; tombol di extra-keys menulis teks seperti `k`, `jt`, dan `adm`. Dampak ke 4A: parser mengenali kategori dan mengekspos sorotan, resolver mode eksplisit memakai kategori dari teks, tanpa perubahan pada perilaku bawaan 4A.

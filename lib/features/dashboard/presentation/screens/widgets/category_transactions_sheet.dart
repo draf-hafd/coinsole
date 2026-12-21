@@ -4,9 +4,9 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
-import 'package:coinsole/core/widgets/pixel_bottom_sheet.dart';
-import 'package:coinsole/core/widgets/pixel_button.dart';
-import 'package:coinsole/core/widgets/pixel_error_view.dart';
+import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_button.dart';
+import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/dashboard/presentation/controllers/category_transactions_controller.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_list_item.dart';
@@ -28,7 +28,7 @@ class CategoryTransactionsSheet extends ConsumerStatefulWidget {
     required int categoryId,
     required String categoryName,
   }) {
-    return showPixelBottomSheet<void>(
+    return showAppBottomSheet<void>(
       context: context,
       builder: (_) => CategoryTransactionsSheet(
         categoryId: categoryId,
@@ -66,10 +66,10 @@ class _CategoryTransactionsSheetState
       categoryTransactionsControllerProvider(widget.categoryId),
     );
 
-    return PixelBottomSheetFrame(
+    return AppBottomSheetFrame(
       title: widget.categoryName.toUpperCase(),
       child: switch (async) {
-        AsyncValue(:final error?) when !async.hasValue => PixelErrorView(
+        AsyncValue(:final error?) when !async.hasValue => AppErrorView(
           failure: asFailure(error),
           onRetry: () => ref.invalidate(
             categoryTransactionsControllerProvider(widget.categoryId),
@@ -105,10 +105,10 @@ class _CategoryTransactionsSheetState
               AppSpacing.s16,
               AppSpacing.s8,
             ),
-            child: PixelButton(
+            child: AppButton(
               label: 'LOAD MORE',
               icon: Pixel.chevrondown,
-              variant: PixelButtonVariant.secondary,
+              variant: AppButtonVariant.secondary,
               isFullWidth: true,
               isLoading: _loadingMore,
               onPressed: _loadingMore ? null : _loadMore,
