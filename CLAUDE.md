@@ -121,7 +121,7 @@ lib/
 │   ├── backup/         ← Google Sheets backup/restore + auto-backup
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
 │   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
-│   ├── chart/
+│   ├── chart/          ← layar Chart: header + `ChartRangeDropdown`, hero Net Cashflow (`ChartHero`), `ChartCard` (Line/Bar + inspect strip), `ChartBreakdownCard` (Account/Category); fungsi murni di `application/services/chart_math.dart`
 │   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka yang membuka sheet docked `Select period` (kartu mode cepat, chip tahun menurun, daftar periode terbaru dulu dengan nominal gaji ringkas, `Manage` → `/settings/salary-periods`; tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`; kartu Accounts, Budget, dan Recent berbentuk panel datar padding 16 dengan judul di dalam kartu (`Accounts · N` + chip rekening huruf kecil bertinta warna rekening saat terlipat, `Budget · N` + `Edit ›` dengan bar `AppDitherBar`, `RECENT` + `History ›` + garis putus-putus struk); baris Recent = `RecentTransactionRow`, judul/subjudul/nominal dibagi dengan `TransactionListItem` lewat fungsi murni `transaction_display.dart` (`transactions/presentation/screens/widgets/`)
 │   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
 │   ├── settings/
@@ -347,18 +347,29 @@ class CategorySummary {
 ### ChartData
 ```dart
 class ChartData {
-  final List<String> labels;
+  final List<String> labels;     // 'Mon'..'Sun' (week), 'W1'.. (month/period), 'Jan'..'Dec' (year)
+  final List<String> captions;   // keterangan bucket untuk inspect strip: 'Thu, 18 Dec', '2–8 Dec', 'Nov 2026'
+  final List<ChartBucketRange> ranges; // (start, end) tiap bucket
   final List<double> income;
   final List<double> expense;
 
-  const ChartData({
-    required this.labels,
-    required this.income,
-    required this.expense,
-  });
-
   bool get isEmpty => labels.isEmpty;
+  bool get hasActivity => totalIncome > 0 || totalExpense > 0;
   double get maxValue => [...income, ...expense].fold(0.0, (a, b) => a > b ? a : b);
+  double get net => totalIncome - totalExpense;
+}
+```
+
+### CategoryExpense (chart — pengeluaran per kategori)
+```dart
+class CategoryExpense {
+  final int? categoryId;  // null = pengeluaran tanpa kategori ("No category")
+  final String name;
+  final String? colorHex;
+  final double total;
+  final double percentage;
+
+  bool get hasCategory => categoryId != null;
 }
 ```
 
@@ -539,3 +550,5 @@ Catatan: kalau `salaryPeriodId` tidak match periode manapun, `TransactionDao`/`S
 **Layar History (`TransactionScreen`).** Hanya merakit widget di `transactions/presentation/screens/widgets/history/`; margin horizontal `historyMargin` 22 (lokal, sama dengan Home). Urutan: `HistoryHeader` (judul `History`, ikon cari 34 x 34 berarea ketuk 44 yang berbingkai emas saat pencarian terbuka, `HistoryRangeDropdown`), slot `history-heatmap-slot` berisi `HistoryHeatmapCard` (kosong selama pencarian terbuka), lalu `HistorySearchBar` + `HistoryTypeChips` bila pencarian terbuka, lalu `HistoryNavRow` (`‹ rentang ›` + net) atau `HistorySearchSummary` saat mencari, lalu `HistoryList`. *Rentang:* `rangeFilterProvider` bawaan periode gaji berjalan (`activePeriodFor`) atau `RangeFilter.now(month)` bila tidak ada; karena periode dimuat asinkron, bawaan diterapkan sekali setelah `salaryPeriodProvider` selesai dan hanya bila pengguna belum mengubah rentang (daftar menampilkan skeleton sampai periode siap). Bawaan ini memengaruhi `defaultEntryDate` (tanggal awal prompt tambah dari tab History). `HistoryRangeDropdown` memakai `CapturePopover` (Day, Week, Month, Year, All, Period; `Period` = periode berjalan, selain itu yang terbaru). Label baris navigasi untuk periode gaji adalah rentang tanggal (`25 Nov – 24 Dec`), bukan nama periode; panah Period memakai daftar periode, All tanpa panah. *Total penuh:* net rentang dari `rangeTotalsProvider` (`TransactionDao.getTotals`) dan total tiap kartu hari dari `dayTotalsProvider(dayTotalsKey(dates))` (`getDayTotals`, satu query `GROUP BY`), keduanya hanya `income`/`expense` (transfer dan adjustment tidak dihitung), mengikuti `transactionsRevisionProvider`, tidak bergantung halaman yang termuat. `DayTotals.of` hanya dipakai sebagai cadangan sementara dan untuk ringkasan hasil pencarian. *Pencarian:* `historySearchOpenProvider`, `transactionSearchProvider` (debounce 300 ms), `historyTypeFilterProvider` (`all`/`expense`/`income`/`transfer`); `TransactionsController` memuat seluruh rentang dan menyaring di klien bila ada teks atau chip jenis bukan `all`. Menekan ikon cari saat terbuka menutup bar dan mengosongkan teks dan chip (`toggleHistorySearch`). Hasil dalam satu kartu `SEARCH RESULTS · "kata"` dengan tanggal singkat pada judul baris. *Baris dan geser hapus:* `HistoryRow` (titik 6 x 6 warna kategori, nominal bertanda tanpa `Rp`, transfer `→ nominal`), `HistorySwipeRow` (`Dismissible` ke kiri, slot `Delete` 78 x 44 `dangerBg`/`dangerBorder`, baris terangkat `liftedRow`), konfirmasi lewat `confirmHistoryDelete` (`showAppConfirm` dengan `HistoryDeletePreview` mini struk). `history_actions.dart` menjaga perilaku lama: ketuk baris membuka sheet edit, `adjustment` langsung konfirmasi hapus, baris biaya admin membuka transfer induknya.
 
 **Heatmap History (`HistoryHeatmapCard`).** Kartu `SPEND INTENSITY` di slot heatmap: grid 7 baris (Senin sampai Minggu) kali 16 kolom minggu, digambar satu `CustomPaint` (`HeatmapPainter`, gaya label diturunkan dari `DefaultTextStyle` agar memakai IBMPlexMono) dengan ketukan dipetakan lewat `heatmapCellAt` per pitch (kotak + 4), bukan per kotak. Ukuran kotak `heatmapCellSize` = floor((lebar dalam − 22 − 15 x 4) / 16) dibatasi 8..14 (14 di lebar 390, 10 di 320), sehingga 16 kolom selalu terlihat. Aturan murni di `application/services/spend_heatmap.dart`: `heatmapWindow` (Senin 15 minggu sebelum Senin minggu ini, tidak mengikuti rentang), `heatmapLevel` (0 untuk Rp 0; <50% = 1; <100% = 2; sampai 200% = 3; selebihnya 4; rata-rata nol = semua 0), `heatmapAverage` (total expense jendela / jumlah hari belanja, yaitu hari dengan expense > 0; nol bila tidak ada), `heatmapMultiple`, `heatmapMonthLabels`. Data lewat `TransactionDao.getDailyExpense` (expense saja) dan `spendHeatmapProvider` (`todayProvider` + `transactionsRevisionProvider`); hari setelah hari ini tidak digambar. *Day Mode:* mengetuk hari menulis `RangeFilter(unit: day, anchor: tanggal)` ke `rangeFilterProvider` (mekanisme rentang yang sama dengan dropdown `Day`); `HistoryNavRow` memakai `EEE, d MMM yyyy` dan `N tx · -total` dari `dayTotalsProvider` (`DayTotals.count` menghitung semua baris hari itu, termasuk transfer dan biaya admin; total hanya expense), legenda kiri `Avg -450k/spend day` (`Avg 0/spend day` tanpa belanja) dan berganti `-600k · 1.3× avg` (netral), bingkai putih 1,5 pada hari aktif selama masih di jendela, dan daftar kosong menampilkan `No-spend day` (kecuali saat mencari). Keluar dari Day Mode lewat dropdown rentang.
+
+**Layar Chart (`ChartScreen`).** Hanya merakit widget di `chart/presentation/screens/widgets/`; margin horizontal `chartMargin` 22 (lokal, sama dengan Home/History). Urutan: `ChartHeader` (judul `Chart` + `ChartRangeDropdown`: `CapturePopover` Week/Month/Year/Period, chevron berbalik saat terbuka), `ChartHero` (`NET CASHFLOW · <rentang>`, persentase `chartSaveLabel` = `N% saved` hijau / `overspent` merah / tanpa label bila pemasukan nol, net bertanda, `AppReceiptDash`, ledger Income/Expense nominal penuh; panah `‹ ›` periode hanya pada Period, daftar periode terurut), `ChartCard` (legenda `In`/`Out`, `ChartToggle` `Line | Bar` emas, `ChartInspectStrip`, `ChartPlot`), lalu `ChartBreakdownCard` (`ChartToggle` `Account | Category` abu `surfaceVariant`, baris `AppDitherBar` berwarna data, `Rp ` + `compactBare`, persentase satu desimal berformat titik). *Rentang:* `chartFilterProvider` bawaan periode berjalan (`activePeriodFor`) atau bulan bila tidak ada, diterapkan sekali setelah `salaryPeriodProvider` siap dan hanya bila pengguna belum mengubahnya. *Bucket* (`ChartDao`): Week harian, Month dan Period mingguan sejak tanggal awal rentang (`W1`.., bucket terakhir dipotong), Year bulanan; tiap bucket punya `captions` dan `ranges`. *Seleksi:* tooltip bawaan `fl_chart` dimatikan; ketukan/geser horizontal dipetakan ke bucket lewat `chartBucketAt` (slot sama lebar), disimpan di `chartSelectedBucketProvider` (null = `chartInitialBucket`: bucket berisi hari ini, selain itu terakhir; direset saat rentang berganti) dan disorot `ChartHighlightPainter` (garis tipis untuk Line, kotak untuk Bar). Sumbu: `chartAxisTicks` (empat tick kelipatan 1/2/4/5/10 x 10^n, label `compactBare` satu baris), sumbu X menipis lewat `chartLabelEvery`. Rentang tanpa transaksi: hero tetap tampil (agar panah periode tetap bisa dipakai) dan kartu diganti `No data for this range.`; kartu rincian disembunyikan bila tidak ada pengeluaran sama sekali.

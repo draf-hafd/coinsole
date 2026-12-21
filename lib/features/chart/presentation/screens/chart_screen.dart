@@ -7,10 +7,10 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
-import 'package:coinsole/features/chart/presentation/screens/widgets/chart_filter_bar.dart';
-import 'package:coinsole/features/chart/presentation/screens/widgets/chart_summary_row.dart';
-import 'package:coinsole/features/chart/presentation/screens/widgets/income_expense_chart.dart';
-import 'package:coinsole/features/chart/presentation/screens/widgets/expense_by_account_card.dart';
+import 'package:coinsole/features/chart/presentation/screens/widgets/chart_breakdown_card.dart';
+import 'package:coinsole/features/chart/presentation/screens/widgets/chart_card.dart';
+import 'package:coinsole/features/chart/presentation/screens/widgets/chart_header.dart';
+import 'package:coinsole/features/chart/presentation/screens/widgets/chart_hero.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -27,25 +27,15 @@ class ChartScreen extends ConsumerWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: AppSpacing.section),
-            Padding(
-              padding: AppSpacing.card,
-              child: Text('CHART', style: AppTextStyles.displayMedium),
-            ),
-            const SizedBox(height: AppSpacing.section),
-            const ChartFilterBar(),
-            Padding(
-              padding: AppSpacing.card,
-              child: Divider(color: AppColors.border, thickness: 1),
-            ),
-            Expanded(child: _chartBody(context, chartAsync, ref)),
+            const ChartHeader(),
+            Expanded(child: _body(context, chartAsync, ref)),
           ],
         ),
       ),
     );
   }
 
-  Widget _chartBody(
+  Widget _body(
     BuildContext context,
     AsyncValue<ChartData> chartAsync,
     WidgetRef ref,
@@ -57,32 +47,30 @@ class ChartScreen extends ConsumerWidget {
         fill: true,
       );
     }
+    final data = chartAsync.valueOrNull;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.s16,
-        0,
-        AppSpacing.s16,
+        chartMargin,
+        4,
+        chartMargin,
         AppSpacing.bottomInset(context),
       ),
-      child: _chartSection(chartAsync),
-    );
-  }
-
-  Widget _chartSection(AsyncValue<ChartData> chartAsync) {
-    final data = chartAsync.valueOrNull;
-    if (chartAsync.isLoading && data == null) {
-      return const _ChartLoading();
-    }
-    if (data == null || data.isEmpty) {
-      return const _CardMessage('No data for this range.');
-    }
-    return Column(
-      children: [
-        ChartSummaryRow(data: data),
-        const SizedBox(height: AppSpacing.section),
-        IncomeExpenseChart(data: data),
-        const ExpenseByAccountSection(),
-      ],
+      child: data == null
+          ? const _ChartLoading()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ChartHero(data: data),
+                const SizedBox(height: 16),
+                if (!data.hasActivity)
+                  const _CardMessage('No data for this range.')
+                else ...[
+                  ChartCard(data: data),
+                  const SizedBox(height: 16),
+                  const ChartBreakdownCard(),
+                ],
+              ],
+            ),
     );
   }
 }
@@ -90,40 +78,55 @@ class ChartScreen extends ConsumerWidget {
 class _ChartLoading extends StatelessWidget {
   const _ChartLoading();
 
-  static const _bars = <double>[40, 70, 30, 85, 55, 75, 45, 60];
+  @override
+  Widget build(BuildContext context) {
+    return const Skeletonizer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SkeletonHero(),
+          SizedBox(height: 16),
+          _SkeletonCard(height: 220),
+          SizedBox(height: 16),
+          _SkeletonCard(height: 160),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonHero extends StatelessWidget {
+  const _SkeletonHero();
 
   @override
   Widget build(BuildContext context) {
-    const placeholder = ChartData(
-      labels: ['', '', ''],
-      income: [1500000],
-      expense: [900000],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Text('NET CASHFLOW · PERIOD', style: AppTextStyles.meta),
+        const SizedBox(height: 8),
+        Text('+Rp 0.000.000', style: AppTextStyles.net),
+        const SizedBox(height: 14),
+        Text('Income', style: AppTextStyles.bodyPrimary),
+        const SizedBox(height: 8),
+        Text('Expense', style: AppTextStyles.bodyPrimary),
+      ],
     );
+  }
+}
 
-    return Skeletonizer(
-      child: Column(
-        children: [
-          ChartSummaryRow(data: placeholder),
-          const SizedBox(height: AppSpacing.section),
-          AppCard(
-            padding: AppSpacing.card,
-            child: SizedBox(
-              height: 220,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final h in _bars)
-                    Container(
-                      width: 18,
-                      height: 30 + h * 1.6,
-                      color: AppColors.surfaceVariant,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: SizedBox(
+        height: height,
+        child: const ColoredBox(color: AppColors.surfaceVariant),
       ),
     );
   }
@@ -137,12 +140,14 @@ class _CardMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: AppSpacing.card,
+      padding: const EdgeInsets.all(16),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
           text,
-          style: AppTextStyles.bodyNormal.copyWith(color: AppColors.textMuted),
+          style: AppTextStyles.bodySecondary.copyWith(
+            color: AppColors.textMuted,
+          ),
         ),
       ),
     );
