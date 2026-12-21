@@ -48,6 +48,47 @@ const _v5BudgetsTable =
     '"amount" REAL NOT NULL, "pace" TEXT NOT NULL DEFAULT \'none\', '
     'PRIMARY KEY ("id"), UNIQUE ("period_id", "category_id"))';
 
+AppDatabase _openV6() {
+  return AppDatabase.forTesting(
+    NativeDatabase.memory(
+      setup: (raw) {
+        for (final sql in _v2Schema) {
+          raw.execute(sql);
+        }
+        raw.execute(
+          'ALTER TABLE "accounts" '
+          'ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0',
+        );
+        raw.execute(
+          'ALTER TABLE "accounts" '
+          'ADD COLUMN "is_savings" INTEGER NOT NULL DEFAULT 0 '
+          'CHECK ("is_savings" IN (0, 1))',
+        );
+        raw.execute(_v5BudgetsTable);
+        raw.execute(
+          'CREATE TABLE "savings_targets" ("period_id" INTEGER NOT NULL, '
+          '"amount" REAL NOT NULL, PRIMARY KEY ("period_id"))',
+        );
+        raw.execute(
+          "INSERT INTO categories (id, name, color, type) "
+          "VALUES (1, 'Food', '#111111', 'expense')",
+        );
+        raw.execute(
+          "INSERT INTO budgets (id, period_id, category_id, amount, pace) "
+          "VALUES (1, 4, 1, 900000, 'none'), (2, 4, 77, 100000, 'none')",
+        );
+        raw.execute(
+          "INSERT INTO transactions (id, transaction_date, transaction_type, "
+          "amount, category_id) VALUES "
+          "(1, '2026-11-26', 'expense', 30000, 1), "
+          "(2, '2026-11-27', 'expense', 45000, 77)",
+        );
+        raw.execute('PRAGMA user_version = 6');
+      },
+    ),
+  );
+}
+
 AppDatabase _openV5() {
   return AppDatabase.forTesting(
     NativeDatabase.memory(
@@ -60,6 +101,10 @@ AppDatabase _openV5() {
           'ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0',
         );
         raw.execute(_v5BudgetsTable);
+        raw.execute(
+          "INSERT INTO categories (id, name, color, type) "
+          "VALUES (9, 'Meal', '#111111', 'expense')",
+        );
         raw.execute(
           "INSERT INTO salary_periods "
           "(id, name, start_date, end_date, salary_amount) "
@@ -98,6 +143,10 @@ AppDatabase _openV4() {
           'ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0',
         );
         raw.execute(_v4BudgetsTable);
+        raw.execute(
+          "INSERT INTO categories (id, name, color, type) VALUES "
+          "(9, 'Meal', '#111111', 'expense'), (3, 'Coffee', NULL, 'expense')",
+        );
         raw.execute(
           "INSERT INTO salary_periods "
           "(id, name, start_date, end_date, salary_amount) "
@@ -383,5 +432,33 @@ void main() {
           );
       expect((await db.select(db.savingsTargets).getSingle()).amount, 1000000);
     }
+  });
+
+  test('v1, v2 and v6 upgrade to 7 with every category active', () async {
+    for (final db in [
+      _openV1(withCategories: true),
+      _openV2(),
+      _openV6(),
+    ]) {
+      addTearDown(db.close);
+      final cats = await db.select(db.categories).get();
+      expect(cats, isNotEmpty);
+      expect(cats.every((c) => !c.isArchived), isTrue);
+      expect(db.schemaVersion, 7);
+    }
+  });
+
+  test('upgrading to 7 clears missing categories and keeps the amounts',
+      () async {
+    final db = _openV6();
+    addTearDown(db.close);
+
+    final txs = await (db.select(db.transactions)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    expect(txs.map((t) => (t.id, t.amount, t.categoryId)),
+        [(1, 30000.0, 1), (2, 45000.0, null)]);
+    final budgets = await db.select(db.budgets).get();
+    expect(budgets.map((b) => b.categoryId), [1]);
   });
 }

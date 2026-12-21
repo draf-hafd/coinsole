@@ -79,7 +79,7 @@ lib/
 │   ├── cache/
 │   │   └── cache_store.dart        ← wrapper shared_preferences (metadata lokal, bukan cache API)
 │   ├── database/
-│   │   ├── app_database.dart       ← Drift database + DAO registrations (schemaVersion 6: v1→v2 rekening, v2→v3 urutan rekening, v3→v4 budgets, v4→v5 pace budget, v5→v6 rekening tabungan + target tabungan)
+│   │   ├── app_database.dart       ← Drift database + DAO registrations (schemaVersion 7: v1→v2 rekening, v2→v3 urutan rekening, v3→v4 budgets, v4→v5 pace budget, v5→v6 rekening tabungan + target tabungan, v6→v7 arsip kategori + pembersihan `category_id`/budget yatim)
 │   │   ├── tables.dart             ← definisi tabel: Categories, SalaryPeriods, Transactions, Accounts, Budgets, SavingsTargets
 │   │   └── default_categories.dart ← seed 12 kategori default (termasuk Admin Fee)
 │   ├── error/
@@ -106,7 +106,7 @@ lib/
 │       ├── app_list_section.dart   ← `AppListSection`; label seksi kapital + `trailing` opsional + child
 │       ├── app_list_card.dart      ← `AppListCard`; kartu daftar dengan pemisah 1px `surfaceVariant` inset 16/16 + opsi `borderColor`
 │       ├── app_segmented_filter.dart ← `AppSegmentedFilter<T>`; filter tersegmentasi 30px (`surfaceVariant`/`primary` saat aktif)
-│       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `inset` untuk tombol Backup), umpan balik tekan lewat warna
+│       ├── app_button.dart         ← 9 varian datar (tanpa bayangan; termasuk `accent` dan `surface` untuk tombol Backup), umpan balik tekan lewat warna
 │       ├── app_toggle.dart         ← toggle on/off (pengganti Switch), area sentuh 44x44
 │       ├── app_dither_bar.dart     ← bar progres dither Bayer (tinggi 8; geometri murni `ditherCells`; parameter `marker` 0..1 opsional menambah garis 2 x 12 `textPrimary` dan membuat tinggi 12, dipakai penanda pace budget)
 │       ├── app_receipt_dash.dart   ← `AppReceiptDash`; garis putus-putus struk (dash 4, jarak 4, tebal 1, `receiptDash`, key `receipt-dash`), dipakai kartu RECENT Home dan kartu hari History
@@ -120,7 +120,7 @@ lib/
 │   ├── auth/           ← PIN lock (local app lock) + Google sign-in (untuk backup)
 │   ├── backup/         ← Google Sheets backup/restore + auto-backup
 │   ├── budgets/        ← budget per kategori per periode gaji, target tabungan, sisa per hari
-│   ├── categories/     ← kategori + deteksi kategori sistem (`domain/system_category.dart`)
+│   ├── categories/     ← kategori (arsip atau hapus, `Restore`) + deteksi kategori sistem (`domain/system_category.dart`)
 │   ├── chart/          ← layar Chart: header + `ChartRangeDropdown`, hero Net Cashflow (`ChartHero`), `ChartCard` (Line/Bar + inspect strip), `ChartBreakdownCard` (Account/Category); fungsi murni di `application/services/chart_math.dart`
 │   ├── dashboard/      ← Home: header `~$ coinsole.log` + `PeriodSelector` terbuka yang membuka sheet docked `Select period` (kartu mode cepat, chip tahun menurun, daftar periode terbaru dulu dengan nominal gaji ringkas, `Manage` → `/settings/salary-periods`; tanpa tombol kunci; Lock App ada di Settings dan grid bento), margin horizontal Home `homeMargin` 22 (lokal di `DashboardScreen`, `AppSpacing.screen` tidak berubah); hero `AllowanceHeroCard` tanpa kartu dengan baris ringkasan `In`/`Out`/`Saved`; kartu Accounts, Budget, dan Recent berbentuk panel datar padding 16 dengan judul di dalam kartu (`Accounts · N` + chip rekening huruf kecil bertinta warna rekening saat terlipat, `Budget · N` + `Edit ›` dengan bar `AppDitherBar`, `RECENT` + `History ›` + garis putus-putus struk); baris Recent = `RecentTransactionRow`, judul/subjudul/nominal dibagi dengan `TransactionListItem` lewat fungsi murni `transaction_display.dart` (`transactions/presentation/screens/widgets/`)
 │   ├── salary_period/  ← periode gaji + aturan periode aktif terpusat (`domain/active_period.dart`: `periodCovers`, `activePeriodFor`, `periodLengthDays`)
@@ -233,12 +233,14 @@ class CategoryModel {
   final String name;
   final String? color;
   final String type;  // 'income' | 'expense'
+  final bool isArchived;  // diarsipkan bila dihapus tapi masih dipakai transaksi
 
   const CategoryModel({
     required this.id,
     required this.name,
     this.color,
     required this.type,
+    this.isArchived = false,
   });
 
   bool get isIncome => type == 'income';
@@ -397,8 +399,13 @@ class CategoryDao {
     return CategoryModel(id: id, name: name, color: color, type: type);
   }
 
-  CategoryModel _toModel(Category row) =>
-      CategoryModel(id: row.id, name: row.name, color: row.color, type: row.type);
+  CategoryModel _toModel(Category row) => CategoryModel(
+        id: row.id,
+        name: row.name,
+        color: row.color,
+        type: row.type,
+        isArchived: row.isArchived,
+      );
 }
 
 final categoryDaoProvider = Provider<CategoryDao>(
@@ -516,6 +523,14 @@ AppColors.fromHex(category.color); // null/invalid → fallback ke AppColors.oth
 
 ---
 
+## Arsip Kategori
+
+`CategoryService.remove(id)` mengarsipkan kategori yang dipakai minimal satu transaksi (`categories.is_archived`) dan menghapus permanen yang belum pernah dipakai beserta budget-nya; hasilnya `CategoryRemoval.archived`/`deleted`. ID kategori bisa dipakai ulang, jadi referensi ke kategori yang tidak ada dikosongkan di migrasi 7 dan di akhir `AppDatabase.replaceAll` (restore). Membuat atau mengganti nama menjadi nama kategori arsip ditolak (`Failure`). Arsip tidak menghapus budget periode mana pun.
+
+`categoriesProvider` **memuat semua kategori, termasuk arsip**: Home, Chart, budget progress, dan baris transaksi butuh nama dan warnanya. Titik pilihan memakai `activeCategoriesProvider` (`expense/incomeCategoriesProvider` turun darinya) atau menyaring `isArchived` sendiri: capture (`CaptureController`), `TransactionDao.suggestCategoryIds` (di SQL), daftar kategori sheet edit, form budget (aktif + yang sudah ber-budget di periode itu, karena simpan mengganti seluruh budget), `copyFromPreviousPeriod`, ringkasan Settings, dan layar Categories (bagian `ARCHIVED · n` dengan `Restore`). Pemilih kategori baru wajib ikut menyaring arsip. Backup menyimpan `is_archived` sebagai kolom terakhir tab `Categories` (backup lama terbaca aktif).
+
+---
+
 ## Filter Transaksi & Summary
 
 `TransactionDao`, `SummaryDao`, dan `ChartDao` menerima filter yang sama lewat `TransactionFilter`:
@@ -533,7 +548,7 @@ AppColors.fromHex(category.color); // null/invalid → fallback ke AppColors.oth
 
 **Tabungan.** Summary tetap tidak menghitung transfer; sisa per hari menghitungnya lewat `SavingsDao.netTransferToSavings(start, end)`: transfer dari rekening non-tabungan ke rekening tabungan dikurangi arah sebaliknya, dalam rentang tanggal periode. Transfer antar dua rekening tabungan atau antar dua rekening biasa tidak dihitung, dan penanda `accounts.is_savings` dibaca saat query berjalan (menandai rekening belakangan ikut mengubah periode lama). `allowance_calculator.dart` mengurangkan `max(target, transfer bersih, 0)` dari basis sebelum dibagi sisa hari, jadi target berperan sebagai lantai: mengambil tabungan hanya menambah sisa selama transfer bersih masih di atas target.
 
-**Entri baris (inti tanpa tampilan).** Satu baris teks = satu transaksi. `LineEntryParser` (+ `parseAmount`, `buildAccountAliases`) membaca baris menjadi `ParsedLine` tertutup (`BlankLine`, `DateLine`, `EntryLine`, `TransferLine`) beserta `LineIssue`; `LineEntryResolver` menentukan tanggal blok, rekening bawaan, saran kategori, status baris, hitungan siap/perlu diperbaiki, dan net sesi (`ResolvedSession`). Saran kategori diturunkan dari riwayat transaksi lewat `TransactionDao.suggestCategoryIds` (transaksi non-biaya-admin terbaru dengan deskripsi dan jenis sama; kunci `suggestionKey`), rekening bawaan lewat `latestNonTransferAccountId`; **tidak ada tabel baru, skema tetap 6**. Simpan batch atomik lewat `TransactionDao.createBatch` → `TransactionService.saveEntries` → `TransactionsController.saveEntries(ResolvedSession)` (`LineSaveResult`; `markDirty` sekali per sesi).
+**Entri baris (inti tanpa tampilan).** Satu baris teks = satu transaksi. `LineEntryParser` (+ `parseAmount`, `buildAccountAliases`) membaca baris menjadi `ParsedLine` tertutup (`BlankLine`, `DateLine`, `EntryLine`, `TransferLine`) beserta `LineIssue`; `LineEntryResolver` menentukan tanggal blok, rekening bawaan, saran kategori, status baris, hitungan siap/perlu diperbaiki, dan net sesi (`ResolvedSession`). Saran kategori diturunkan dari riwayat transaksi lewat `TransactionDao.suggestCategoryIds` (transaksi non-biaya-admin terbaru dengan deskripsi dan jenis sama; kunci `suggestionKey`), rekening bawaan lewat `latestNonTransferAccountId`; **tidak ada tabel baru untuk entri baris**. Simpan batch atomik lewat `TransactionDao.createBatch` → `TransactionService.saveEntries` → `TransactionsController.saveEntries(ResolvedSession)` (`LineSaveResult`; `markDirty` sekali per sesi).
 
 Catatan: kalau `salaryPeriodId` tidak match periode manapun, `TransactionDao`/`SummaryDao` fallback ke *unfiltered*, sedangkan `ChartDao` fallback ke bulan berjalan — perilaku ini masih divergen antar DAO, belum disamakan.
 

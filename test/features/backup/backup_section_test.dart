@@ -324,14 +324,14 @@ void _sectionLayoutTests() {
       expect(find.text('Synced · 2m'), findsOneWidget);
     });
 
-    testWidgets('Backup Now dan Restore memakai varian accent/inset',
+    testWidgets('Backup Now dan Restore memakai varian accent/surface',
         (tester) async {
       await tester.pumpWidget(await host());
       await tester.pump();
       AppButton btn(String l) => tester.widget<AppButton>(find.ancestor(
           of: find.text(l), matching: find.byType(AppButton)));
       expect(btn('BACKUP NOW').variant, AppButtonVariant.accent);
-      expect(btn('RESTORE').variant, AppButtonVariant.inset);
+      expect(btn('RESTORE').variant, AppButtonVariant.surface);
       expect(btn('BACKUP NOW').icon, isNull);
       expect(btn('RESTORE').icon, isNull);
     });

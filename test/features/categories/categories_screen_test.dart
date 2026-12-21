@@ -1,6 +1,7 @@
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/core/widgets/app_command_bar.dart';
+import 'package:coinsole/features/categories/application/services/category_service.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
 import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
@@ -17,6 +18,8 @@ class _FakeCategoryController implements CategoryController {
   Ref? _ref;
   final List<CategoryModel> items;
   final List<int> deletedIds = [];
+  final Set<int> usedIds = {};
+  final List<int> restoredIds = [];
   bool failDelete = false;
 
   void attach(Ref ref) => _ref = ref;
@@ -53,10 +56,37 @@ class _FakeCategoryController implements CategoryController {
   }
 
   @override
-  Future<void> delete(int id) async {
+  Future<bool> isUsed(int id) async => usedIds.contains(id);
+
+  @override
+  Future<CategoryRemoval> remove(int id) async {
     if (failDelete) throw const Failure(message: 'db error');
+    if (usedIds.contains(id)) {
+      _setArchived(id, true);
+      return CategoryRemoval.archived;
+    }
     deletedIds.add(id);
     items.removeWhere((c) => c.id == id);
+    _ref?.invalidate(categoriesProvider);
+    return CategoryRemoval.deleted;
+  }
+
+  @override
+  Future<void> restore(int id) async {
+    restoredIds.add(id);
+    _setArchived(id, false);
+  }
+
+  void _setArchived(int id, bool archived) {
+    final i = items.indexWhere((c) => c.id == id);
+    final c = items[i];
+    items[i] = CategoryModel(
+      id: c.id,
+      name: c.name,
+      color: c.color,
+      type: c.type,
+      isArchived: archived,
+    );
     _ref?.invalidate(categoriesProvider);
   }
 }
@@ -94,7 +124,10 @@ void main() {
       (tester) async {
     await _pumpScreen(tester);
 
-    expect(find.text('Tap to edit · swipe left to delete'), findsOneWidget);
+    expect(
+      find.text('Tap to edit · swipe left to archive or delete'),
+      findsOneWidget,
+    );
     expect(find.text('All (5)'), findsOneWidget);
     expect(find.text('Expense (3)'), findsOneWidget);
     expect(find.text('Income (2)'), findsOneWidget);
@@ -252,5 +285,106 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit category'), findsOneWidget);
     expect(find.byIcon(Pixel.trash), findsNothing);
+  });
+
+  group('arsip', () {
+    List<CategoryModel> withArchived() => [
+      ..._defaultSample(),
+      const CategoryModel(
+        id: 9,
+        name: 'Old Gym',
+        color: '#5B7A8C',
+        type: 'expense',
+        isArchived: true,
+      ),
+    ];
+
+    testWidgets('tanpa kategori arsip tidak ada bagian ARCHIVED', (
+      tester,
+    ) async {
+      await _pumpScreen(tester);
+      expect(find.textContaining('ARCHIVED'), findsNothing);
+    });
+
+    testWidgets('angka filter hanya aktif; arsip mengikuti filter', (
+      tester,
+    ) async {
+      await _pumpScreen(tester, categories: withArchived());
+
+      expect(find.text('All (5)'), findsOneWidget);
+      expect(find.text('Expense (3)'), findsOneWidget);
+      expect(find.text('EXPENSE · 3'), findsOneWidget);
+      expect(find.text('ARCHIVED · 1'), findsOneWidget);
+      expect(find.text('Old Gym'), findsOneWidget);
+
+      await tester.tap(find.text('Income (2)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ARCHIVED'), findsNothing);
+      expect(find.text('Old Gym'), findsNothing);
+    });
+
+    testWidgets('geser kategori terpakai mengarsipkan', (tester) async {
+      final fake = await _pumpScreen(tester);
+      fake.usedIds.add(2);
+
+      await tester.drag(find.text('Coffee'), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Archive category?'), findsOneWidget);
+      await tester.tap(find.text('ARCHIVE'));
+      await tester.pumpAndSettle();
+
+      expect(fake.deletedIds, isEmpty);
+      expect(find.text('Category archived'), findsOneWidget);
+      expect(find.text('ARCHIVED · 1'), findsOneWidget);
+      expect(find.text('Coffee'), findsOneWidget);
+      expect(find.text('All (4)'), findsOneWidget);
+      expect(find.text('EXPENSE · 2'), findsOneWidget);
+    });
+
+    testWidgets('batal mengarsipkan membiarkan kategori aktif', (tester) async {
+      final fake = await _pumpScreen(tester);
+      fake.usedIds.add(2);
+
+      await tester.drag(find.text('Coffee'), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CANCEL'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('ARCHIVED'), findsNothing);
+      expect(find.text('EXPENSE · 3'), findsOneWidget);
+    });
+
+    testWidgets('tombol hapus di sheet ubah juga mengarsipkan', (tester) async {
+      final fake = await _pumpScreen(tester);
+      fake.usedIds.add(2);
+
+      await tester.tap(find.text('Coffee'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Pixel.trash));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ARCHIVE'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Category archived'), findsOneWidget);
+      expect(find.text('ARCHIVED · 1'), findsOneWidget);
+    });
+
+    testWidgets('Restore mengaktifkan kembali setelah dikonfirmasi', (
+      tester,
+    ) async {
+      final fake = await _pumpScreen(tester, categories: withArchived());
+
+      await tester.tap(find.text('Restore'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore category?'), findsOneWidget);
+      expect(fake.restoredIds, isEmpty);
+      await tester.tap(find.text('RESTORE'));
+      await tester.pumpAndSettle();
+
+      expect(fake.restoredIds, [9]);
+      expect(find.text('Category restored'), findsOneWidget);
+      expect(find.textContaining('ARCHIVED'), findsNothing);
+      expect(find.text('EXPENSE · 4'), findsOneWidget);
+    });
   });
 }

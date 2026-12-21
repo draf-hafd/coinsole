@@ -14,11 +14,13 @@ String periodsSummary(List<SalaryPeriodModel>? periods, DateTime today) {
   return 'No active period · ${periods.length} total';
 }
 
-/// Sublabel `Categories`: `N expense · N income`. `--` bila data null.
+/// Sublabel `Categories`: `N expense · N income` kategori aktif. `--` bila data
+/// null.
 String categoriesSummary(List<CategoryModel>? categories) {
   if (categories == null) return '--';
-  final expense = categories.where((c) => c.type == 'expense').length;
-  final income = categories.where((c) => c.type == 'income').length;
+  final active = categories.where((c) => !c.isArchived);
+  final expense = active.where((c) => c.type == 'expense').length;
+  final income = active.where((c) => c.type == 'income').length;
   return '$expense expense · $income income';
 }
 

@@ -1,5 +1,6 @@
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_color_picker.dart';
+import 'package:coinsole/features/categories/application/services/category_service.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
 import 'package:coinsole/features/categories/presentation/screens/widgets/category_form_sheet.dart';
@@ -31,7 +32,13 @@ class _RecordingCategoryController implements CategoryController {
   }
 
   @override
-  Future<void> delete(int id) async {}
+  Future<bool> isUsed(int id) async => false;
+
+  @override
+  Future<CategoryRemoval> remove(int id) async => CategoryRemoval.deleted;
+
+  @override
+  Future<void> restore(int id) async {}
 }
 
 Future<_RecordingCategoryController> _pumpSheet(

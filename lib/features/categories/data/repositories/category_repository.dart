@@ -22,6 +22,11 @@ class CategoryRepository {
     required String type,
   }) => _dao.update(id: id, name: name, color: color, type: type);
 
+  Future<bool> isUsed(int id) => _dao.isUsed(id);
+
+  Future<void> setArchived(int id, {required bool archived}) =>
+      _dao.setArchived(id, archived: archived);
+
   Future<void> delete(int id) => _dao.delete(id);
 }
 

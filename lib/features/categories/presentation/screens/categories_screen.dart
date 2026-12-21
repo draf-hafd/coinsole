@@ -14,9 +14,11 @@ import 'package:coinsole/core/widgets/app_list_section.dart';
 import 'package:coinsole/core/widgets/app_segmented_filter.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/core/widgets/app_sub_view_scaffold.dart';
+import 'package:coinsole/features/categories/application/services/category_service.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/domain/system_category.dart';
 import 'package:coinsole/features/categories/presentation/controllers/category_controller.dart';
+import 'package:coinsole/features/categories/presentation/screens/widgets/archived_category_row.dart';
 import 'package:coinsole/features/categories/presentation/screens/widgets/category_form_sheet.dart';
 import 'package:coinsole/features/categories/presentation/screens/widgets/category_row.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
@@ -39,8 +41,11 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     ref.listen<AsyncValue<List<CategoryModel>>>(categoriesProvider, (_, next) {
       final list = next.valueOrNull;
       if (list == null || _dismissedIds.isEmpty) return;
-      final remaining = list.map((c) => c.id).toSet();
-      _dismissedIds.removeWhere((id) => !remaining.contains(id));
+      final active = {
+        for (final c in list)
+          if (!c.isArchived) c.id,
+      };
+      _dismissedIds.removeWhere((id) => !active.contains(id));
     });
     final async = ref.watch(categoriesProvider);
 
@@ -56,7 +61,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          const AppHelperText('Tap to edit · swipe left to delete'),
+          const AppHelperText('Tap to edit · swipe left to archive or delete'),
           const SizedBox(height: AppSpacing.s12),
           async.when(
             loading: () => const AppChipsLoading(),
@@ -65,14 +70,17 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               onRetry: () => ref.invalidate(categoriesProvider),
               compact: true,
             ),
-            data: (rawCategories) {
-              final categories = rawCategories
-                  .where((c) => !_dismissedIds.contains(c.id))
+            data: (categories) {
+              final active = categories
+                  .where(
+                    (c) => !c.isArchived && !_dismissedIds.contains(c.id),
+                  )
                   .toList();
-              if (categories.isEmpty) {
+              final archived = categories.where((c) => c.isArchived).toList();
+              if (active.isEmpty && archived.isEmpty) {
                 return const AppEmptyHint('No categories yet');
               }
-              return _buildContent(context, categories);
+              return _buildContent(context, active, archived);
             },
           ),
         ],
@@ -80,9 +88,18 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     );
   }
 
-  Widget _buildContent(BuildContext context, List<CategoryModel> categories) {
-    final counts = categoryCounts(categories);
-    final groups = visibleGroups(categories, _filter);
+  Widget _buildContent(
+    BuildContext context,
+    List<CategoryModel> active,
+    List<CategoryModel> archived,
+  ) {
+    final counts = categoryCounts(active);
+    final groups = visibleGroups(active, _filter);
+    final shownArchived = switch (_filter) {
+      CategoryFilter.all => archived,
+      CategoryFilter.expense => archived.where((c) => c.isExpense).toList(),
+      CategoryFilter.income => archived.where((c) => c.isIncome).toList(),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -116,6 +133,19 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               ],
             ),
           ),
+        if (shownArchived.isNotEmpty)
+          AppListSection(
+            label: 'ARCHIVED · ${shownArchived.length}',
+            child: AppListCard(
+              children: [
+                for (final category in shownArchived)
+                  ArchivedCategoryRow(
+                    category: category,
+                    onRestore: () => _restore(context, category),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -138,8 +168,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         padding: const EdgeInsets.only(right: AppSpacing.s24),
         child: const Icon(Pixel.trash, color: Colors.white),
       ),
-      confirmDismiss: (_) => _confirmDelete(context, category),
-      onDismissed: (_) => _delete(category),
+      confirmDismiss: (_) => _confirmRemove(context, category),
+      onDismissed: (_) => _remove(category),
       child: row,
     );
   }
@@ -154,37 +184,77 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
           existing == null ? 'Category created' : 'Category updated',
         );
       case CategoryFormResult.deleted:
-        if (existing != null && await _confirmDelete(context, existing)) {
-          await _delete(existing);
+        if (existing != null && await _confirmRemove(context, existing)) {
+          await _remove(existing);
         }
       case null:
         break;
     }
   }
 
-  Future<bool> _confirmDelete(BuildContext context, CategoryModel category) {
+  /// Konfirmasi arsip/hapus; `true` bila pengguna setuju.
+  Future<bool> _confirmRemove(
+    BuildContext context,
+    CategoryModel category,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bool used;
+    try {
+      used = await ref.read(categoryControllerProvider).isUsed(category.id);
+    } catch (_) {
+      messenger.showAppSnackBar('Failed to delete', isError: true);
+      return false;
+    }
+    if (!context.mounted) return false;
     return showAppConfirm(
       context,
-      title: 'Delete category?',
-      message: '"${category.name}" will be removed.',
-      confirmLabel: 'Delete',
+      title: used ? 'Archive category?' : 'Delete category?',
+      message: used
+          ? '"${category.name}" has transactions, so it will be archived. '
+                'Your history is kept.'
+          : '"${category.name}" will be removed.',
+      confirmLabel: used ? 'Archive' : 'Delete',
       confirmVariant: AppButtonVariant.danger,
-      icon: Pixel.trash,
+      icon: used ? Pixel.archive : Pixel.trash,
     );
   }
 
-  Future<void> _delete(CategoryModel category) async {
+  Future<void> _remove(CategoryModel category) async {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _dismissedIds.add(category.id));
     try {
-      await ref.read(categoryControllerProvider).delete(category.id);
-      messenger.showAppSnackBar('Category deleted');
+      final result = await ref
+          .read(categoryControllerProvider)
+          .remove(category.id);
+      messenger.showAppSnackBar(
+        result == CategoryRemoval.archived
+            ? 'Category archived'
+            : 'Category deleted',
+      );
     } catch (_) {
       if (mounted) {
         setState(() => _dismissedIds.remove(category.id));
       }
       ref.invalidate(categoriesProvider);
       messenger.showAppSnackBar('Failed to delete', isError: true);
+    }
+  }
+
+  Future<void> _restore(BuildContext context, CategoryModel category) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showAppConfirm(
+      context,
+      title: 'Restore category?',
+      message: '"${category.name}" will be available for new entries again.',
+      confirmLabel: 'Restore',
+      icon: Pixel.archive,
+    );
+    if (!confirmed) return;
+    try {
+      await ref.read(categoryControllerProvider).restore(category.id);
+      messenger.showAppSnackBar('Category restored');
+    } catch (_) {
+      messenger.showAppSnackBar('Failed to restore category', isError: true);
     }
   }
 }

@@ -46,7 +46,7 @@ class CaptureController
 
   Future<void> _load() async {
     final accounts = await ref.read(activeAccountsProvider.future);
-    final categories = await ref.read(categoriesProvider.future);
+    final categories = await ref.read(activeCategoriesProvider.future);
     final last = await _service.latestNonTransferAccountId();
     if (_disposed) return;
     _lastAccountId = last;

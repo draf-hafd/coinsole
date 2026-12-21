@@ -79,7 +79,16 @@ class BudgetDao {
               .getSingleOrNull();
       if (previous == null) return;
 
-      final source = await getForPeriod(previous.id);
+      final archived = {
+        for (final c in await (_db.select(
+          _db.categories,
+        )..where((c) => c.isArchived.equals(true))).get())
+          c.id,
+      };
+      final source = [
+        for (final b in await getForPeriod(previous.id))
+          if (!archived.contains(b.categoryId)) b,
+      ];
       await replaceForPeriod(
         newPeriodId,
         {for (final b in source) b.categoryId: b.amount},

@@ -106,7 +106,13 @@ void main() {
         );
 
     await db.replaceAll(
-      categories: const [],
+      categories: [
+        CategoriesCompanion.insert(
+          id: const Value(7),
+          name: 'Food',
+          type: 'expense',
+        ),
+      ],
       salaryPeriods: const [],
       transactions: const [],
       budgets: [
@@ -180,5 +186,36 @@ void main() {
     );
 
     expect(await db.select(db.savingsTargets).get(), isEmpty);
+  });
+
+  test('replaceAll clears categories that do not exist', () async {
+    await db.replaceAll(
+      categories: [
+        CategoriesCompanion.insert(
+          id: const Value(7),
+          name: 'Food',
+          type: 'expense',
+        ),
+      ],
+      salaryPeriods: const [],
+      transactions: [
+        TransactionsCompanion.insert(
+          id: const Value(1),
+          transactionDate: '2026-07-05',
+          transactionType: 'expense',
+          amount: 12,
+          categoryId: const Value(8),
+        ),
+      ],
+      budgets: [
+        BudgetsCompanion.insert(periodId: 3, categoryId: 7, amount: 1),
+        BudgetsCompanion.insert(periodId: 3, categoryId: 8, amount: 2),
+      ],
+    );
+
+    final tx = await db.select(db.transactions).getSingle();
+    expect(tx.categoryId, null);
+    expect(tx.amount, 12);
+    expect((await db.select(db.budgets).getSingle()).categoryId, 7);
   });
 }

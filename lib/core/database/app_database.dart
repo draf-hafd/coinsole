@@ -27,12 +27,17 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
+          // Harus sebelum blok `from < 2`: adminFeeCategoryId() men-select
+          // categories dan sudah mengharapkan kolom ini.
+          if (from < 7) {
+            await m.addColumn(categories, categories.isArchived);
+          }
           if (from < 2) {
             await m.createTable(accounts);
             await m.addColumn(transactions, transactions.accountId);
@@ -59,8 +64,26 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             await m.createTable(savingsTargets);
           }
+          if (from < 7) {
+            await _purgeMissingCategories();
+          }
         },
       );
+
+  /// Kosongkan referensi ke kategori yang sudah tidak ada. ID kategori dipakai
+  /// ulang, sehingga referensi yatim akan menempel ke kategori baru.
+  Future<void> _purgeMissingCategories() async {
+    await customUpdate(
+      'UPDATE transactions SET category_id = NULL '
+      'WHERE category_id NOT IN (SELECT id FROM categories)',
+      updates: {transactions},
+    );
+    await customUpdate(
+      'DELETE FROM budgets WHERE category_id NOT IN (SELECT id FROM categories)',
+      updates: {budgets},
+      updateKind: UpdateKind.delete,
+    );
+  }
 
   Future<void> seedDefaultCategoriesIfEmpty() async {
     final count = await customSelect(
@@ -150,6 +173,7 @@ class AppDatabase extends _$AppDatabase {
           mode: InsertMode.insertOrReplace,
         );
       });
+      await _purgeMissingCategories();
     });
   }
 

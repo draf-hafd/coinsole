@@ -1021,4 +1021,33 @@ void main() {
     expect(height, closeTo(844 * 0.61, 12));
     expect(save.bottom, lessThanOrEqualTo(844));
   });
+
+  testWidgets('kategori arsip tetap tampil, tersimpan, dan tidak ditawarkan', (
+    tester,
+  ) async {
+    const archived = CategoryModel(
+      id: 1,
+      name: 'Meal',
+      color: '#F06464',
+      type: 'expense',
+      isArchived: true,
+    );
+    final fake = await _open(
+      tester,
+      _expense,
+      categories: const [archived, _misc],
+    );
+    expect(_in('row-category', 'Meal'), findsOneWidget);
+
+    await tester.tap(_row('row-category'));
+    await tester.pumpAndSettle();
+    expect(find.text('Misc'), findsOneWidget);
+    // Hanya baris ledger; daftar pilihan tidak memuat kategori arsip.
+    expect(find.text('Meal'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Misc'))).pop();
+    await tester.pumpAndSettle();
+
+    await _save(tester);
+    expect(fake.editCall!['categoryId'], 1);
+  });
 }

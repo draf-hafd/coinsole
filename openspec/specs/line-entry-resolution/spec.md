@@ -47,7 +47,7 @@ Entri tanpa rekening SHALL memakai rekening entri sebelumnya di sesi yang sama; 
 - **THEN** baris ditandai `perlu rekening`
 
 ### Requirement: Saran kategori dari riwayat
-Entri SHALL disarankan kategori dari transaksi terbaru (menurut urutan dibuat) yang non-biaya-admin dengan jenis sama dan deskripsi sama tanpa memperhatikan huruf besar/kecil serta spasi ganda. Saran hanya berlaku bila kategori masih ada, tidak bernama Admin Fee, dan jenisnya cocok (pengeluaran: expense atau both; pemasukan: income atau both). Kategori pilihan pengguna SHALL menimpa saran.
+Entri SHALL disarankan kategori dari transaksi terbaru (menurut urutan dibuat) yang non-biaya-admin dengan jenis sama dan deskripsi sama tanpa memperhatikan huruf besar/kecil serta spasi ganda. Transaksi berkategori arsip SHALL dilewati. Saran hanya berlaku bila kategori masih ada, tidak bernama Admin Fee, dan jenisnya cocok (pengeluaran: expense atau both; pemasukan: income atau both). Kategori pilihan pengguna SHALL menimpa saran.
 
 #### Scenario: Nama barang dikenal
 - **GIVEN** transaksi expense `Kopi` berkategori Coffee sudah ada
@@ -73,6 +73,11 @@ Entri SHALL disarankan kategori dari transaksi terbaru (menurut urutan dibuat) y
 - **GIVEN** baris `nasi uduk 25` berstatus `perlu kategori`
 - **WHEN** pengguna memilih kategori Meal
 - **THEN** baris berstatus `ok` dengan kategori Meal
+
+#### Scenario: Kategori terbaru diarsipkan
+- **GIVEN** `kopi` pernah disimpan sebagai Meal lalu terakhir sebagai Coffee, dan Coffee diarsipkan
+- **WHEN** baris `kopi 18` diselesaikan
+- **THEN** kategori yang disarankan adalah Meal
 
 ### Requirement: Status baris
 Setiap baris entri SHALL punya satu status: `ok` (siap simpan), `transfer` (siap simpan), atau masalah pertama yang berlaku menurut urutan `tanggal tidak valid`, `tanpa harga`, `perlu tujuan`, `rekening sama`, `perlu rekening`, `perlu kategori`. Baris `ok` dan `transfer` SHALL dihitung siap; baris bermasalah dihitung perlu diperbaiki. Baris kosong dan judul tanggal SHALL tidak dihitung.

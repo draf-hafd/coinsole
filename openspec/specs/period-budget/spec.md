@@ -157,7 +157,7 @@ Setiap budget SHALL punya satu pace: None, Weekly, atau Daily, dengan default No
 - **THEN** Meal tidak lagi punya budget, dan pilihan pace-nya kembali ke None bila nominalnya diisi lagi nanti
 
 ### Requirement: Budget disalin ke periode baru
-Saat periode gaji baru dibuat, semua budget dari periode dengan tanggal mulai terdekat sebelum tanggal mulai periode baru SHALL disalin ke periode baru, beserta pace-nya. Mengedit periode yang sudah ada SHALL NOT menyalin budget.
+Saat periode gaji baru dibuat, semua budget kategori aktif dari periode dengan tanggal mulai terdekat sebelum tanggal mulai periode baru SHALL disalin ke periode baru, beserta pace-nya. Budget kategori arsip SHALL NOT disalin. Mengedit periode yang sudah ada SHALL NOT menyalin budget.
 
 #### Scenario: Membuat periode berikutnya
 - **GIVEN** periode November punya budget Meal Rp 900.000 dan Coffee Rp 300.000
@@ -178,6 +178,11 @@ Saat periode gaji baru dibuat, semua budget dari periode dengan tanggal mulai te
 - **GIVEN** belum ada periode yang mulai sebelum periode baru
 - **WHEN** pengguna membuat periode itu
 - **THEN** periode itu tidak punya budget
+
+#### Scenario: Kategori arsip tidak disalin
+- **GIVEN** periode November punya budget Coffee, lalu Coffee diarsipkan
+- **WHEN** pengguna membuat periode Desember
+- **THEN** periode Desember tidak punya budget Coffee
 
 ### Requirement: Budget mengikuti umur periode dan kategorinya
 Menghapus periode gaji SHALL menghapus semua budget periode itu. Menghapus kategori SHALL menghapus semua budget kategori itu di setiap periode.
@@ -258,12 +263,22 @@ Untuk budget berpace Weekly, penanda SHALL berada di posisi hari terakhir minggu
 - **THEN** penanda berada di 100%
 
 ### Requirement: Mengatur budget dari Home
-Tautan Edit atau tombol SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di pemilih periode, berisi semua kategori expense dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
+Tautan Edit atau tombol SET BUDGET di kartu BUDGET SHALL membuka sheet budget untuk periode yang sedang dipilih di pemilih periode, berisi semua kategori expense aktif, ditambah kategori arsip yang sudah ber-budget di periode itu, dengan kolom nominal. Kategori yang sudah ber-budget SHALL tampil lebih dulu.
 
 #### Scenario: Mengatur budget periode depan
 - **GIVEN** periode Desember sudah dibuat tapi belum mulai
 - **WHEN** pengguna memilih Desember di pemilih periode lalu menekan Edit
 - **THEN** sheet budget menampilkan budget Desember dan menyimpan perubahan ke Desember
+
+#### Scenario: Kategori arsip tanpa budget
+- **GIVEN** Coffee diarsipkan dan tidak punya budget di periode terpilih
+- **WHEN** sheet budget dibuka
+- **THEN** Coffee tidak tampil
+
+#### Scenario: Kategori arsip ber-budget
+- **GIVEN** Coffee ber-budget di periode terpilih lalu diarsipkan
+- **WHEN** sheet budget dibuka lalu disimpan tanpa mengubah Coffee
+- **THEN** budget Coffee periode itu tetap ada
 
 ### Requirement: Kartu ACCOUNTS terlipat
 Kartu ACCOUNTS di Home SHALL tampil terlipat secara default dengan baris judul berisi jumlah rekening aktif dan total saldo, serta satu baris chip rekening di bawahnya. Menekan kartu SHALL membuka atau menutup daftar rekening. Status terakhir SHALL diingat saat app dibuka lagi. Total saldo SHALL mengikuti tombol samarkan saldo.
@@ -413,3 +428,11 @@ Baris tambahan di kartu BUDGET dan daftar rekening di kartu ACCOUNTS SHALL membu
 #### Scenario: Menutup
 - **WHEN** pengguna menutupnya
 - **THEN** isinya tetap terlihat selama animasi, lalu hilang
+
+### Requirement: Mengarsipkan kategori mempertahankan budget
+Mengarsipkan kategori SHALL NOT menghapus budget kategori itu di periode mana pun, dan kartu BUDGET periode yang memilikinya SHALL tetap menampilkannya.
+
+#### Scenario: Diarsipkan di tengah periode
+- **GIVEN** Coffee punya budget di periode berjalan
+- **WHEN** pengguna mengarsipkan Coffee
+- **THEN** kartu BUDGET tetap menampilkan Coffee dengan budget dan pemakaiannya
