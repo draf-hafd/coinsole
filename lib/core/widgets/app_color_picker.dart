@@ -21,6 +21,7 @@ const List<String> appColorPalette = [
   '#8C5B3D',
   '#7A8C6B',
   '#8C8C7B',
+  '#C1666B',
 ];
 
 class AppColorPicker extends StatelessWidget {

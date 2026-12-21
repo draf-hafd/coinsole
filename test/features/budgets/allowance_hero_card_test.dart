@@ -34,6 +34,10 @@ Future<void> _pump(WidgetTester tester, DailyAllowance allowance) async {
         path: '/settings',
         builder: (_, _) => const Scaffold(body: Text('SETTINGS PAGE')),
       ),
+      GoRoute(
+        path: '/settings/salary-periods',
+        builder: (_, _) => const Scaffold(body: Text('PERIODS PAGE')),
+      ),
     ],
   );
   await tester.pumpWidget(
@@ -82,6 +86,7 @@ void main() {
       tester,
       const DailyAllowance(
         mode: AllowanceMode.current,
+        basis: 6000000,
         remaining: 80000,
         daysLeft: 1,
         totalDays: 30,
@@ -205,6 +210,59 @@ void main() {
     expect(find.text('-140k'), findsOneWidget);
   });
 
+  group('a period without money', () {
+    DailyAllowance noMoney(AllowanceMode mode) => DailyAllowance(
+      mode: mode,
+      spent: 18000,
+      remaining: -18000,
+      daysLeft: 9,
+      totalDays: 30,
+      dayIndex: mode == AllowanceMode.upcoming ? 0 : 22,
+      perDay: mode == AllowanceMode.past ? 600 : null,
+    );
+
+    for (final mode in [
+      AllowanceMode.current,
+      AllowanceMode.past,
+      AllowanceMode.upcoming,
+    ]) {
+      testWidgets('${mode.name}: shows the spending, not a warning', (
+        tester,
+      ) async {
+        await _pump(tester, noMoney(mode));
+
+        expect(find.text('Spending this period'), findsOneWidget);
+        expect(find.text('Set salary ›'), findsOneWidget);
+        expect(find.text('Rp ******'), findsOneWidget);
+        expect(find.textContaining('18.000'), findsNothing);
+
+        await _reveal(tester);
+
+        expect(find.text('Rp 18.000'), findsOneWidget);
+        expect(_colorOf(tester, 'Rp 18.000'), AppColors.textPrimary);
+        expect(find.text('Over budget'), findsNothing);
+        expect(find.textContaining('/ day'), findsNothing);
+        expect(find.textContaining('left'), findsNothing);
+        expect(find.textContaining('over by'), findsNothing);
+      });
+    }
+
+    testWidgets('Set salary opens the salary periods', (tester) async {
+      await _pump(tester, noMoney(AllowanceMode.current));
+
+      await tester.tap(find.text('Set salary ›'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('PERIODS PAGE'), findsOneWidget);
+    });
+
+    testWidgets('is not offered once there is money', (tester) async {
+      await _pump(tester, _current);
+
+      expect(find.text('Set salary ›'), findsNothing);
+    });
+  });
+
   testWidgets('the loading state renders a skeleton', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(
@@ -326,6 +384,7 @@ void main() {
         tester,
         const DailyAllowance(
           mode: AllowanceMode.current,
+          basis: 1000000,
           remaining: -250000,
           daysLeft: 9,
           totalDays: 30,

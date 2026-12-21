@@ -56,6 +56,7 @@ class AllowanceHeroSkeleton extends StatelessWidget {
       child: AllowanceHeroCard(
         allowance: DailyAllowance(
           mode: AllowanceMode.current,
+          basis: 3000000,
           daysLeft: 30,
           totalDays: 30,
           dayIndex: 1,
@@ -83,9 +84,12 @@ class _Content extends StatelessWidget {
       !_isAllPeriods && (allowance.savingsTarget > 0 || allowance.savedNet > 0);
 
   bool get _isOverNow =>
-      allowance.mode == AllowanceMode.current && allowance.isOver;
+      !allowance.hasNoMoney &&
+      allowance.mode == AllowanceMode.current &&
+      allowance.isOver;
 
   String get _title => switch (allowance.mode) {
+    _ when allowance.hasNoMoney => 'Spending this period',
     _ when _isOverNow => 'Over budget',
     AllowanceMode.current => "Today's allowance",
     AllowanceMode.upcoming => 'Daily allowance',
@@ -94,6 +98,9 @@ class _Content extends StatelessWidget {
   };
 
   String get _headline {
+    if (allowance.hasNoMoney) {
+      return hidden ? _mask : CurrencyFormatter.format(allowance.spent);
+    }
     if (_isAllPeriods) {
       return hidden ? _mask : _signed(allowance.remaining);
     }
@@ -123,6 +130,7 @@ class _Content extends StatelessWidget {
   Widget build(BuildContext context) {
     final sublineWarns =
         !hidden && allowance.isOver && allowance.mode != AllowanceMode.current;
+    final noMoney = allowance.hasNoMoney;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -181,7 +189,9 @@ class _Content extends StatelessWidget {
             ),
           ],
         ),
-        if (!_isAllPeriods)
+        if (noMoney)
+          const _SetSalaryLink()
+        else if (!_isAllPeriods)
           Text(
             _subline,
             style: AppTextStyles.bodyPrimary.copyWith(
@@ -199,6 +209,32 @@ class _Content extends StatelessWidget {
           showsSavings: _showsSavings,
         ),
       ],
+    );
+  }
+}
+
+class _SetSalaryLink extends StatelessWidget {
+  const _SetSalaryLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return Skeleton.keep(
+      child: InkWell(
+        onTap: () => context.push(AppRoutes.salaryPeriods),
+        child: SizedBox(
+          height: 44,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            widthFactor: 1,
+            child: Text(
+              'Set salary ›',
+              style: AppTextStyles.bodyPrimary.copyWith(
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
