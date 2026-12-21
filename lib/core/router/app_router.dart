@@ -18,6 +18,9 @@ import 'package:coinsole/features/settings/presentation/screens/settings_screen.
 import 'package:coinsole/features/transactions/presentation/screens/transaction_screen.dart';
 import 'package:coinsole/features/transactions/presentation/screens/capture_screen.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
+import 'package:coinsole/features/transactions/domain/models/entry_mode.dart';
+import 'package:coinsole/features/transactions/presentation/controllers/entry_mode_controller.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_form_sheet.dart';
 
 import '../../features/auth/presentation/controllers/auth_controller.dart';
 import '../../features/auth/presentation/controllers/pin_controller.dart';
@@ -282,9 +285,7 @@ class _AppShellState extends State<AppShell> {
                       stats: data.stats,
                       currentIndex: shell.currentIndex,
                       onSelect: _onSelect,
-                      onLock: data.showLock
-                          ? () => _onLock(ref)
-                          : null,
+                      onLock: data.showLock ? () => _onLock(ref) : null,
                     );
                   },
                 ),
@@ -292,11 +293,13 @@ class _AppShellState extends State<AppShell> {
             ],
           ],
         ),
-        bottomNavigationBar: AppCommandBar(
-          currentIndex: shell.currentIndex,
-          isOpen: _open,
-          onToggle: () => _setOpen(!_open),
-          onAdd: () => _onAdd(context),
+        bottomNavigationBar: Consumer(
+          builder: (_, ref, _) => AppCommandBar(
+            currentIndex: shell.currentIndex,
+            isOpen: _open,
+            onToggle: () => _setOpen(!_open),
+            onAdd: () => _onAdd(context, ref),
+          ),
         ),
       ),
     );
@@ -320,14 +323,20 @@ class _AppShellState extends State<AppShell> {
     ref.read(authControllerProvider.notifier).lock();
   }
 
-  void _onAdd(BuildContext context) {
+  void _onAdd(BuildContext context, WidgetRef ref) {
     _setOpen(false);
-    context.push(
-      AppRoutes.capture,
-      extra: addTransactionInitialDate(
-        currentPath: _tabPaths[widget.shell.currentIndex],
-        now: DateTime.now(),
-      ),
+    final date = addTransactionInitialDate(
+      currentPath: _tabPaths[widget.shell.currentIndex],
+      now: DateTime.now(),
     );
+    switch (ref.read(entryModeProvider)) {
+      case EntryMode.terminal:
+        context.push(AppRoutes.capture, extra: date);
+      case EntryMode.form:
+        EntryFormSheet.show(
+          context,
+          initialDate: date ?? ref.read(rangeFilterProvider).defaultEntryDate,
+        );
+    }
   }
 }

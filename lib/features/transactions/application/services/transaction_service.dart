@@ -72,7 +72,7 @@ class TransactionService {
     int? categoryId,
     String? description,
     int? accountId,
-  }) {
+  }) async {
     final transaction = TransactionModel(
       id: 0,
       transactionDate: transactionDate,
@@ -82,7 +82,11 @@ class TransactionService {
       description: description,
       accountId: accountId,
     );
-    return _repo.create(transaction);
+    try {
+      return await _repo.create(transaction);
+    } catch (e) {
+      throw asFailure(e);
+    }
   }
 
   Future<TransactionModel> update({
@@ -120,17 +124,21 @@ class TransactionService {
       toAccountId: toAccountId,
       fee: fee,
     );
-    return _repo.createTransfer(
-      _transfer(
-        id: 0,
-        transactionDate: transactionDate,
-        amount: amount,
-        fromAccountId: fromAccountId,
-        toAccountId: toAccountId,
-        description: description,
-      ),
-      fee: fee,
-    );
+    try {
+      return await _repo.createTransfer(
+        _transfer(
+          id: 0,
+          transactionDate: transactionDate,
+          amount: amount,
+          fromAccountId: fromAccountId,
+          toAccountId: toAccountId,
+          description: description,
+        ),
+        fee: fee,
+      );
+    } catch (e) {
+      throw asFailure(e);
+    }
   }
 
   Future<TransactionModel> updateTransfer({

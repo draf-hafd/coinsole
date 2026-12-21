@@ -110,18 +110,26 @@ Future<ProviderContainer> _pump(
 }
 
 void main() {
-  testWidgets('hub menampilkan tiga kartu dan sublabel', (tester) async {
+  testWidgets('hub menampilkan empat kartu dan sublabel', (tester) async {
     await _pump(tester);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('offline'), findsOneWidget);
     expect(find.text('DATA'), findsOneWidget);
+    expect(find.text('ENTRY'), findsOneWidget);
+    final tops = [
+      for (final l in ['DATA', 'ENTRY', 'BACKUP', 'SECURITY'])
+        tester.getTopLeft(find.text(l)).dy,
+    ];
+    expect(tops, orderedEquals([...tops]..sort()));
     expect(find.text('BACKUP'), findsOneWidget);
     expect(find.text('SECURITY'), findsOneWidget);
     expect(find.text('Dec 2026 active · 1 total'), findsOneWidget);
     expect(find.text('1 expense · 1 income'), findsOneWidget);
     expect(find.text('1 active · 1 archived'), findsOneWidget);
     expect(find.text('Connect Google Sheets'), findsOneWidget);
-    expect(find.textContaining('Add '), findsNothing);
+    // Hanya baris mode entri; tidak ada tombol tambah periode/kategori/rekening.
+    expect(find.textContaining('Add '), findsOneWidget);
+    expect(find.text('Add transaction'), findsOneWidget);
     expect(find.textContaining('ADD '), findsNothing);
   });
 
@@ -186,22 +194,23 @@ void main() {
     expect(find.byType(AppButton), findsNothing);
   });
 
-  testWidgets('Auto-lock: memilih menyimpan, menutup sheet, memperbarui baris', (
-    tester,
-  ) async {
-    final c = await _pump(tester);
-    await tester.tap(find.text('Auto-lock'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('After 5 min'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('auto-lock-selected')), findsNothing);
-    expect(find.text('After 5 min'), findsOneWidget);
-    expect(find.text('After 1 min'), findsNothing);
-    expect(
-      c.read(sharedPreferencesProvider).getString('auto_lock_option'),
-      'fiveMinutes',
-    );
-  });
+  testWidgets(
+    'Auto-lock: memilih menyimpan, menutup sheet, memperbarui baris',
+    (tester) async {
+      final c = await _pump(tester);
+      await tester.tap(find.text('Auto-lock'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('After 5 min'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('auto-lock-selected')), findsNothing);
+      expect(find.text('After 5 min'), findsOneWidget);
+      expect(find.text('After 1 min'), findsNothing);
+      expect(
+        c.read(sharedPreferencesProvider).getString('auto_lock_option'),
+        'fiveMinutes',
+      );
+    },
+  );
 
   testWidgets('Auto-lock: pilihan berlaku ditandai', (tester) async {
     await _pump(tester, prefs0: {'auto_lock_option': 'off'});
@@ -211,6 +220,27 @@ void main() {
     final off = tester.getCenter(find.text('Off').last);
     expect((dot.dy - off.dy).abs(), lessThan(2));
   });
+
+  testWidgets(
+    'Entry: memilih Form menyimpan, menutup sheet, memperbarui baris',
+    (tester) async {
+      final c = await _pump(tester);
+      expect(find.text('Add transaction'), findsOneWidget);
+      expect(find.text('Terminal'), findsOneWidget);
+
+      await tester.tap(find.text('Add transaction'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('entry-mode-selected')), findsOneWidget);
+      expect(find.byType(AppButton), findsNothing);
+
+      await tester.tap(find.text('Form'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('entry-mode-selected')), findsNothing);
+      expect(find.text('Form'), findsOneWidget);
+      expect(find.text('Terminal'), findsNothing);
+      expect(c.read(sharedPreferencesProvider).getString('entry_mode'), 'form');
+    },
+  );
 
   testWidgets('batal pada konfirmasi Reset PIN tidak memanggil clearPin', (
     tester,
@@ -224,40 +254,48 @@ void main() {
     expect(_pin.clears, 0);
   });
 
-  testWidgets('kartu DATA dan SECURITY tanpa border, pemisah inset',
-      (tester) async {
+  testWidgets('kartu DATA dan SECURITY tanpa border, pemisah inset', (
+    tester,
+  ) async {
     await _pump(tester);
     final cards = tester.widgetList<AppCard>(find.byType(AppCard)).toList();
-    // DATA, BACKUP (belum terhubung, berborder), SECURITY
+    // DATA, ENTRY, BACKUP, SECURITY
     expect(cards.where((c) => c.bordered), isEmpty);
     final dividers = find.byKey(const Key('settings-row-divider'));
-    expect(dividers, findsNWidgets(4)); // 2 di DATA, 2 di SECURITY
+    expect(dividers, findsNWidgets(4)); // 2 di DATA, 2 di SECURITY, 0 di ENTRY
     for (final d in tester.widgetList<Divider>(dividers)) {
       expect(d.indent, greaterThan(0));
       expect(d.endIndent, greaterThan(0));
     }
-    expect(tester.widget<Divider>(dividers.first).color,
-        AppColors.surfaceVariant);
+    expect(
+      tester.widget<Divider>(dividers.first).color,
+      AppColors.surfaceVariant,
+    );
   });
 
   testWidgets('warna ikon dan judul baris Security', (tester) async {
     await _pump(tester);
     Color? iconOf(String title) {
-      final row = find.ancestor(
-        of: find.text(title),
-        matching: find.byType(Row),
-      ).first;
+      final row = find
+          .ancestor(of: find.text(title), matching: find.byType(Row))
+          .first;
       return tester
-          .widget<Icon>(find.descendant(of: row, matching: find.byType(Icon)).first)
+          .widget<Icon>(
+            find.descendant(of: row, matching: find.byType(Icon)).first,
+          )
           .color;
     }
 
     expect(iconOf('Lock App'), AppColors.primary);
     expect(iconOf('Reset PIN'), AppColors.expense);
-    expect(tester.widget<Text>(find.text('Reset PIN')).style!.color,
-        AppColors.expense);
-    expect(tester.widget<Text>(find.text('Lock App')).style!.color,
-        AppColors.textPrimary);
+    expect(
+      tester.widget<Text>(find.text('Reset PIN')).style!.color,
+      AppColors.expense,
+    );
+    expect(
+      tester.widget<Text>(find.text('Lock App')).style!.color,
+      AppColors.textPrimary,
+    );
     expect(iconOf('Salary Periods'), AppColors.textSecondary);
   });
 }

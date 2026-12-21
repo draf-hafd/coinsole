@@ -20,6 +20,8 @@ import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/settings/presentation/screens/widgets/settings_row.dart';
 import 'package:coinsole/features/settings/presentation/states/settings_summary.dart';
+import 'package:coinsole/features/transactions/domain/models/entry_mode.dart';
+import 'package:coinsole/features/transactions/presentation/controllers/entry_mode_controller.dart';
 import 'package:pixelarticons/pixel.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -54,6 +56,9 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.section),
             const _CardLabel('DATA'),
             const _DataCard(),
+            const SizedBox(height: AppSpacing.section),
+            const _CardLabel('ENTRY'),
+            const _EntryCard(),
             const SizedBox(height: AppSpacing.section),
             const _CardLabel('BACKUP'),
             const BackupSection(),
@@ -133,11 +138,123 @@ class _Chevron extends StatelessWidget {
   const _Chevron();
 
   @override
-  Widget build(BuildContext context) => const Icon(
-    Pixel.chevronright,
-    size: 18,
-    color: AppColors.textMuted,
-  );
+  Widget build(BuildContext context) =>
+      const Icon(Pixel.chevronright, size: 18, color: AppColors.textMuted);
+}
+
+class _EntryCard extends ConsumerWidget {
+  const _EntryCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(entryModeProvider);
+    return AppCard(
+      child: SettingsRow(
+        icon: Pixel.edit,
+        title: 'Add transaction',
+        trailing: _ValueDropdown(mode.label),
+        onTap: () => showAppBottomSheet<void>(
+          context: context,
+          builder: (_) => const AppBottomSheetFrame(
+            docked: true,
+            title: 'Add transaction',
+            child: _EntryModeOptions(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Nilai aktif emas + chevron bawah untuk baris yang membuka pilihan.
+class _ValueDropdown extends StatelessWidget {
+  const _ValueDropdown(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.meta.copyWith(color: AppColors.primary),
+        ),
+        const SizedBox(width: AppSpacing.s4),
+        const Icon(Pixel.chevrondown, size: 18, color: AppColors.primary),
+      ],
+    );
+  }
+}
+
+/// Satu pilihan pada sheet Settings; yang berlaku emas dengan kotak penanda.
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.label,
+    required this.selected,
+    required this.selectedKey,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Key selectedKey;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: AppTextStyles.bodyPrimary.copyWith(
+                  color: selected ? AppColors.primary : AppColors.textPrimary,
+                ),
+              ),
+            ),
+            if (selected)
+              Container(
+                key: selectedKey,
+                width: 8,
+                height: 8,
+                color: AppColors.primary,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pilihan mode entri; memilih langsung menyimpan dan menutup sheet.
+class _EntryModeOptions extends ConsumerWidget {
+  const _EntryModeOptions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(entryModeProvider);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final mode in EntryMode.values)
+          _OptionTile(
+            label: mode.label,
+            selected: mode == current,
+            selectedKey: const Key('entry-mode-selected'),
+            onTap: () async {
+              final navigator = Navigator.of(context);
+              await ref.read(entryModeProvider.notifier).select(mode);
+              navigator.pop();
+            },
+          ),
+      ],
+    );
+  }
 }
 
 /// Kotak warna rekening aktif (6x6, maksimal 5) diikuti panah.
@@ -153,7 +270,11 @@ class _AccountSwatches extends StatelessWidget {
         for (final hex in colors.take(5))
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.s4),
-            child: Container(width: 6, height: 6, color: AppColors.fromHex(hex)),
+            child: Container(
+              width: 6,
+              height: 6,
+              color: AppColors.fromHex(hex),
+            ),
           ),
         const SizedBox(width: AppSpacing.s4),
         const _Chevron(),
@@ -208,23 +329,7 @@ class _SecurityCard extends ConsumerWidget {
             row(
               icon: Pixel.clock,
               title: 'Auto-lock',
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    autoLock.label,
-                    style: AppTextStyles.meta.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s4),
-                  const Icon(
-                    Pixel.chevrondown,
-                    size: 18,
-                    color: AppColors.primary,
-                  ),
-                ],
-              ),
+              trailing: _ValueDropdown(autoLock.label),
               onTap: () => _pickAutoLock(context, ref),
             ),
           row(
@@ -278,7 +383,10 @@ class _AutoLockOptions extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final option in AutoLockOption.values)
-          InkWell(
+          _OptionTile(
+            label: option.label,
+            selected: option == current,
+            selectedKey: const Key('auto-lock-selected'),
             onTap: () async {
               final navigator = Navigator.of(context);
               await ref
@@ -286,33 +394,6 @@ class _AutoLockOptions extends ConsumerWidget {
                   .select(option);
               navigator.pop();
             },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.s16,
-                vertical: AppSpacing.s16,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      option.label,
-                      style: AppTextStyles.bodyPrimary.copyWith(
-                        color: option == current
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  if (option == current)
-                    Container(
-                      key: const Key('auto-lock-selected'),
-                      width: 8,
-                      height: 8,
-                      color: AppColors.primary,
-                    ),
-                ],
-              ),
-            ),
           ),
       ],
     );

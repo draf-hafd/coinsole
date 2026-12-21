@@ -3,6 +3,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:coinsole/core/cache/cache_store.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_form_sheet.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/widgets/app_command_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
@@ -63,7 +68,7 @@ Widget _tab(String path) => SafeArea(
 
 Object? _captureExtra;
 
-Widget _app({bool? hasPin}) {
+Widget _app({required SharedPreferences prefs, bool? hasPin}) {
   _captureExtra = null;
   final router = GoRouter(
     initialLocation: AppRoutes.dashboard,
@@ -93,6 +98,8 @@ Widget _app({bool? hasPin}) {
   );
   return ProviderScope(
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      salaryPeriodProvider.overrideWith((ref) async => const []),
       if (hasPin != null) ...[
         authControllerProvider.overrideWith(_SignedInAuth.new),
         pinControllerProvider.overrideWith(() => _PinSet(hasPin)),
@@ -124,6 +131,11 @@ Widget _app({bool? hasPin}) {
   );
 }
 
+Future<SharedPreferences> _prefs([Map<String, Object> values = const {}]) {
+  SharedPreferences.setMockInitialValues(values);
+  return SharedPreferences.getInstance();
+}
+
 /// iPhone-sized view with a home indicator.
 void _phone(WidgetTester tester) {
   tester.view.devicePixelRatio = 3;
@@ -131,6 +143,13 @@ void _phone(WidgetTester tester) {
   tester.view.padding = const FakeViewPadding(top: 59 * 3, bottom: 34 * 3);
   tester.view.viewPadding = const FakeViewPadding(top: 59 * 3, bottom: 34 * 3);
   addTearDown(tester.view.reset);
+}
+
+/// The sheet's block cursor blinks forever, so `pumpAndSettle` can't be used.
+Future<void> _settleSheet(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
 }
 
 Rect _barRect(WidgetTester tester) =>
@@ -152,7 +171,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('edit ${AppRoutes.dashboard}'));
@@ -165,7 +184,7 @@ void main() {
 
   testWidgets('a sheet opened from a tab covers the navbar', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     final bar = _barRect(tester);
 
@@ -187,7 +206,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     final addCenter = tester.getCenter(_addButton);
 
@@ -208,7 +227,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     await tester.tap(_bento);
     await tester.pumpAndSettle();
@@ -222,11 +241,57 @@ void main() {
     expect(_captureExtra, isNull);
   });
 
+  testWidgets('mode Form: + opens the entry sheet over the active tab', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs({'entry_mode': 'form'})));
+    await tester.pumpAndSettle();
+
+    await tester.tap(_addButton);
+    await _settleSheet(tester);
+
+    expect(find.byType(EntryFormSheet), findsOneWidget);
+    expect(find.text('CAPTURE STUB'), findsNothing);
+    final now = DateTime.now();
+    expect(
+      tester.widget<EntryFormSheet>(find.byType(EntryFormSheet)).initialDate,
+      DateTime(now.year, now.month, now.day),
+    );
+  });
+
+  testWidgets('mode Form from History follows the visible range', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(prefs: await _prefs({'entry_mode': 'form'})));
+    await tester.pumpAndSettle();
+    await tester.tap(_bento);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('grid-cell-1')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(AppShell)),
+    );
+    container.read(rangeFilterProvider.notifier).state = RangeFilter(
+      unit: RangeUnit.month,
+      anchor: DateTime(2024, 3),
+    );
+
+    await tester.tap(_addButton);
+    await _settleSheet(tester);
+
+    expect(
+      tester.widget<EntryFormSheet>(find.byType(EntryFormSheet)).initialDate,
+      container.read(rangeFilterProvider).defaultEntryDate,
+    );
+  });
+
   testWidgets('bento opens the grid with live numbers, a cell switches tab', (
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('command-grid')), findsNothing);
 
@@ -249,7 +314,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     await tester.tap(_bento);
     await tester.pumpAndSettle();
@@ -265,7 +330,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     await tester.tap(_bento);
     await tester.pumpAndSettle();
@@ -284,7 +349,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
     await tester.tap(_bento);
     await tester.pumpAndSettle();
@@ -300,7 +365,7 @@ void main() {
     tester,
   ) async {
     _phone(tester);
-    await tester.pumpWidget(_app());
+    await tester.pumpWidget(_app(prefs: await _prefs()));
     await tester.pumpAndSettle();
 
     for (final entry in {
@@ -320,7 +385,7 @@ void main() {
 
   testWidgets('Lock app locks the app and closes the grid', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app(hasPin: true));
+    await tester.pumpWidget(_app(prefs: await _prefs(), hasPin: true));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(AppShell)),
@@ -338,7 +403,7 @@ void main() {
 
   testWidgets('Lock app is not offered without a PIN', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_app(hasPin: false));
+    await tester.pumpWidget(_app(prefs: await _prefs(), hasPin: false));
     await tester.pumpAndSettle();
     await tester.tap(_bento);
     await tester.pumpAndSettle();
