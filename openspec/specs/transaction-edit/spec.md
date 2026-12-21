@@ -79,7 +79,7 @@ Mengetuk `Type` pada entri SHALL membuka dropdown kecil yang menempel di baris i
 - **THEN** baris `Type` tidak tersedia
 
 ### Requirement: Mengubah rekening, kategori, dan tanggal
-Mengetuk `Account`, `From`, `To`, atau `Category` SHALL membuka daftar pilihan (kategori hanya yang cocok dengan jenis, rekening aktif beserta rekening arsip yang sedang dipakai transaksi itu). Mengetuk `Date` SHALL membuka pemilih tanggal.
+Mengetuk `Account`, `From`, `To`, atau `Category` SHALL membuka daftar pilihan (kategori hanya yang aktif dan cocok dengan jenis, rekening aktif beserta rekening arsip yang sedang dipakai transaksi itu). Mengetuk `Date` SHALL membuka pemilih tanggal.
 
 #### Scenario: Memilih rekening
 - **WHEN** pengguna mengetuk `Account` dan memilih BCA
@@ -89,6 +89,11 @@ Mengetuk `Account`, `From`, `To`, atau `Category` SHALL membuka daftar pilihan (
 - **GIVEN** transfer dengan `From` BCA
 - **WHEN** pengguna membuka daftar `To`
 - **THEN** BCA tidak ada dalam daftar
+
+#### Scenario: Transaksi berkategori arsip
+- **GIVEN** transaksi berkategori Coffee yang sudah diarsipkan
+- **WHEN** pengguna mengubah nominalnya lalu menyimpan
+- **THEN** kategori tetap Coffee, dan daftar `Category` tidak memuat Coffee
 
 ### Requirement: Menyunting nominal langsung
 Mengetuk nominal SHALL memfokuskannya (garis emas, kursor blok emas, tombol hapus `×`), meredupkan ledger, dan menampilkan numpad gelap di dasar sheet dengan baris utilitas `000`, `k`, `jt`, tombol `Done` emas, dan keypad 3×4. `Done` SHALL menutup numpad dan mengembalikan tampilan. Mengetuk `Admin fee` SHALL menyunting biaya admin dengan numpad yang sama.

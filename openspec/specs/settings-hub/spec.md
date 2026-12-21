@@ -43,12 +43,17 @@ Sublabel `Salary Periods` SHALL menyebut nama periode yang mencakup hari ini dan
 - **THEN** baris Salary Periods menampilkan `No periods yet`
 
 ### Requirement: Ringkasan Categories
-Sublabel `Categories` SHALL berbentuk `N expense · N income` dengan jumlah kategori tiap jenis.
+Sublabel `Categories` SHALL berbentuk `N expense · N income` dengan jumlah kategori aktif tiap jenis.
 
 #### Scenario: Ringkasan kategori
 - **GIVEN** ada 9 kategori expense dan 3 kategori income
 - **WHEN** hub dibuka
 - **THEN** baris Categories menampilkan `9 expense · 3 income`
+
+#### Scenario: Arsip tidak dihitung
+- **GIVEN** 9 kategori expense dengan 1 diarsipkan dan 3 income
+- **WHEN** hub dibuka
+- **THEN** baris Categories menampilkan `8 expense · 3 income`
 
 ### Requirement: Ringkasan Accounts
 Sublabel `Accounts` SHALL berbentuk `N active · N archived`, dengan bagian arsip dihilangkan bila nol, dan SHALL disertai deretan kotak warna rekening aktif.
