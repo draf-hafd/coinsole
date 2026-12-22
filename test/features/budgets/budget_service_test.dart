@@ -89,7 +89,7 @@ void main() {
 
     expect(await service.savingsTarget(nov), 1000000);
     expect(
-      await service.netTransferToSavings('2026-11-25', '2026-12-24'),
+      await service.netSavings('2026-11-25', '2026-12-24'),
       600000,
     );
   });

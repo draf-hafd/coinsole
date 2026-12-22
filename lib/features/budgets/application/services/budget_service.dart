@@ -25,8 +25,8 @@ class BudgetService {
   Future<double?> savingsTarget(int periodId) =>
       _repo.getSavingsTarget(periodId);
 
-  Future<double> netTransferToSavings(String startDate, String endDate) =>
-      _repo.netTransferToSavings(startDate, endDate);
+  Future<double> netSavings(String startDate, String endDate) =>
+      _repo.netSavings(startDate, endDate);
 
   Future<void> copyFromPreviousPeriod(int newPeriodId) =>
       _repo.copyFromPreviousPeriod(newPeriodId);

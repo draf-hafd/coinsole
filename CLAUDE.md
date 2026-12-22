@@ -200,7 +200,7 @@ class AccountModel {
   final String? color;          // hex '#RRGGBB'
   final double openingBalance;  // saldo saat rekening dibuat
   final bool isArchived;        // diarsipkan bila dihapus tapi masih punya transaksi
-  final bool isSavings;         // rekening tabungan; transfer ke/dari sini dihitung sebagai tabungan periode
+  final bool isSavings;         // rekening tabungan; transfer, pemasukan, dan pengeluaran di rekening ini dihitung sebagai tabungan periode
 }
 // Urutan tampil = kolom `sort_order` di tabel accounts (lalu id); diatur lewat drag di Settings.
 ```
@@ -297,7 +297,7 @@ class DailyAllowance {
   final int dayIndex;
   final double? perDay;          // null bila remaining minus, atau mode tanpa angka per hari
   final double savingsTarget;    // target tabungan periode (0 = tidak ada)
-  final double savedNet;         // transfer bersih ke rekening tabungan dalam periode
+  final double savedNet;         // aliran bersih ke rekening tabungan dalam periode (transfer +/-, income +, expense -)
 
   double get savings => max(savingsTarget, savedNet, 0);
   bool get isOver => remaining < 0;
@@ -555,7 +555,7 @@ AppColors.fromHex(category.color); // null/invalid → fallback ke AppColors.oth
 
 `transactionType` punya 4 nilai: `income`, `expense`, `transfer` (`account_id` = asal, `to_account_id` = tujuan), dan `adjustment` (amount bertanda, dari Adjust balance). Summary, chart, dan breakdown kategori hanya menghitung `income`/`expense`. Biaya admin transfer = baris `expense` kategori Admin Fee dengan `linked_transaction_id` ke transfernya; dibuat, diubah, dan dihapus bersama transfer di `TransactionDao`.
 
-**Tabungan.** Summary tetap tidak menghitung transfer; sisa per hari menghitungnya lewat `SavingsDao.netTransferToSavings(start, end)`: transfer dari rekening non-tabungan ke rekening tabungan dikurangi arah sebaliknya, dalam rentang tanggal periode. Transfer antar dua rekening tabungan atau antar dua rekening biasa tidak dihitung, dan penanda `accounts.is_savings` dibaca saat query berjalan (menandai rekening belakangan ikut mengubah periode lama). `allowance_calculator.dart` mengurangkan `max(target, transfer bersih, 0)` dari basis sebelum dibagi sisa hari, jadi target berperan sebagai lantai: mengambil tabungan hanya menambah sisa selama transfer bersih masih di atas target.
+**Tabungan.** Summary tetap tidak menghitung transfer; sisa per hari menghitungnya lewat `SavingsDao.netSavings(start, end)`: transfer dari rekening non-tabungan ke rekening tabungan ditambah pemasukan langsung ke rekening tabungan, dikurangi transfer dari rekening tabungan ke rekening non-tabungan dan pengeluaran langsung dari rekening tabungan, dalam rentang tanggal periode. Transfer antar dua rekening tabungan, antar dua rekening biasa, dan `adjustment` tidak dihitung; penanda `accounts.is_savings` dibaca saat query berjalan (menandai rekening belakangan ikut mengubah periode lama). Pengeluaran langsung dari rekening tabungan tetap dihitung sebagai `expense` di summary. `allowance_calculator.dart` mengurangkan `max(target, savedNet, 0)` dari basis sebelum dibagi sisa hari, jadi target berperan sebagai lantai: mengambil atau membelanjakan tabungan hanya menambah sisa selama `savedNet` masih di atas target.
 
 **Entri baris (inti tanpa tampilan).** Satu baris teks = satu transaksi. `LineEntryParser` (+ `parseAmount`, `buildAccountAliases`) membaca baris menjadi `ParsedLine` tertutup (`BlankLine`, `DateLine`, `EntryLine`, `TransferLine`) beserta `LineIssue`; `LineEntryResolver` menentukan tanggal blok, rekening bawaan, saran kategori, status baris, hitungan siap/perlu diperbaiki, dan net sesi (`ResolvedSession`). Saran kategori diturunkan dari riwayat transaksi lewat `TransactionDao.suggestCategoryIds` (transaksi non-biaya-admin terbaru dengan deskripsi dan jenis sama; kunci `suggestionKey`), rekening bawaan lewat `latestNonTransferAccountId`; **tidak ada tabel baru untuk entri baris**. Simpan batch atomik lewat `TransactionDao.createBatch` → `TransactionService.saveEntries` → `TransactionsController.saveEntries(ResolvedSession)` (`LineSaveResult`; `markDirty` sekali per sesi).
 

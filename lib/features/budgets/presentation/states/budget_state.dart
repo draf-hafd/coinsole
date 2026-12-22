@@ -38,7 +38,7 @@ final periodSavingsProvider =
       ref.watch(transactionsRevisionProvider);
       final service = ref.watch(budgetServiceProvider);
       final target = await service.savingsTarget(period.id);
-      final saved = await service.netTransferToSavings(period.start, period.end);
+      final saved = await service.netSavings(period.start, period.end);
       return (target: target ?? 0, saved: saved);
     });
 

@@ -24,33 +24,54 @@ Form rekening SHALL menyediakan pilihan Savings account untuk menandai rekening 
 - **WHEN** pengguna menandai Jago dan BCA Tabungan sebagai rekening tabungan
 - **THEN** keduanya tercatat sebagai rekening tabungan
 
-### Requirement: Transfer bersih ke tabungan
-Transfer bersih ke tabungan sebuah periode SHALL sama dengan jumlah transfer dari rekening non-tabungan ke rekening tabungan dikurangi jumlah transfer dari rekening tabungan ke rekening non-tabungan, untuk transfer bertanggal di dalam periode itu. Transfer antar dua rekening tabungan dan antar dua rekening non-tabungan SHALL NOT dihitung. Biaya admin transfer SHALL tetap dihitung sebagai expense.
+### Requirement: Aliran bersih ke tabungan
+Tabungan bersih sebuah periode SHALL sama dengan jumlah transfer dari rekening non-tabungan ke rekening tabungan ditambah pemasukan langsung ke rekening tabungan, dikurangi jumlah transfer dari rekening tabungan ke rekening non-tabungan dan pengeluaran langsung dari rekening tabungan, untuk transaksi bertanggal di dalam periode itu. Transfer antar dua rekening tabungan, transfer antar dua rekening non-tabungan, dan penyesuaian saldo (`adjustment`) SHALL NOT dihitung. Biaya admin transfer SHALL tetap dihitung sebagai expense (sehingga biaya admin yang dibayar dari rekening non-tabungan tidak memengaruhi tabungan bersih, sedangkan yang dibayar dari rekening tabungan ikut menguranginya).
 
 #### Scenario: Menabung lalu mengambil
 - **GIVEN** dalam periode Desember ada transfer GoPay ke Jago Rp 1.500.000 dan Jago ke GoPay Rp 300.000, dengan Jago rekening tabungan
-- **WHEN** transfer bersih Desember dihitung
+- **WHEN** tabungan bersih Desember dihitung
 - **THEN** hasilnya Rp 1.200.000
+
+#### Scenario: Belanja langsung dari rekening tabungan
+- **GIVEN** dalam periode Desember ada transfer GoPay ke Jago Rp 1.500.000 dan pengeluaran Rp 400.000 langsung dari Jago, dengan Jago rekening tabungan
+- **WHEN** tabungan bersih Desember dihitung
+- **THEN** hasilnya Rp 1.100.000
+- **AND** pengeluaran Rp 400.000 tersebut tetap dihitung sebagai expense periode
+
+#### Scenario: Pemasukan langsung ke rekening tabungan
+- **GIVEN** dalam periode Desember ada pemasukan Rp 250.000 langsung ke Jago, dengan Jago rekening tabungan
+- **WHEN** tabungan bersih Desember dihitung
+- **THEN** hasilnya Rp 250.000
+
+#### Scenario: Penyesuaian saldo di rekening tabungan
+- **GIVEN** dalam periode Desember ada adjustment Rp 500.000 di Jago, dengan Jago rekening tabungan
+- **WHEN** tabungan bersih Desember dihitung
+- **THEN** hasilnya Rp 0
 
 #### Scenario: Antar rekening tabungan
 - **GIVEN** Jago dan BCA Tabungan sama-sama rekening tabungan
 - **WHEN** pengguna mentransfer Rp 500.000 dari Jago ke BCA Tabungan
-- **THEN** transfer bersih periode itu tidak berubah
+- **THEN** tabungan bersih periode itu tidak berubah
 
 #### Scenario: Biaya admin transfer ke tabungan
 - **WHEN** pengguna mentransfer Rp 1.000.000 dari BCA ke Jago dengan biaya admin Rp 2.500
-- **THEN** transfer bersih bertambah Rp 1.000.000
+- **THEN** tabungan bersih bertambah Rp 1.000.000
 - **AND** expense periode bertambah Rp 2.500
 
-#### Scenario: Transfer di luar periode
-- **GIVEN** transfer ke Jago Rp 1.000.000 bertanggal di periode November
-- **WHEN** transfer bersih Desember dihitung
-- **THEN** transfer itu tidak dihitung
+#### Scenario: Biaya admin transfer dari tabungan
+- **WHEN** pengguna mentransfer Rp 1.000.000 dari Jago ke BCA dengan biaya admin Rp 2.500 (dibayar dari Jago)
+- **THEN** tabungan bersih berkurang Rp 1.002.500
+- **AND** expense periode bertambah Rp 2.500
+
+#### Scenario: Transaksi di luar periode
+- **GIVEN** transfer ke Jago Rp 1.000.000, pemasukan di Jago Rp 200.000, dan pengeluaran dari Jago Rp 100.000 bertanggal di periode November
+- **WHEN** tabungan bersih Desember dihitung
+- **THEN** transaksi tersebut tidak dihitung
 
 #### Scenario: Penanda berubah
-- **GIVEN** ada transfer ke Jago Rp 1.000.000 di periode Desember dan Jago belum ditandai
+- **GIVEN** ada transfer ke Jago Rp 1.000.000 dan pengeluaran Rp 200.000 di Jago pada periode Desember saat Jago belum ditandai
 - **WHEN** pengguna menandai Jago sebagai rekening tabungan
-- **THEN** transfer bersih Desember menjadi Rp 1.000.000
+- **THEN** tabungan bersih Desember menjadi Rp 800.000
 
 ### Requirement: Tabungan periode
 Tabungan sebuah periode SHALL sama dengan nilai terbesar antara target tabungan periode itu dan transfer bersih ke tabungan periode itu. Target yang tidak diisi SHALL dianggap nol, sehingga tabungan periode tanpa target sama dengan transfer bersih bila positif, dan nol bila tidak.

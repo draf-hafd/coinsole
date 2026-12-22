@@ -313,5 +313,83 @@ void main() {
 
       expect((await allowance()).perDay, 150000);
     });
+
+    test(
+      'direct expense from a savings account reduces savedNet and counts in spent',
+      () async {
+        await markSavings(jago, 'Jago');
+        await transfer(bca, jago, 400000);
+        expect((await allowance()).savedNet, 400000);
+        expect((await allowance()).perDay, 120000);
+
+        final ok = await container
+            .read(transactionsControllerProvider.notifier)
+            .create(
+              transactionDate: _day(0),
+              transactionType: 'expense',
+              amount: 100000,
+              categoryId: meal,
+              accountId: jago,
+            );
+        expect(ok, isTrue);
+
+        final after = await allowance();
+        expect(after.savedNet, 300000);
+        expect(after.spent, 100000);
+        // Without a target, remaining stays 1_000_000 - 300_000 - 100_000 = 600_000
+        expect(after.perDay, 120000);
+      },
+    );
+
+    test(
+      'direct expense from a savings account under target keeps target as floor',
+      () async {
+        await markSavings(jago, 'Jago');
+        await container
+            .read(budgetControllerProvider)
+            .saveForPeriod(currentId, const {}, savingsTarget: 400000);
+        await transfer(bca, jago, 400000);
+        expect((await allowance()).perDay, 120000);
+
+        final ok = await container
+            .read(transactionsControllerProvider.notifier)
+            .create(
+              transactionDate: _day(0),
+              transactionType: 'expense',
+              amount: 100000,
+              categoryId: meal,
+              accountId: jago,
+            );
+        expect(ok, isTrue);
+
+        final after = await allowance();
+        expect(after.savedNet, 300000);
+        expect(after.spent, 100000);
+        // Target 400_000 acts as floor: 1_000_000 - 400_000 - 100_000 = 500_000
+        expect(after.perDay, 100000);
+      },
+    );
+
+    test(
+      'direct income into a savings account increases savedNet',
+      () async {
+        await markSavings(jago, 'Jago');
+
+        final ok = await container
+            .read(transactionsControllerProvider.notifier)
+            .create(
+              transactionDate: _day(0),
+              transactionType: 'income',
+              amount: 200000,
+              accountId: jago,
+            );
+        expect(ok, isTrue);
+
+        final after = await allowance();
+        expect(after.savedNet, 200000);
+        // basis = max(1_000_000, 200_000) = 1_000_000; remaining = 1_000_000 - 200_000 = 800_000
+        expect(after.perDay, 160000);
+      },
+    );
   });
 }

@@ -28,8 +28,8 @@ class BudgetRepository {
   Future<double?> getSavingsTarget(int periodId) =>
       _dao.getSavingsTarget(periodId);
 
-  Future<double> netTransferToSavings(String startDate, String endDate) =>
-      _savingsDao.netTransferToSavings(startDate, endDate);
+  Future<double> netSavings(String startDate, String endDate) =>
+      _savingsDao.netSavings(startDate, endDate);
 
   Future<void> copyFromPreviousPeriod(int newPeriodId) =>
       _dao.copyFromPreviousPeriod(newPeriodId);

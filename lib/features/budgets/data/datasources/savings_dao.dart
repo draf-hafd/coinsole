@@ -2,15 +2,21 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/database/app_database.dart';
 
-const _netTransferSql = '''
+const _netSavingsSql = '''
 SELECT COALESCE(SUM(CASE
-    WHEN src.is_savings = 0 AND dst.is_savings = 1 THEN t.amount
-    WHEN src.is_savings = 1 AND dst.is_savings = 0 THEN -t.amount
+    WHEN t.transaction_type = 'transfer'
+      AND src.is_savings = 0 AND dst.is_savings = 1 THEN t.amount
+    WHEN t.transaction_type = 'transfer'
+      AND src.is_savings = 1 AND dst.is_savings = 0 THEN -t.amount
+    WHEN t.transaction_type = 'income'
+      AND src.is_savings = 1 THEN t.amount
+    WHEN t.transaction_type = 'expense'
+      AND src.is_savings = 1 THEN -t.amount
     ELSE 0 END), 0) AS net
 FROM transactions t
-JOIN accounts src ON src.id = t.account_id
-JOIN accounts dst ON dst.id = t.to_account_id
-WHERE t.transaction_type = 'transfer'
+LEFT JOIN accounts src ON src.id = t.account_id
+LEFT JOIN accounts dst ON dst.id = t.to_account_id
+WHERE t.transaction_type IN ('transfer', 'income', 'expense')
   AND t.transaction_date >= ?
   AND t.transaction_date <= ?
 ''';
@@ -20,10 +26,10 @@ class SavingsDao {
 
   final AppDatabase _db;
 
-  Future<double> netTransferToSavings(String startDate, String endDate) async {
+  Future<double> netSavings(String startDate, String endDate) async {
     final row = await _db
         .customSelect(
-          _netTransferSql,
+          _netSavingsSql,
           variables: [
             Variable.withString(startDate),
             Variable.withString(endDate),

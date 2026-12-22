@@ -30,8 +30,26 @@ void main() {
         ),
       );
 
+  Future<int> entry(
+    String date,
+    String type,
+    int accountId,
+    double amount, {
+    int? linkedTransactionId,
+  }) => db
+      .into(db.transactions)
+      .insert(
+        TransactionsCompanion.insert(
+          transactionDate: date,
+          transactionType: type,
+          amount: amount,
+          accountId: Value(accountId),
+          linkedTransactionId: Value(linkedTransactionId),
+        ),
+      );
+
   Future<double> december() =>
-      dao.netTransferToSavings('2026-11-25', '2026-12-24');
+      dao.netSavings('2026-11-25', '2026-12-24');
 
   test('saving then taking some back leaves the difference', () async {
     final gopay = await account('GoPay');
@@ -85,18 +103,75 @@ void main() {
     final bca = await account('BCA');
     final jago = await account('Jago', savings: true);
     final id = await transfer('2026-12-01', bca, jago, 1000000);
-    await db
-        .into(db.transactions)
-        .insert(
-          TransactionsCompanion.insert(
-            transactionDate: '2026-12-01',
-            transactionType: 'expense',
-            amount: 2500,
-            accountId: Value(bca),
-            linkedTransactionId: Value(id),
-          ),
-        );
+    await entry('2026-12-01', 'expense', bca, 2500, linkedTransactionId: id);
 
     expect(await december(), 1000000);
+  });
+
+  test('the admin fee paid from a savings account reduces net savings',
+      () async {
+    final bca = await account('BCA');
+    final jago = await account('Jago', savings: true);
+    await transfer('2026-12-01', bca, jago, 1000000);
+    final id = await transfer('2026-12-02', jago, bca, 200000);
+    await entry('2026-12-02', 'expense', jago, 2500, linkedTransactionId: id);
+
+    expect(await december(), 797500);
+  });
+
+  test('direct expense from a savings account reduces net savings', () async {
+    final bca = await account('BCA');
+    final jago = await account('Jago', savings: true);
+    await transfer('2026-12-01', bca, jago, 1500000);
+    await entry('2026-12-05', 'expense', jago, 400000);
+
+    expect(await december(), 1100000);
+  });
+
+  test('direct income into a savings account increases net savings', () async {
+    final jago = await account('Jago', savings: true);
+    await entry('2026-12-05', 'income', jago, 250000);
+
+    expect(await december(), 250000);
+  });
+
+  test('income and expense on non-savings accounts do not count', () async {
+    final bca = await account('BCA');
+    await entry('2026-12-01', 'income', bca, 5000000);
+    await entry('2026-12-02', 'expense', bca, 300000);
+
+    expect(await december(), 0);
+  });
+
+  test('adjustments on a savings account do not count', () async {
+    final jago = await account('Jago', savings: true);
+    await entry('2026-12-01', 'adjustment', jago, 500000);
+    await entry('2026-12-02', 'adjustment', jago, -200000);
+
+    expect(await december(), 0);
+  });
+
+  test('direct income and expense outside the period do not count', () async {
+    final jago = await account('Jago', savings: true);
+    await entry('2026-11-24', 'income', jago, 500000);
+    await entry('2026-12-25', 'expense', jago, 300000);
+    await entry('2026-11-25', 'income', jago, 200000);
+    await entry('2026-12-24', 'expense', jago, 50000);
+
+    expect(await december(), 150000);
+  });
+
+  test('marking an account later counts its direct income and expense',
+      () async {
+    final jago = await account('Jago');
+    await entry('2026-12-01', 'income', jago, 500000);
+    await entry('2026-12-02', 'expense', jago, 150000);
+    expect(await december(), 0);
+
+    await (db.update(db.accounts)..where((a) => a.id.equals(jago))).write(
+      const AccountsCompanion(isSavings: Value(true)),
+    );
+
+    expect(await december(), 350000);
   });
 }
