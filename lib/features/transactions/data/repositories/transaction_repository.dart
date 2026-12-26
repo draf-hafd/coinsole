@@ -19,6 +19,9 @@ class TransactionRepository {
   Future<Map<String, double>> getDailyExpense(String start, String end) =>
       _dao.getDailyExpense(start, end);
 
+  Future<Map<String, Set<double>>> amountsByDate(Set<String> dates) =>
+      _dao.amountsByDate(dates);
+
   Future<Map<String, DayTotals>> getDayTotals(List<String> dates) =>
       _dao.getDayTotals(dates);
 

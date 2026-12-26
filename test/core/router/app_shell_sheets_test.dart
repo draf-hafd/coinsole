@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
+import 'package:coinsole/features/transactions/presentation/screens/capture_screen.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_form_sheet.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:coinsole/core/router/app_router.dart';
@@ -409,5 +410,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('command-grid')), findsOneWidget);
     expect(find.text('Lock app (PIN)'), findsNothing);
+  });
+
+  group('scan dari sheet New entry', () {
+    Future<void> openForm(WidgetTester tester) async {
+      _phone(tester);
+      await tester.pumpWidget(_app(prefs: await _prefs({'entry_mode': 'form'})));
+      await tester.pumpAndSettle();
+      await tester.tap(_addButton);
+      await _settleSheet(tester);
+    }
+
+    final scan = find.byKey(const ValueKey('scan-receipt'));
+
+    testWidgets('sheet kosong: menutup lalu membuka new entries dan pemilih', (
+      tester,
+    ) async {
+      await openForm(tester);
+      final date = tester
+          .widget<EntryFormSheet>(find.byType(EntryFormSheet))
+          .initialDate;
+      expect(tester.getSize(scan), const Size(44, 44));
+      expect(find.bySemanticsLabel('Scan receipt'), findsOneWidget);
+      // Tepi area ketuk 44, di luar bingkai 32, tetap menerima sentuhan.
+      await tester.tapAt(tester.getRect(scan).topLeft + const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(EntryFormSheet), findsNothing);
+      expect(find.text('CAPTURE STUB'), findsOneWidget);
+      final args = _captureExtra! as CaptureArgs;
+      expect((args.startDate, args.startScan), (date, true));
+    });
+
+    testWidgets('ada isian: konfirmasi dulu; mode tetap Form', (tester) async {
+      await openForm(tester);
+      await tester.tap(find.byKey(const ValueKey('numpad-5')));
+      await tester.pump();
+      await tester.tap(scan);
+      await _settleSheet(tester);
+      expect(find.text('Close without saving?'), findsOneWidget);
+      await tester.tap(find.text('KEEP EDITING'));
+      await _settleSheet(tester);
+      expect(find.byType(EntryFormSheet), findsOneWidget);
+      expect(find.text('CAPTURE STUB'), findsNothing);
+
+      await tester.tap(scan);
+      await _settleSheet(tester);
+      await tester.tap(find.text('DISCARD'));
+      await tester.pumpAndSettle();
+      expect(find.text('CAPTURE STUB'), findsOneWidget);
+      expect((_captureExtra! as CaptureArgs).startScan, isTrue);
+
+      GoRouter.of(tester.element(find.text('CAPTURE STUB'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(_addButton);
+      await _settleSheet(tester);
+      expect(find.byType(EntryFormSheet), findsOneWidget);
+    });
   });
 }

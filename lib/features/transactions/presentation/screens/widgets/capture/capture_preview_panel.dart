@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/core/theme/app_color.dart';
@@ -7,13 +9,94 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_display.dart';
 
 class CapturePreviewPanel extends StatefulWidget {
-  const CapturePreviewPanel({super.key, required this.rows, required this.net});
+  const CapturePreviewPanel({
+    super.key,
+    required this.rows,
+    required this.net,
+    this.level = visibleRows,
+  });
 
   static const double rowHeight = 46;
   static const int visibleRows = 3;
+  static const double _earlierHeight = 20;
+
+  /// [level] tanpa baris: hanya judul dan net, atau tidak tampil sama sekali.
+  static const int titleOnly = 0;
+  static const int gone = -1;
+
+  static const _titleStyle = TextStyle(
+    fontSize: 10,
+    letterSpacing: 1,
+    color: AppColors.textSecondary,
+  );
+  static const _titlePadding = EdgeInsets.fromLTRB(12, 10, 12, 8);
+  static const _emptyPadding = EdgeInsets.symmetric(
+    vertical: 14,
+    horizontal: 12,
+  );
+  static const _emptyText = 'No ready entries yet · type below';
 
   final List<PreviewRow> rows;
   final double net;
+
+  /// Baris terbanyak yang tampil (1..[visibleRows]), [titleOnly], atau [gone].
+  final int level;
+
+  /// Tingkat terbesar yang muat di [maxHeight] untuk [rows] baris.
+  static int levelFor(
+    BuildContext context, {
+    required int rows,
+    required double maxWidth,
+    required double maxHeight,
+  }) {
+    final title =
+        AppSpacing.s12 +
+        2 +
+        _titlePadding.vertical +
+        math.max(
+          _textHeight(context, 'LIVE RECEIPT PREVIEW', _titleStyle),
+          _textHeight(context, '0 net', AppTextStyles.bodyStrong),
+        );
+    for (var level = visibleRows; level > titleOnly; level--) {
+      final body = rows == 0
+          ? _emptyPadding.vertical +
+                _textHeight(
+                  context,
+                  _emptyText,
+                  AppTextStyles.meta,
+                  maxWidth:
+                      maxWidth -
+                      2 * AppSpacing.s16 -
+                      2 -
+                      _emptyPadding.horizontal,
+                )
+          : math.min(rows, level) * rowHeight +
+                (rows > level ? _earlierHeight : 0);
+      // 1 = garis putus-putus di bawah judul.
+      if (title + 1 + body <= maxHeight) return level;
+    }
+    return title <= maxHeight ? titleOnly : gone;
+  }
+
+  static double _textHeight(
+    BuildContext context,
+    String text,
+    TextStyle style, {
+    double maxWidth = double.infinity,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: maxWidth.isFinite ? null : 1,
+    )..layout(maxWidth: math.max(0, maxWidth));
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
 
   @override
   State<CapturePreviewPanel> createState() => _CapturePreviewPanelState();
@@ -31,7 +114,9 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
   @override
   void didUpdateWidget(CapturePreviewPanel old) {
     super.didUpdateWidget(old);
-    if (old.rows.length != widget.rows.length) _scrollToEnd();
+    if (old.rows.length != widget.rows.length || old.level != widget.level) {
+      _scrollToEnd();
+    }
   }
 
   void _scrollToEnd() {
@@ -49,8 +134,10 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final level = widget.level;
+    if (level == CapturePreviewPanel.gone) return const SizedBox.shrink();
     final rows = widget.rows;
-    final hidden = rows.length - CapturePreviewPanel.visibleRows;
+    final hidden = rows.length - level;
     final netText = formatNet(widget.net);
     return Container(
       margin: const EdgeInsets.fromLTRB(
@@ -69,7 +156,7 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            padding: CapturePreviewPanel._titlePadding,
             child: Row(
               children: [
                 const Expanded(
@@ -77,11 +164,7 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
                     'LIVE RECEIPT PREVIEW',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: CapturePreviewPanel._titleStyle,
                   ),
                 ),
                 Text(
@@ -93,20 +176,22 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
               ],
             ),
           ),
-          const _Dashes(),
-          if (rows.isEmpty)
+          if (level > CapturePreviewPanel.titleOnly) const _Dashes(),
+          if (level == CapturePreviewPanel.titleOnly)
+            const SizedBox.shrink()
+          else if (rows.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+              padding: CapturePreviewPanel._emptyPadding,
               child: Text(
-                'No ready entries yet · type below',
+                CapturePreviewPanel._emptyText,
                 style: AppTextStyles.meta,
               ),
             )
           else ...[
-            if (rows.length > CapturePreviewPanel.visibleRows)
+            if (hidden > 0)
               Container(
                 key: const ValueKey('capture-earlier'),
-                height: 20,
+                height: CapturePreviewPanel._earlierHeight,
                 alignment: Alignment.center,
                 color: AppColors.surfaceVariant,
                 child: Text(
@@ -117,10 +202,8 @@ class _CapturePreviewPanelState extends State<CapturePreviewPanel> {
                 ),
               ),
             ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight:
-                    CapturePreviewPanel.rowHeight *
-                    CapturePreviewPanel.visibleRows,
+              constraints: BoxConstraints(
+                maxHeight: CapturePreviewPanel.rowHeight * level,
               ),
               child: ListView.builder(
                 controller: _scroll,

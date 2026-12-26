@@ -152,11 +152,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.capture,
-        builder: (context, state) => CaptureScreen(
-          startDate:
-              (state.extra as DateTime?) ??
-              ref.read(rangeFilterProvider).defaultEntryDate,
-        ),
+        builder: (context, state) {
+          final args = CaptureArgs.from(state.extra);
+          return CaptureScreen(
+            startDate:
+                args.startDate ??
+                ref.read(rangeFilterProvider).defaultEntryDate,
+            startScan: args.startScan,
+          );
+        },
       ),
       ...settingsChildRoutes,
       StatefulShellRoute.indexedStack(

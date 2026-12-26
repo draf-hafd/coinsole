@@ -73,6 +73,24 @@ class TransactionDao {
     };
   }
 
+  /// Nominal pengeluaran dan transfer per tanggal, untuk cek dobel hasil scan.
+  Future<Map<String, Set<double>>> amountsByDate(Set<String> dates) async {
+    if (dates.isEmpty) return const {};
+    final t = _db.transactions;
+    final query = _db.selectOnly(t, distinct: true)
+      ..addColumns([t.transactionDate, t.amount])
+      ..where(
+        t.transactionDate.isIn(dates) &
+            t.transactionType.isIn(const ['expense', 'transfer']),
+      );
+    final result = <String, Set<double>>{};
+    for (final row in await query.get()) {
+      final date = row.read(t.transactionDate)!;
+      result.putIfAbsent(date, () => {}).add(row.read(t.amount)!);
+    }
+    return result;
+  }
+
   Future<Map<String, DayTotals>> getDayTotals(List<String> dates) async {
     if (dates.isEmpty) return const {};
     final t = _db.transactions;

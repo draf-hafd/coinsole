@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/transactions/application/services/capture_line_composer.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
+import 'package:coinsole/features/transactions/domain/models/payment_image.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/capture_controller.dart';
+import 'package:coinsole/features/transactions/presentation/controllers/payment_import_controller.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_banner.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_display.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_editor.dart';
@@ -17,12 +22,33 @@ import 'package:coinsole/features/transactions/presentation/screens/widgets/capt
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_picker_list.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_popover.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_preview_panel.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/import_sheet.dart';
 import 'package:coinsole/features/transactions/presentation/states/capture_state.dart';
 
+/// Argumen rute `/capture`. [startDate] null = mengikuti rentang History.
+class CaptureArgs {
+  const CaptureArgs({this.startDate, this.startScan = false});
+
+  /// Pemanggil lama mengirim `DateTime` atau null sebagai `extra`.
+  factory CaptureArgs.from(Object? extra) => extra is CaptureArgs
+      ? extra
+      : CaptureArgs(startDate: extra as DateTime?);
+
+  final DateTime? startDate;
+  final bool startScan;
+}
+
 class CaptureScreen extends ConsumerStatefulWidget {
-  const CaptureScreen({super.key, required this.startDate});
+  const CaptureScreen({
+    super.key,
+    required this.startDate,
+    this.startScan = false,
+  });
 
   final DateTime startDate;
+
+  /// Langsung membuka pemilih gambar saat layar tampil.
+  final bool startScan;
 
   @override
   ConsumerState<CaptureScreen> createState() => _CaptureScreenState();
@@ -39,6 +65,48 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
   final CaptureFieldRegistry _registry = CaptureFieldRegistry();
   final LayerLink _barLink = LayerLink();
   _OpenChip? _open;
+  bool _scanning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.startScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
+    }
+  }
+
+  /// Memilih gambar, membacanya, lalu menambahkan hasil yang diterima.
+  Future<void> _scan() async {
+    if (_scanning || !mounted) return;
+    _scanning = true;
+    setState(() => _open = null);
+    FocusManager.instance.primaryFocus?.unfocus();
+    final messenger = ScaffoldMessenger.of(context);
+    final import = ref.read(paymentImportControllerProvider.notifier);
+    List<ImportLine>? lines;
+    try {
+      if (await import.pick() && mounted) {
+        final session = ref
+            .read(captureControllerProvider(widget.startDate))
+            .session;
+        unawaited(import.read(session));
+        lines = await ImportSheet.show(context);
+      }
+    } on Failure catch (e) {
+      messenger.showAppSnackBar(e.message, isError: true);
+    } finally {
+      _scanning = false;
+    }
+    if (!mounted) return;
+    if (lines != null) {
+      _ctl.importEntries(lines);
+    } else {
+      // Kembalikan fokus ke baris yang tadi disunting.
+      _ctl.focusLine(
+        _activeId(ref.read(captureControllerProvider(widget.startDate))),
+      );
+    }
+  }
 
   CaptureController get _ctl =>
       ref.read(captureControllerProvider(widget.startDate).notifier);
@@ -214,6 +282,8 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
         setState(() => _open = null);
       }
     });
+    // Menahan controller autoDispose tetap hidup selama pemilih gambar terbuka.
+    ref.listen(paymentImportControllerProvider, (_, _) {});
     final rows = buildPreviewRows(
       state.session,
       accounts: state.accounts,
@@ -245,36 +315,58 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
                   ),
                   if (state.banner != null)
                     CaptureBanner(message: state.banner!),
-                  CapturePreviewPanel(rows: rows, net: state.session.net),
+                  // Preview mengalah lebih dulu agar area ketik tetap muat.
                   Expanded(
-                    child: CaptureEditor(
-                      state: state,
-                      registry: _registry,
-                      onText: (id, t) {
-                        setState(() => _open = null);
-                        _ctl.setText(id, t);
-                      },
-                      onPaste: (id, before, pasted, after) {
-                        setState(() => _open = null);
-                        final result = _ctl.paste(id, before, pasted, after);
-                        if (result != null && result.truncated) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Pasted first 300 lines only'),
+                    child: LayoutBuilder(
+                      builder: (context, box) => Column(
+                        children: [
+                          CapturePreviewPanel(
+                            rows: rows,
+                            net: state.session.net,
+                            level: CapturePreviewPanel.levelFor(
+                              context,
+                              rows: rows.length,
+                              maxWidth: box.maxWidth,
+                              maxHeight:
+                                  box.maxHeight -
+                                  CaptureEditor.chromeHeight -
+                                  CaptureEditor.comfortableHeight,
                             ),
-                          );
-                        }
-                        return result;
-                      },
-                      onEnter: _ctl.enter,
-                      onBackspaceEmpty: _ctl.backspaceEmpty,
-                      onFocused: _ctl.focus,
-                      onPickCategory: (id) {
-                        _ctl.focusLine(id);
-                        setState(
-                          () => _open = _OpenChip(id, CapturePickKind.category),
-                        );
-                      },
+                          ),
+                          Expanded(
+                            child: CaptureEditor(
+                              state: state,
+                              registry: _registry,
+                              onText: (id, t) {
+                                setState(() => _open = null);
+                                _ctl.setText(id, t);
+                              },
+                              onPaste: (id, before, pasted, after) {
+                                setState(() => _open = null);
+                                final result = _ctl.paste(id, before, pasted, after);
+                                if (result != null && result.truncated) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Pasted first 300 lines only'),
+                                    ),
+                                  );
+                                }
+                                return result;
+                              },
+                              onEnter: _ctl.enter,
+                              onBackspaceEmpty: _ctl.backspaceEmpty,
+                              onFocused: _ctl.focus,
+                              onPickCategory: (id) {
+                                _ctl.focusLine(id);
+                                setState(
+                                  () => _open = _OpenChip(id, CapturePickKind.category),
+                                );
+                              },
+                              onScan: _scan,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   CaptureExtraKeys(

@@ -157,12 +157,13 @@ class _DockedHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.s16,
-        AppSpacing.s12,
+        AppSpacing.s6,
         AppSpacing.s16,
-        AppSpacing.s12,
+        AppSpacing.s6,
       ),
+      // 44 agar aksi kanan dapat memiliki area ketuk penuh; bingkainya 32.
       child: SizedBox(
-        height: 32,
+        height: AppSizing.touchMd,
         child: Stack(
           children: [
             Align(

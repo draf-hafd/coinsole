@@ -12,6 +12,7 @@ import 'package:coinsole/features/transactions/application/services/transaction_
 import 'package:coinsole/features/transactions/data/datasources/transaction_dao.dart';
 import 'package:coinsole/features/transactions/data/repositories/transaction_repository.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
+import 'package:coinsole/features/transactions/domain/models/payment_image.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_filter.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/capture_controller.dart';
@@ -544,6 +545,90 @@ void main() {
       await type(0, 'kopi 18');
 
       expect(ctl().suggestionsFor(id(0)).categoryId, meal);
+    });
+  });
+
+  group('importEntries', () {
+    ImportLine at(int day, String text) =>
+        ImportLine(date: DateTime(2026, 12, day), text: text);
+    Future<void> import(List<ImportLine> lines) async {
+      ctl().importEntries(lines);
+      await settle();
+    }
+
+    List<String> texts() => [for (final l in st().lines) l.text];
+
+    test('sesi kosong: judul tanggal terurut, tanpa baris kosong', () async {
+      await boot();
+      await import([
+        at(17, '- tebs 6.200 Jago'),
+        at(9, '- alfamart 3.500 Jago'),
+        at(17, '- sedaap 15.500 Jago'),
+      ]);
+      expect(texts(), [
+        '09/12/2026',
+        '- alfamart 3.500 Jago',
+        '17/12/2026',
+        '- tebs 6.200 Jago',
+        '- sedaap 15.500 Jago',
+      ]);
+      expect(st().session.lines[1].date, DateTime(2026, 12, 9));
+      expect(st().session.lines[4].date, DateTime(2026, 12, 17));
+      expect(st().discardable, isFalse);
+    });
+
+    test('sesi berisi: baris lama tidak berubah teks maupun tanggalnya', () async {
+      await boot();
+      await type(0, 'kopi 18k gopay');
+      ctl().enter(id(0));
+      await import([at(10, '- teh 5.000')]);
+      expect(texts(), ['kopi 18k gopay', '10/12/2026', '- teh 5.000']);
+      expect(st().session.lines[0].date, start);
+      expect(st().session.lines[2].date, DateTime(2026, 12, 10));
+    });
+
+    test('tanggal yang berlaku sama: tanpa judul baru', () async {
+      await boot();
+      await import([at(11, '- teh 5.000')]);
+      expect(texts(), ['- teh 5.000']);
+      await import([at(10, '- roti 5.000')]);
+      await import([at(10, '- susu 5.000')]);
+      expect(texts(), [
+        '- teh 5.000',
+        '10/12/2026',
+        '- roti 5.000',
+        '- susu 5.000',
+      ]);
+    });
+
+    test('fokus ke baris hasil pertama yang perlu diperbaiki', () async {
+      await boot();
+      await type(0, 'kopi 18k');
+      final tick = st().focusTick;
+      await import([
+        at(11, '- teh 5.000 Jago Coffee'),
+        at(11, '- roti 5.000 Jago'),
+        at(11, '- susu 5.000'),
+      ]);
+      expect(st().focusedLineId, id(2));
+      expect(st().focusTick, greaterThan(tick));
+    });
+
+    test('semua siap: fokus ke baris terakhir', () async {
+      await boot();
+      await import([
+        at(11, '- teh 5.000 Jago Coffee'),
+        at(11, '- roti 5.000 Jago Meal'),
+      ]);
+      expect(st().readyCount, 2);
+      expect(st().focusedLineId, id(1));
+    });
+
+    test('daftar kosong tidak mengubah sesi', () async {
+      await boot();
+      final before = st().lines;
+      ctl().importEntries(const []);
+      expect(st().lines, same(before));
     });
   });
 }

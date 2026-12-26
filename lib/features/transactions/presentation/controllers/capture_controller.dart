@@ -14,6 +14,7 @@ import 'package:coinsole/features/transactions/application/services/line_entry_r
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
 import 'package:coinsole/features/transactions/domain/models/capture_line.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
+import 'package:coinsole/features/transactions/domain/models/payment_image.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
 import 'package:coinsole/features/transactions/presentation/states/capture_state.dart';
 
@@ -95,6 +96,39 @@ class CaptureController
     next.insertAll(i + 1, fresh);
     _commit(next, focus: fresh.isEmpty ? null : fresh.last.id);
     return result;
+  }
+
+  /// Menambahkan hasil scan di akhir sesi, terurut dari tanggal terlama, agar
+  /// tanggal baris yang sudah ada tidak bergeser.
+  void importEntries(List<ImportLine> entries) {
+    if (entries.isEmpty) return;
+    final next = [...state.lines];
+    while (next.isNotEmpty && next.last.text.trim().isEmpty) {
+      next.removeLast();
+    }
+    final kept = next.length;
+    final resolved = state.session.lines;
+    var date = resolved.isEmpty ? state.startDate : resolved.last.date;
+    final byDate = <DateTime, List<ImportLine>>{};
+    for (final e in entries) {
+      (byDate[DateTime(e.date.year, e.date.month, e.date.day)] ??= []).add(e);
+    }
+    for (final day in byDate.keys.toList()..sort()) {
+      if (day != date) {
+        final dd = day.day.toString().padLeft(2, '0');
+        final mm = day.month.toString().padLeft(2, '0');
+        next.add(CaptureLine(id: _nextId++, text: '$dd/$mm/${day.year}'));
+        date = day;
+      }
+      for (final e in byDate[day]!) {
+        next.add(CaptureLine(id: _nextId++, text: e.text));
+      }
+    }
+    _commit(next);
+    final toFix = state.session.lines
+        .skip(kept)
+        .where((l) => l.isCounted && !l.isReady);
+    focusLine(next[toFix.isEmpty ? next.length - 1 : toFix.first.index].id);
   }
 
   void enter(int afterId) {

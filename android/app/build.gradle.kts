@@ -78,3 +78,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // OCR di perangkat; varian ini membundel modelnya sehingga jalan tanpa internet.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}
