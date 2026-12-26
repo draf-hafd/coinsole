@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 /// A compact data chip: optional leading color dot, a label, and an
@@ -31,7 +32,7 @@ class AppChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          InkWell(
+          AppPressable(
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -51,7 +52,7 @@ class AppChip extends StatelessWidget {
             ),
           ),
           if (onDelete != null)
-            InkWell(
+            AppPressable(
               onTap: onDelete,
               child: const Padding(
                 padding: EdgeInsets.symmetric(

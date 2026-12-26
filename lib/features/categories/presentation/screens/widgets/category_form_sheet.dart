@@ -9,6 +9,7 @@ import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_color_picker.dart';
 import 'package:coinsole/core/widgets/app_field_label.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/domain/system_category.dart';
@@ -182,7 +183,7 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
       child: Semantics(
         button: true,
         selected: selected,
-        child: InkWell(
+        child: AppPressable(
           onTap: locked ? null : () => setState(() => _type = value),
           child: Container(
             height: 34,

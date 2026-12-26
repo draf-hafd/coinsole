@@ -4,6 +4,7 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 /// Kerangka sub-view: top bar 50px (tombol kembali berbingkai + judul) di atas
@@ -51,7 +52,7 @@ class AppSubViewScaffold extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        InkWell(
+                        AppPressable(
                           onTap: onBack ?? () => context.pop(),
                           child: Container(
                             width: 32,

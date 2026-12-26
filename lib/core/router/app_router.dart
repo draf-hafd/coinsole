@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/router/bento_stats.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_command_bar.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/budgets/presentation/states/budget_state.dart';
@@ -288,7 +289,7 @@ class _AppShellState extends State<AppShell> {
                     return AppCommandGrid(
                       stats: data.stats,
                       currentIndex: shell.currentIndex,
-                      onSelect: _onSelect,
+                      onSelect: (index) => _onSelect(ref, index),
                       onLock: data.showLock ? () => _onLock(ref) : null,
                     );
                   },
@@ -316,7 +317,8 @@ class _AppShellState extends State<AppShell> {
         hasPin: ref.watch(pinControllerProvider),
       );
 
-  void _onSelect(int index) {
+  void _onSelect(WidgetRef ref, int index) {
+    ref.invalidate(todayProvider);
     final shell = widget.shell;
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
     _setOpen(false);
@@ -329,9 +331,11 @@ class _AppShellState extends State<AppShell> {
 
   void _onAdd(BuildContext context, WidgetRef ref) {
     _setOpen(false);
+    // Aplikasi bisa terus terbuka melewati tengah malam; rentang History harus
+    // sudah pindah hari sebelum tanggal awalnya dibaca.
     final date = addTransactionInitialDate(
       currentPath: _tabPaths[widget.shell.currentIndex],
-      now: DateTime.now(),
+      now: ref.refresh(todayProvider),
     );
     switch (ref.read(entryModeProvider)) {
       case EntryMode.terminal:

@@ -5,6 +5,7 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/readable_on.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 
 /// Chip rekening/kategori berwarna data. Terpilih: berisi warna (diterangkan
 /// sampai tinta gelap terbaca >= 4,5:1); lainnya: permukaan + kotak warna.
@@ -28,7 +29,7 @@ class EntryChoiceChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
+      child: AppPressable(
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();

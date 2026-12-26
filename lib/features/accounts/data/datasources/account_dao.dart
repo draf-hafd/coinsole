@@ -4,6 +4,7 @@ import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 
+/// `?1` = batas tanggal (inklusif); null = semua transaksi.
 const _balanceSql = '''
 SELECT a.id AS id,
   a.opening_balance
@@ -13,9 +14,11 @@ SELECT a.id AS id,
         WHEN 'expense' THEN -t.amount
         WHEN 'transfer' THEN -t.amount
         ELSE 0 END)
-      FROM transactions t WHERE t.account_id = a.id), 0)
+      FROM transactions t WHERE t.account_id = a.id
+        AND (?1 IS NULL OR t.transaction_date <= ?1)), 0)
   + COALESCE((SELECT SUM(t.amount) FROM transactions t
-      WHERE t.transaction_type = 'transfer' AND t.to_account_id = a.id), 0)
+      WHERE t.transaction_type = 'transfer' AND t.to_account_id = a.id
+        AND (?1 IS NULL OR t.transaction_date <= ?1)), 0)
   AS balance
 FROM accounts a
 ''';
@@ -111,11 +114,14 @@ class AccountDao {
     return row != null;
   }
 
-  Future<List<AccountBalance>> getBalances() async {
+  /// Saldo tiap rekening; [until] (`YYYY-MM-DD`) hanya menghitung transaksi
+  /// sampai tanggal itu, termasuk tanggalnya.
+  Future<List<AccountBalance>> getBalances({String? until}) async {
     final accounts = await getAll();
     final rows = await _db
         .customSelect(
           _balanceSql,
+          variables: [Variable<String>(until)],
           readsFrom: {_db.accounts, _db.transactions},
         )
         .get();

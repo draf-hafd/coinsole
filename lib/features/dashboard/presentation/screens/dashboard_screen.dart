@@ -6,6 +6,7 @@ import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/accounts_card.dart';
@@ -20,6 +21,7 @@ import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_selector.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/recent_transactions_card.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 
@@ -76,7 +78,10 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     // Mockup: ringkasan hero ke kartu Accounts ~34pt.
                     const SizedBox(height: AppSpacing.section + 10),
-                    const AccountsCard(collapsible: true),
+                    AccountsCard(
+                      collapsible: true,
+                      until: ref.watch(endedPeriodProvider)?.endDate,
+                    ),
                     const SizedBox(height: AppSpacing.section),
                     _BudgetSection(
                       budgetAsync: budgetAsync,
@@ -87,6 +92,15 @@ class DashboardScreen extends ConsumerWidget {
                     _RecentTransactionsSection(
                       recentAsync: recentAsync,
                       onRetry: () => ref.invalidate(recentTransactionsProvider),
+                      onHistory: () {
+                        ref.invalidate(todayProvider);
+                        final ended = ref.read(endedPeriodProvider);
+                        if (ended != null) {
+                          ref.read(rangeFilterProvider.notifier).state =
+                              RangeFilter.period(ended);
+                        }
+                        context.go(AppRoutes.transactions);
+                      },
                     ),
                   ],
                 ),
@@ -186,10 +200,12 @@ class _RecentTransactionsSection extends StatelessWidget {
   const _RecentTransactionsSection({
     required this.recentAsync,
     required this.onRetry,
+    required this.onHistory,
   });
 
   final AsyncValue<List<TransactionModel>> recentAsync;
   final VoidCallback onRetry;
+  final VoidCallback onHistory;
 
   @override
   Widget build(BuildContext context) => _buildContent(context);
@@ -211,7 +227,7 @@ class _RecentTransactionsSection extends StatelessWidget {
     }
     return RecentTransactionsCard(
       items: items,
-      onHistory: () => context.go(AppRoutes.transactions),
+      onHistory: onHistory,
     );
   }
 }

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
+import 'package:coinsole/core/router/app_router.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -19,6 +22,9 @@ import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_nav_row.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_range_dropdown.dart';
+import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:pixelarticons/pixelarticons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +50,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     Size size = const Size(500, 1400),
+    DateTime Function()? today,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -53,6 +60,7 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          if (today != null) todayProvider.overrideWith((ref) => today()),
           salaryPeriodProvider.overrideWith(
             (ref) async => [
               SalaryPeriodModel(
@@ -106,6 +114,14 @@ void main() {
               ),
             ],
           ),
+          accountBalancesUntilProvider.overrideWith(
+            (ref, date) async => [
+              AccountBalance(
+                account: const AccountModel(id: 1, name: 'BCA'),
+                balance: date == '2020-01-30' ? 200000 : -1,
+              ),
+            ],
+          ),
           categoriesProvider.overrideWith(
             (ref) async => const [
               CategoryModel(id: 1, name: 'Meal', type: 'expense'),
@@ -123,7 +139,17 @@ void main() {
             (ref, period) async => (target: 0.0, saved: 0.0),
           ),
         ],
-        child: const MaterialApp(home: DashboardScreen()),
+        child: MaterialApp.router(
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+              GoRoute(
+                path: AppRoutes.transactions,
+                builder: (_, _) => const Scaffold(body: Text('HISTORY STUB')),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -150,6 +176,119 @@ void main() {
     expect(find.text('BCA'), findsNothing);
     expect(find.text('EXPENSES BY CATEGORY'), findsNothing);
     expect(find.textContaining('SPENT'), findsNothing);
+  });
+
+  testWidgets('only a finished period shows its closing balances', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('Accounts · 1'), findsOneWidget);
+    expect(find.textContaining('at '), findsNothing);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    container
+        .read(selectedPeriodProvider.notifier)
+        .state = const SpecificPeriod(
+      SalaryPeriodModel(
+        id: 2,
+        name: 'Finished',
+        startDate: '2020-01-01',
+        endDate: '2020-01-30',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Period result'), findsOneWidget);
+    expect(find.text('at 30 Jan'), findsOneWidget);
+    container.read(balanceHiddenProvider.notifier).state = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Rp 200.000'), findsOneWidget);
+
+    container.read(selectedPeriodProvider.notifier).state = const AllPeriods();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('at '), findsNothing);
+    expect(find.text('Rp 500.000'), findsOneWidget);
+  });
+
+  testWidgets('History › past midnight opens the new day', (tester) async {
+    var clock = DateTime(2026, 12, 26);
+    await pump(tester, today: () => clock);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DashboardScreen)),
+    );
+    expect(container.read(rangeFilterProvider).anchor, clock);
+
+    clock = DateTime(2026, 12, 27);
+    await tester.tap(find.text('History ›'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('HISTORY STUB'), findsOneWidget);
+    expect(container.read(rangeFilterProvider).anchor, clock);
+  });
+
+  group('History ›', () {
+    const ended = SalaryPeriodModel(
+      id: 2,
+      name: 'Finished',
+      startDate: '2026-11-27',
+      endDate: '2026-12-25',
+    );
+
+    Future<ProviderContainer> open(
+      WidgetTester tester,
+      PeriodSelection selection, {
+      RangeFilter? range,
+    }) async {
+      await pump(tester, today: () => DateTime(2026, 12, 26));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(DashboardScreen)),
+      );
+      if (range != null) {
+        container.read(rangeFilterProvider.notifier).state = range;
+      }
+      container.read(selectedPeriodProvider.notifier).state = selection;
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('History ›'));
+      await tester.pumpAndSettle();
+      expect(find.text('HISTORY STUB'), findsOneWidget);
+      return container;
+    }
+
+    testWidgets('opens the finished period shown on Home', (tester) async {
+      final container = await open(tester, const SpecificPeriod(ended));
+      final range = container.read(rangeFilterProvider);
+      expect(range, RangeFilter.period(ended));
+      expect(HistoryRangeChoice.of(range), HistoryRangeChoice.period);
+      expect(historyRangeLabel(range), '27 Nov – 25 Dec');
+    });
+
+    testWidgets('opens today from a running period', (tester) async {
+      final container = await open(
+        tester,
+        const SpecificPeriod(
+          SalaryPeriodModel(
+            id: 3,
+            name: 'Running',
+            startDate: '2026-12-26',
+            endDate: '2027-01-25',
+          ),
+        ),
+      );
+      expect(
+        container.read(rangeFilterProvider),
+        RangeFilter(unit: RangeUnit.day, anchor: DateTime(2026, 12, 26)),
+      );
+    });
+
+    testWidgets('keeps a picked range from other selections', (tester) async {
+      final month = RangeFilter(
+        unit: RangeUnit.month,
+        anchor: DateTime(2026, 12, 26),
+      );
+      final container = await open(tester, const AllPeriods(), range: month);
+      expect(container.read(rangeFilterProvider), month);
+    });
   });
 
   testWidgets('header has the brand and the period selector, no lock', (

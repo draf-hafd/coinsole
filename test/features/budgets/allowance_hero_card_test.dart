@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -121,29 +122,152 @@ void main() {
     expect(find.text('9 days left'), findsOneWidget);
   });
 
-  testWidgets('a finished period shows the daily average', (tester) async {
-    await _pump(
-      tester,
-      const DailyAllowance(
-        mode: AllowanceMode.past,
-        basis: 4000000,
-        spent: 4500000,
-        remaining: -500000,
-        totalDays: 30,
-        dayIndex: 30,
-        perDay: 150000,
-      ),
+  group('a finished period', () {
+    const missed = DailyAllowance(
+      mode: AllowanceMode.past,
+      basis: 2865007,
+      income: 2865007,
+      spent: 2105052,
+      remaining: -240045,
+      totalDays: 29,
+      dayIndex: 29,
+      perDay: 2105052 / 29,
+      savingsTarget: 1000000,
+      savedNet: 745000,
     );
 
-    expect(find.text('Average spending'), findsOneWidget);
-    expect(find.text('Rp 150.000 / day'), findsOneWidget);
-    expect(find.text('30 days · Rp ****** left'), findsOneWidget);
+    testWidgets('a missed savings target counts as over', (tester) async {
+      await _pump(tester, missed);
+      await _reveal(tester);
 
-    await _reveal(tester);
+      expect(find.text('Period result'), findsOneWidget);
+      expect(find.text('Ended'), findsOneWidget);
+      expect(find.text('Over by Rp 240.045'), findsOneWidget);
+      expect(_colorOf(tester, 'Over by Rp 240.045'), AppColors.expense);
+      const spent = 'Spent Rp 2.105.052 of Rp 1.865.007';
+      expect(find.text(spent), findsOneWidget);
+      expect(_colorOf(tester, spent), AppColors.textSecondary);
+      expect(find.text('Avg Rp 72.588 / day · 29 days'), findsOneWidget);
+      expect(find.text('745k/1jt'), findsOneWidget);
+    });
 
-    const over = '30 days · over by Rp 500.000';
-    expect(find.text(over), findsOneWidget);
-    expect(_colorOf(tester, over), AppColors.expense);
+    testWidgets('shows what is left once the target is set aside', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.past,
+          basis: 5000000,
+          spent: 3500000,
+          remaining: 500000,
+          totalDays: 30,
+          perDay: 3500000 / 30,
+          savingsTarget: 1000000,
+        ),
+      );
+      await _reveal(tester);
+
+      expect(find.text('Rp 500.000 left'), findsOneWidget);
+      expect(_colorOf(tester, 'Rp 500.000 left'), AppColors.textPrimary);
+      expect(find.text('Spent Rp 3.500.000 of Rp 4.000.000'), findsOneWidget);
+    });
+
+    testWidgets('without a target compares with the whole basis', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.past,
+          basis: 3000000,
+          spent: 3200000,
+          remaining: -200000,
+          totalDays: 30,
+          perDay: 3200000 / 30,
+        ),
+      );
+      await _reveal(tester);
+
+      expect(find.text('Over by Rp 200.000'), findsOneWidget);
+      expect(_colorOf(tester, 'Over by Rp 200.000'), AppColors.expense);
+      expect(find.text('Spent Rp 3.200.000 of Rp 3.000.000'), findsOneWidget);
+    });
+
+    testWidgets('savings above the basis leave nothing to spend', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.past,
+          basis: 1000000,
+          remaining: -500000,
+          totalDays: 30,
+          perDay: 0,
+          savingsTarget: 1500000,
+        ),
+      );
+      await _reveal(tester);
+
+      expect(find.text('Over by Rp 500.000'), findsOneWidget);
+      expect(find.text('Spent Rp 0 of Rp 0'), findsOneWidget);
+    });
+
+    testWidgets('masks every amount and the warning', (tester) async {
+      await _pump(tester, missed);
+
+      expect(find.text('Rp ****** left'), findsOneWidget);
+      expect(_colorOf(tester, 'Rp ****** left'), AppColors.textPrimary);
+      expect(find.text('Spent Rp ****** of Rp ******'), findsOneWidget);
+      expect(find.text('Avg Rp ****** / day · 29 days'), findsOneWidget);
+      expect(find.textContaining('Over'), findsNothing);
+      for (final amount in ['240.045', '2.105', '1.865', '72.588', '745k']) {
+        expect(find.textContaining(amount), findsNothing, reason: amount);
+      }
+    });
+
+    testWidgets('keeps one line each at 320 points', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(
+        tester,
+        const DailyAllowance(
+          mode: AllowanceMode.past,
+          basis: 98765432,
+          income: 98765432,
+          spent: 87654321,
+          remaining: 11111111,
+          totalDays: 30,
+          dayIndex: 30,
+          perDay: 87654321 / 30,
+        ),
+      );
+      await _reveal(tester);
+
+      expect(tester.takeException(), isNull);
+      for (final text in [
+        'Rp 11.111.111 left',
+        'Spent Rp 87.654.321 of Rp 98.765.432',
+        'Avg Rp 2.921.811 / day · 30 days',
+      ]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+        expect(
+          paragraph.size.height,
+          lessThan(paragraph.text.style!.fontSize! * 2),
+          reason: text,
+        );
+        expect(
+          tester.getRect(find.text(text)).right,
+          lessThanOrEqualTo(320),
+          reason: text,
+        );
+      }
+    });
   });
 
   testWidgets('an upcoming period shows the allowance over every day', (

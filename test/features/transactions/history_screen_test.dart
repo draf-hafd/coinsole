@@ -9,6 +9,8 @@ import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_theme.dart';
+import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/data/datasources/transaction_dao.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
@@ -102,7 +104,12 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, {double width = 390}) async {
+  /// Rentang awal tes: periode berjalan, kecuali [day] (bawaan layar).
+  Future<void> open(
+    WidgetTester tester, {
+    double width = 390,
+    bool day = false,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 844);
@@ -114,6 +121,16 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    if (!day) {
+      container.read(rangeFilterProvider.notifier).state = RangeFilter.period(
+        SalaryPeriodModel(
+          id: 1,
+          name: 'Current',
+          startDate: _fmt(periodStart),
+          endDate: _fmt(periodEnd),
+        ),
+      );
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -162,14 +179,28 @@ void main() {
       expect(tester.getSize(box.first), const Size(34, 34));
     });
 
-    testWidgets('default is Period and no chip row or search field', (
+    testWidgets('default is today and no chip row or search field', (
       tester,
     ) async {
-      await open(tester);
-      expect(find.text('Period'), findsOneWidget);
+      await addTx(today, 'expense', 1000, description: 'Now', categoryId: 1);
+      await addTx(yesterday, 'expense', 1000, description: 'Then');
+      await open(tester, day: true);
+      expect(find.text('Day'), findsOneWidget);
+      expect(find.text('Now'), findsOneWidget);
+      expect(find.text('Then'), findsNothing);
       expect(find.byType(TextField), findsNothing);
       expect(find.text('TRANSACTIONS'), findsNothing);
-      expect(container.read(rangeFilterProvider).isSalaryPeriod, isTrue);
+      expect(
+        container.read(rangeFilterProvider),
+        RangeFilter(unit: RangeUnit.day, anchor: today),
+      );
+    });
+
+    testWidgets('default stays Day without a period', (tester) async {
+      await db.delete(db.salaryPeriods).go();
+      await open(tester, day: true);
+      expect(find.text('Day'), findsOneWidget);
+      expect(find.text('No-spend day'), findsOneWidget);
     });
 
     testWidgets('opens six choices and the chevron flips', (tester) async {
@@ -776,6 +807,111 @@ void main() {
         ).data,
         '-25.000',
       );
+    });
+
+    group('opened from Day', () {
+      String label(WidgetTester tester) => tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('history-range-button')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data!;
+
+      testWidgets('looks through the current period', (tester) async {
+        for (final back in [1, 5, 20]) {
+          await addTx(
+            today.subtract(Duration(days: back)),
+            'expense',
+            1000,
+            description: 'coffee',
+            categoryId: 1,
+          );
+        }
+        await open(tester, day: true);
+        await openSearch(tester);
+        await typeQuery(tester, 'coffee');
+        expect(
+          textOf(
+            tester,
+            find.byKey(const ValueKey('history-summary-count')),
+          ).data,
+          '3 matches in Period',
+        );
+      });
+
+      testWidgets('without a period looks through the month', (tester) async {
+        await db.delete(db.salaryPeriods).go();
+        await open(tester, day: true);
+        await openSearch(tester);
+        await settle(tester);
+        expect(label(tester), 'Month');
+        await openSearch(tester);
+        await settle(tester);
+        expect(label(tester), 'Day');
+      });
+
+      testWidgets('closing brings the opened day back', (tester) async {
+        await open(tester, day: true);
+        final opened = RangeFilter(
+          unit: RangeUnit.day,
+          anchor: today.subtract(const Duration(days: 20)),
+        );
+        container.read(rangeFilterProvider.notifier).state = opened;
+        await settle(tester);
+        for (var i = 0; i < 2; i++) {
+          await openSearch(tester);
+          await settle(tester);
+          expect(label(tester), 'Period');
+          await openSearch(tester);
+          await settle(tester);
+          expect(container.read(rangeFilterProvider), opened);
+        }
+      });
+
+      testWidgets('a range picked while searching stays', (tester) async {
+        await open(tester, day: true);
+        await openSearch(tester);
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('history-range-button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('history-range-year')));
+        await tester.pumpAndSettle();
+        await settle(tester);
+        await openSearch(tester);
+        await settle(tester);
+        expect(label(tester), 'Year');
+      });
+
+      testWidgets('closing before the periods load keeps the day', (
+        tester,
+      ) async {
+        await open(tester, day: true);
+        expect(container.exists(salaryPeriodProvider), isFalse);
+        toggle() => tester.tap(
+          find.byKey(const ValueKey('history-search-button')),
+        );
+        await toggle();
+        await toggle();
+        await tester.pump();
+        await settle(tester);
+        expect(container.read(historySearchOpenProvider), isFalse);
+        expect(label(tester), 'Day');
+      });
+    });
+
+    testWidgets('other ranges do not change with the search', (tester) async {
+      await open(tester);
+      final range = RangeFilter.now(RangeUnit.week);
+      container.read(rangeFilterProvider.notifier).state = range;
+      await settle(tester);
+      await openSearch(tester);
+      await settle(tester);
+      expect(container.read(rangeFilterProvider), range);
+      await openSearch(tester);
+      await settle(tester);
+      expect(container.read(rangeFilterProvider), range);
     });
 
     for (final width in [390.0, 320.0]) {

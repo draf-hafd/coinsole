@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/chart/application/services/chart_service.dart';
 import 'package:coinsole/features/chart/domain/models/account_expense.dart';
 import 'package:coinsole/features/chart/domain/models/category_expense.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';

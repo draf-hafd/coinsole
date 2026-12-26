@@ -5,11 +5,11 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auto_lock_controller.dart';
 import 'package:coinsole/features/auth/presentation/states/auth_state.dart';
 import 'package:coinsole/features/backup/application/auto_backup_coordinator.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 

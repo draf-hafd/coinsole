@@ -6,6 +6,7 @@ import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_toggle.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
@@ -245,7 +246,7 @@ class _ImageCard extends StatelessWidget {
           Semantics(
             button: true,
             label: 'Remove',
-            child: InkWell(
+            child: AppPressable(
               key: ValueKey('import-remove-${image.id}'),
               onTap: onRemove,
               child: const SizedBox(

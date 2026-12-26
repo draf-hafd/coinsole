@@ -4,6 +4,7 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_view.dart';
@@ -29,7 +30,7 @@ class ActivePeriodCard extends StatelessWidget {
         ? CurrencyFormatter.format(period.salaryAmount!)
         : '\u2014';
 
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(

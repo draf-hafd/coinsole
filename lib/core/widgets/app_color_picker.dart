@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 
 const List<String> appColorPalette = [
   '#7D9B76',
@@ -73,7 +74,7 @@ class _ColorSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Container(
         width: size,

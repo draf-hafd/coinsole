@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
@@ -76,7 +77,7 @@ class _ChartRangeDropdownState extends ConsumerState<ChartRangeDropdown> {
       children: [
         CompositedTransformTarget(
           link: _link,
-          child: InkWell(
+          child: AppPressable(
             key: const ValueKey('chart-range-button'),
             onTap: () => _setOpen(!_open),
             child: ConstrainedBox(
@@ -119,7 +120,7 @@ class _ChartRangeDropdownState extends ConsumerState<ChartRangeDropdown> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final choice in ChartRangeChoice.values)
-                InkWell(
+                AppPressable(
                   key: ValueKey('chart-range-${choice.name}'),
                   onTap: () => _choose(choice),
                   child: ConstrainedBox(

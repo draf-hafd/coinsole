@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 
 /// Seksi daftar sub-view: label kecil kapital (gaya `DATA`/`BACKUP` di hub)
 /// dengan [trailing] opsional di kanan (mis. chevron grup tahun), diikuti
@@ -37,7 +38,7 @@ class AppListSection extends StatelessWidget {
       ),
     );
     if (onHeaderTap != null) {
-      header = InkWell(onTap: onHeaderTap, child: header);
+      header = AppPressable(onTap: onHeaderTap, child: header);
     }
 
     return Padding(

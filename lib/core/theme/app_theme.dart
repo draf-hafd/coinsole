@@ -12,6 +12,24 @@ class AppTheme {
 
   static const String fontFamily = 'IBMPlexMono';
 
+  /// Tanpa sorotan saat ditekan; status lain (fokus, hover) memakai bawaan.
+  static final WidgetStateProperty<Color?> _noPressOverlay =
+      WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.pressed) ? Colors.transparent : null,
+      );
+
+  /// Umpan balik tekan tombol bawaan Material: teks atau ikonnya meredup dari
+  /// [color] tanpa kotak sorotan; status lain memakai bawaan.
+  static ButtonStyle pressStyle(Color color) => ButtonStyle(
+    overlayColor: _noPressOverlay,
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.pressed)
+          ? color.withValues(alpha: 0.6)
+          : null,
+    ),
+  );
+
   static ThemeData get dark {
     const colorScheme = ColorScheme(
       brightness: Brightness.dark,
@@ -35,6 +53,18 @@ class AppTheme {
       colorScheme: colorScheme,
       fontFamily: fontFamily,
       scaffoldBackgroundColor: AppColors.background,
+      // Umpan balik tekan ada di `AppPressable`, bukan percikan Material.
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      textButtonTheme: TextButtonThemeData(
+        style: pressStyle(AppColors.primary),
+      ),
+      // Tanpa warna: `foregroundColor` di sini membuat IconButton mengabaikan
+      // warna ikon warisannya. Pasang `pressStyle` di tombolnya.
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(overlayColor: _noPressOverlay),
+      ),
     );
 
     return base.copyWith(
@@ -137,6 +167,8 @@ class AppTheme {
               ? AppColors.primary
               : null;
         }),
+        dayOverlayColor: _noPressOverlay,
+        yearOverlayColor: _noPressOverlay,
         dayShape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         ),

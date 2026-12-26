@@ -1,7 +1,7 @@
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_command_bar.dart';
 import 'package:coinsole/core/widgets/app_fab.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/controllers/salary_period_controller.dart';
 import 'package:coinsole/features/salary_period/presentation/screens/salary_periods_screen.dart';

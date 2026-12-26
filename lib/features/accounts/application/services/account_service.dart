@@ -14,7 +14,8 @@ class AccountService {
 
   Future<List<AccountModel>> list() => _repo.getAll();
 
-  Future<List<AccountBalance>> balances() => _repo.getBalances();
+  Future<List<AccountBalance>> balances({String? until}) =>
+      _repo.getBalances(until: until);
 
   Future<int?> lastUsedAccountId({required bool transfer}) =>
       _repo.lastUsedAccountId(transfer: transfer);

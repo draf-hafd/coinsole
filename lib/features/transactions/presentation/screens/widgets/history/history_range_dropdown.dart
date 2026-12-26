@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
@@ -82,7 +83,7 @@ class _HistoryRangeDropdownState extends ConsumerState<HistoryRangeDropdown> {
       children: [
         CompositedTransformTarget(
           link: _link,
-          child: InkWell(
+          child: AppPressable(
             key: const ValueKey('history-range-button'),
             onTap: () => _setOpen(!_open),
             child: ConstrainedBox(
@@ -125,7 +126,7 @@ class _HistoryRangeDropdownState extends ConsumerState<HistoryRangeDropdown> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final choice in HistoryRangeChoice.values)
-                InkWell(
+                AppPressable(
                   key: ValueKey('history-range-${choice.name}'),
                   onTap: () => _choose(choice),
                   child: ConstrainedBox(

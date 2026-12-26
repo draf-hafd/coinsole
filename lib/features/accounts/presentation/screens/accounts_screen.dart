@@ -14,6 +14,7 @@ import 'package:coinsole/core/widgets/app_fab.dart';
 import 'package:coinsole/core/widgets/app_helper_text.dart';
 import 'package:coinsole/core/widgets/app_list_card.dart';
 import 'package:coinsole/core/widgets/app_list_section.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/core/widgets/app_sub_view_scaffold.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -327,7 +328,7 @@ class _AccountRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: InkWell(
+                child: AppPressable(
                   onTap: onTap,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -442,7 +443,7 @@ class _ArchivedRow extends StatelessWidget {
               ),
             ),
           ),
-          InkWell(
+          AppPressable(
             onTap: onRestore,
             child: Padding(
               padding: const EdgeInsets.symmetric(

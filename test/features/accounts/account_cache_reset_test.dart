@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
+import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/auth/application/services/pin_reset_service.dart';
 import 'package:coinsole/features/auth/application/services/pin_service.dart';
@@ -187,6 +188,52 @@ void main() {
     await db.close();
   });
 
+  group('balances at the end of a period', () {
+    Future<List<double>> balances() async => [
+      for (final b in await container.read(
+        accountBalancesUntilProvider('2026-07-01').future,
+      ))
+        b.balance,
+    ];
+
+    setUp(() async {
+      container.listen(accountBalancesUntilProvider('2026-07-01'), (_, _) {});
+      expect(await balances(), [98000]);
+    });
+
+    test('follow transaction and account changes', () async {
+      await db.update(db.transactions).write(
+        const TransactionsCompanion(amount: Value(5000)),
+      );
+      container.read(transactionsRevisionProvider.notifier).state++;
+      expect(await balances(), [95000]);
+
+      await db.update(db.transactions).write(
+        const TransactionsCompanion(transactionDate: Value('2026-07-02')),
+      );
+      container.read(transactionsRevisionProvider.notifier).state++;
+      expect(await balances(), [100000]);
+
+      await container.read(accountControllerProvider).update(
+        id: 1,
+        name: 'BCA',
+        openingBalance: 40000,
+      );
+      expect(await balances(), [40000]);
+    });
+
+    test('are replaced by a restored backup', () async {
+      container.listen(backupControllerProvider, (_, _) {});
+      await container.read(backupControllerProvider.notifier).restore();
+      expect(await balances(), [69000]);
+    });
+
+    test('are replaced by a forgot-PIN wipe', () async {
+      await container.read(pinControllerProvider.notifier).resetForgottenPin();
+      expect(await balances(), [0, 0]);
+    });
+  });
+
   test('a forgot-PIN wipe replaces the cached accounts and balances',
       () async {
     await container.read(pinControllerProvider.notifier).resetForgottenPin();
@@ -258,9 +305,13 @@ void main() {
       seeded.name,
     );
     // ID periode dipakai ulang, jadi bandingkan isinya, bukan filternya.
+    final now = DateTime.now();
     expect(
-      container.read(rangeFilterProvider).salaryPeriod?.name,
-      seeded.name,
+      container.read(rangeFilterProvider),
+      RangeFilter(
+        unit: RangeUnit.day,
+        anchor: DateTime(now.year, now.month, now.day),
+      ),
     );
     expect(
       container.read(chartFilterProvider).salaryPeriod?.name,

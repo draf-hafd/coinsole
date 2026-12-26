@@ -8,7 +8,9 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/active_period.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
@@ -46,7 +48,7 @@ class _PeriodSelectorState extends ConsumerState<PeriodSelector> {
         ? '${DateFormat('d MMM').format(DateTime.parse(effective.valueOrNull!.startDate))} - ${DateFormat('d MMM').format(DateTime.parse(effective.valueOrNull!.endDate))}'
         : '';
 
-    return InkWell(
+    return AppPressable(
       onTap: _openPicker,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -127,7 +129,7 @@ class _ManageAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -218,10 +220,13 @@ class _PeriodPickerSheetState extends ConsumerState<_PeriodPickerSheet> {
             const SizedBox(height: AppSpacing.section),
             TextButton(
               onPressed: () => ref.invalidate(salaryPeriodProvider),
-              child: Text(
-                'Try Again',
-                style: AppTextStyles.bodyStrong.copyWith(
-                  color: AppColors.primary,
+              child: Builder(
+                builder: (context) => Text(
+                  'Try Again',
+                  style: AppTextStyles.bodyStrong.copyWith(
+                    // Warna tombol, agar meredup saat ditekan.
+                    color: DefaultTextStyle.of(context).style.color,
+                  ),
                 ),
               ),
             ),
@@ -375,7 +380,7 @@ class _RowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Container(
         color: selected ? _selectedFill : null,
@@ -560,7 +565,7 @@ class _YearChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Container(
         height: 32,

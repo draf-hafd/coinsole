@@ -8,6 +8,7 @@ import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_dither_bar.dart';
 import 'package:coinsole/core/widgets/app_expandable.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';
 import 'package:coinsole/features/budgets/presentation/screens/widgets/budget_form_sheet.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/category_transactions_sheet.dart';
@@ -148,7 +149,7 @@ class _BudgetCardState extends State<BudgetCard> {
   }
 
   Widget _row(BudgetProgress item) {
-    return InkWell(
+    return AppPressable(
       onTap: () => CategoryTransactionsSheet.show(
         context,
         categoryId: item.categoryId,
@@ -193,7 +194,7 @@ class _EditAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
@@ -371,7 +372,7 @@ class _MoreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),

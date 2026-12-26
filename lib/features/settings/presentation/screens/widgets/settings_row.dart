@@ -3,6 +3,7 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 
 /// Baris hub Settings: ikon, judul, sublabel, trailing. Tanpa [onTap] baris
 /// tidak bereaksi; [dimmed] meredupkan ikon dan judul dan menandainya tidak
@@ -37,7 +38,7 @@ class SettingsRow extends StatelessWidget {
     final fg = dimmed
         ? AppColors.textMuted
         : titleColor ?? AppColors.textPrimary;
-    Widget row = InkWell(
+    Widget row = AppPressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/transactions/application/services/spend_heatmap.dart';
 import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
@@ -143,7 +144,7 @@ class _Arrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: SizedBox(
         width: 44,

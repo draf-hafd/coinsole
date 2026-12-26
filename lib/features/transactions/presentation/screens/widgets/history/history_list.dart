@@ -6,7 +6,6 @@ import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
-import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
@@ -25,10 +24,6 @@ class HistoryList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(transactionsControllerProvider);
-    final periodsLoading = ref.watch(
-      salaryPeriodProvider.select((a) => !a.hasValue && !a.hasError),
-    );
-    if (periodsLoading) return const HistorySkeleton();
     return switch (async) {
       AsyncValue(:final value?) => _content(context, ref, value),
       AsyncValue(:final error?) => AppErrorView(
