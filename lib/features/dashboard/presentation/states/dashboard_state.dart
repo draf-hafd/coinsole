@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/dashboard/application/services/dashboard_service.dart';
 import 'package:coinsole/features/dashboard/domain/models/category_summary.dart';
 import 'package:coinsole/features/dashboard/domain/models/transaction_summary.dart';
@@ -33,8 +34,6 @@ final selectedPeriodProvider = StateProvider<PeriodSelection>(
 
 final balanceHiddenProvider = StateProvider<bool>((ref) => true);
 
-final todayProvider = Provider<DateTime>((ref) => _todayFloor());
-
 final effectivePeriodProvider = FutureProvider<SalaryPeriodModel?>((ref) async {
   final selection = ref.watch(selectedPeriodProvider);
   switch (selection) {
@@ -50,6 +49,15 @@ final effectivePeriodProvider = FutureProvider<SalaryPeriodModel?>((ref) async {
       final periods = await ref.watch(salaryPeriodProvider.future);
       return activePeriodFor(periods, ref.watch(todayProvider));
   }
+});
+
+/// Periode yang ditampilkan Home bila sudah lewat, selain itu null. Satu
+/// sumber untuk saldo akhir periode beserta labelnya dan tautan `History ›`.
+final endedPeriodProvider = Provider<SalaryPeriodModel?>((ref) {
+  final period = ref.watch(effectivePeriodProvider).valueOrNull;
+  if (period == null) return null;
+  final end = DateTime.parse(period.endDate);
+  return ref.watch(todayProvider).isAfter(end) ? period : null;
 });
 
 final dashboardSummaryProvider = FutureProvider<TransactionSummary>((
@@ -79,8 +87,3 @@ final recentTransactionsProvider = FutureProvider<List<TransactionModel>>((
       .list(TransactionFilter(salaryPeriodId: period?.id, limit: 3));
 });
 
-
-DateTime _todayFloor() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day);
-}

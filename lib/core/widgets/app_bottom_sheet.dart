@@ -4,6 +4,7 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 Future<T?> showAppBottomSheet<T>({
@@ -157,17 +158,18 @@ class _DockedHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.s16,
-        AppSpacing.s12,
+        AppSpacing.s6,
         AppSpacing.s16,
-        AppSpacing.s12,
+        AppSpacing.s6,
       ),
+      // 44 agar aksi kanan dapat memiliki area ketuk penuh; bingkainya 32.
       child: SizedBox(
-        height: 32,
+        height: AppSizing.touchMd,
         child: Stack(
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: InkWell(
+              child: AppPressable(
                 key: const ValueKey('sheet-close'),
                 onTap: () => Navigator.of(context).maybePop(),
                 child: Container(
@@ -276,7 +278,7 @@ class AppSheetDeleteAction extends StatelessWidget {
       label: 'Delete',
       excludeSemantics: true,
       onTap: onPressed,
-      child: InkWell(
+      child: AppPressable(
         onTap: onPressed,
         child: Container(
           width: 32,
@@ -323,7 +325,7 @@ class _AppSheetHeader extends StatelessWidget {
               style: AppTextStyles.headingSmall,
             ),
           ),
-          InkWell(
+          AppPressable(
             onTap: () => Navigator.of(context).maybePop(),
             child: const Padding(
               padding: EdgeInsets.all(AppSpacing.s4),

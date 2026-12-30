@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_receipt_dash.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/recent_transaction_row.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
@@ -32,7 +33,7 @@ class RecentTransactionsCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('RECENT', style: AppTextStyles.bodySecondary),
-                InkWell(
+                AppPressable(
                   onTap: onHistory,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(

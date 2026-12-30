@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_header.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
@@ -56,7 +57,7 @@ class _Chip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         child: Container(
           height: 30,

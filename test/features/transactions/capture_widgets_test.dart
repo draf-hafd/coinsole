@@ -522,6 +522,7 @@ Widget _editor(
     onBackspaceEmpty: onBackspace ?? (_) {},
     onFocused: (_) {},
     onPickCategory: onPickCategory ?? (_) {},
+    onScan: () {},
   );
 }
 

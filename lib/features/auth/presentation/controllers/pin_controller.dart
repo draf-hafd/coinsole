@@ -70,10 +70,10 @@ class PinController extends Notifier<bool?> {
     ref.invalidate(lastUsedAccountIdProvider);
     ref.read(transactionsRevisionProvider.notifier).state++;
     ref.read(budgetsRevisionProvider.notifier).state++;
-    // Rentang History dan Chart menyimpan periode lama. Keduanya mengambil
-    // bawaan dari daftar periode, jadi daftar baru harus termuat dulu.
-    await ref.read(salaryPeriodProvider.future);
     ref.invalidate(rangeFilterProvider);
+    // Chart mengambil bawaan dari daftar periode, jadi daftar baru harus
+    // termuat dulu.
+    await ref.read(salaryPeriodProvider.future);
     ref.invalidate(chartFilterProvider);
   }
 }

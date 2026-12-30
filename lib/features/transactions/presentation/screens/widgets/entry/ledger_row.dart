@@ -3,6 +3,7 @@ import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 /// Baris ledger sheet entri: label di kiri, nilai di kanan, ikon penanda.
@@ -28,7 +29,7 @@ class LedgerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       key: ValueKey(rowKey),
       onTap: onTap,
       child: ConstrainedBox(

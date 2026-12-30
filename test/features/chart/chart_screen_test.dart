@@ -10,6 +10,7 @@ import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_theme.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
@@ -19,7 +20,6 @@ import 'package:coinsole/features/chart/presentation/screens/widgets/chart_card.
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_hero.dart';
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_plot.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 
 String _fmt(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 

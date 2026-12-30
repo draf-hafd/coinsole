@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
-import 'package:coinsole/features/salary_period/domain/active_period.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
-import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/application/services/spend_heatmap.dart';
 import 'package:coinsole/features/transactions/application/services/transaction_service.dart';
 import 'package:coinsole/features/transactions/domain/models/day_totals.dart';
@@ -178,29 +176,29 @@ class RangeFilter {
   int get hashCode => Object.hash(unit, anchor, salaryPeriod?.id);
 }
 
-DateTime _today() {
-  final now = DateTime.now();
-  return DateTime(now.year, now.month, now.day);
-}
+RangeFilter _dayRange(DateTime day) =>
+    RangeFilter(unit: RangeUnit.day, anchor: day);
 
-RangeFilter _defaultRange(List<SalaryPeriodModel>? periods) {
-  final active = periods == null ? null : activePeriodFor(periods, _today());
-  return active == null
-      ? RangeFilter.now(RangeUnit.month)
-      : RangeFilter.period(active);
-}
-
+/// Bawaan: `Day` hari ini. Ikut pindah saat hari berganti selama rentangnya
+/// masih hari ini yang lama.
 final rangeFilterProvider = StateProvider<RangeFilter>((ref) {
-  final initial = _defaultRange(ref.read(salaryPeriodProvider).valueOrNull);
-  var resolved = ref.read(salaryPeriodProvider).hasValue;
-  ref.listen(salaryPeriodProvider, (_, next) {
-    if (resolved || !next.hasValue) return;
-    resolved = true;
-    if (ref.controller.state != initial) return;
-    final resolvedRange = _defaultRange(next.value);
-    if (resolvedRange != initial) ref.controller.state = resolvedRange;
+  ref.listen(todayProvider, (previous, next) {
+    if (previous == null || ref.controller.state != _dayRange(previous)) return;
+    ref.controller.state = _dayRange(next);
   });
-  return initial;
+  return _dayRange(ref.read(todayProvider));
+});
+
+/// Hari yang dibuka sebelum pencarian memperluas rentangnya; null bila
+/// pencarian tidak dimulai dari `Day` atau rentangnya diganti selama mencari.
+final historySearchDayProvider = StateProvider<DateTime?>((ref) {
+  ref.listen(rangeFilterProvider, (_, _) => ref.controller.state = null);
+  ref.listen(todayProvider, (previous, next) {
+    if (previous != null && ref.controller.state == previous) {
+      ref.controller.state = next;
+    }
+  });
+  return null;
 });
 
 enum HistoryTypeFilter { all, expense, income, transfer }

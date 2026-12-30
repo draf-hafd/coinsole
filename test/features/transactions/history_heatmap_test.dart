@@ -92,6 +92,10 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    // Bawaan layar adalah Day; tes ini mulai dari luar Day Mode.
+    container.read(rangeFilterProvider.notifier).state = RangeFilter.now(
+      RangeUnit.month,
+    );
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

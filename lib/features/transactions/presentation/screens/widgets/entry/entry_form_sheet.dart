@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/core/error/failure.dart';
+import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
@@ -13,6 +17,7 @@ import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_numpad.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_segmented_filter.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
@@ -21,6 +26,8 @@ import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/domain/system_category.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
+import 'package:coinsole/features/transactions/presentation/screens/capture_screen.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/scan_button.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/amount_editor.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/description_editor.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/entry_choice_chip.dart';
@@ -28,6 +35,8 @@ import 'package:coinsole/features/transactions/presentation/screens/widgets/entr
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 
 enum _Editing { none, amount, description, fee }
+
+enum _Result { saved, scan }
 
 /// Sheet `New entry` (mode entri `Form`): transaksi baru lewat ketukan.
 class EntryFormSheet extends ConsumerStatefulWidget {
@@ -41,12 +50,22 @@ class EntryFormSheet extends ConsumerStatefulWidget {
     required DateTime initialDate,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final saved = await showAppBottomSheet<bool>(
+    final result = await showAppBottomSheet<_Result>(
       context: context,
       enableDrag: false,
       builder: (_) => EntryFormSheet(initialDate: initialDate),
     );
-    if (saved == true) messenger.showAppSnackBar('Transaction saved');
+    if (result == _Result.saved) {
+      messenger.showAppSnackBar('Transaction saved');
+    }
+    if (result == _Result.scan && context.mounted) {
+      unawaited(
+        context.push(
+          AppRoutes.capture,
+          extra: CaptureArgs(startDate: initialDate, startScan: true),
+        ),
+      );
+    }
   }
 
   @override
@@ -209,7 +228,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       return;
     }
     if (!addMore) {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(_Result.saved);
       return;
     }
     _amountController.clear();
@@ -223,7 +242,15 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
     });
   }
 
-  Future<void> _confirmClose() async {
+  void _scan() {
+    if (_dirty) {
+      _confirmClose(_Result.scan);
+    } else if (!_saving) {
+      Navigator.of(context).pop(_Result.scan);
+    }
+  }
+
+  Future<void> _confirmClose([_Result? result]) async {
     if (_saving) return;
     final navigator = Navigator.of(context);
     final ok = await showAppConfirm(
@@ -234,7 +261,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       cancelLabel: 'Keep editing',
       confirmVariant: AppButtonVariant.danger,
     );
-    if (ok && mounted) navigator.pop();
+    if (ok && mounted) navigator.pop(result);
   }
 
   @override
@@ -256,6 +283,10 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       child: AppBottomSheetFrame(
         docked: true,
         title: 'New entry',
+        trailing: ScanButton(
+          alignment: Alignment.centerRight,
+          onPressed: _scan,
+        ),
         maxHeightFactor: 0.92,
         child: SizedBox(
           height: double.infinity,
@@ -319,7 +350,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
             style: AppTextStyles.numericXl,
           )
         else
-          InkWell(
+          AppPressable(
             key: const ValueKey('hero-amount'),
             onTap: () => _setEditing(_Editing.amount),
             child: Padding(
@@ -342,7 +373,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
             onDone: () => _setEditing(_Editing.none),
           )
         else
-          InkWell(
+          AppPressable(
             key: const ValueKey('hero-description'),
             onTap: () => _setEditing(_Editing.description),
             child: Padding(

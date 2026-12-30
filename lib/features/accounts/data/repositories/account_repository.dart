@@ -49,7 +49,8 @@ class AccountRepository {
 
   Future<bool> hasTransactions(int id) => _dao.hasTransactions(id);
 
-  Future<List<AccountBalance>> getBalances() => _dao.getBalances();
+  Future<List<AccountBalance>> getBalances({String? until}) =>
+      _dao.getBalances(until: until);
 
   Future<int?> lastUsedAccountId({required bool transfer}) =>
       _dao.lastUsedAccountId(transfer: transfer);

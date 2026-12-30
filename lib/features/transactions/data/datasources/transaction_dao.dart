@@ -73,6 +73,49 @@ class TransactionDao {
     };
   }
 
+  /// Nominal pengeluaran dan transfer per tanggal, untuk cek dobel hasil scan.
+  Future<Map<String, Set<double>>> amountsByDate(Set<String> dates) async {
+    if (dates.isEmpty) return const {};
+    final t = _db.transactions;
+    final query = _db.selectOnly(t, distinct: true)
+      ..addColumns([t.transactionDate, t.amount])
+      ..where(
+        t.transactionDate.isIn(dates) &
+            t.transactionType.isIn(const ['expense', 'transfer']),
+      );
+    final result = <String, Set<double>>{};
+    for (final row in await query.get()) {
+      final date = row.read(t.transactionDate)!;
+      result.putIfAbsent(date, () => {}).add(row.read(t.amount)!);
+    }
+    return result;
+  }
+
+  /// Banyaknya transaksi per tanggal, jenis, dan nominal, untuk mencocokkan
+  /// baris riwayat hasil scan.
+  Future<Map<({String date, String type, double amount}), int>> countsByDate(
+    Set<String> dates,
+  ) async {
+    if (dates.isEmpty) return const {};
+    final t = _db.transactions;
+    final count = t.id.count();
+    final query = _db.selectOnly(t)
+      ..addColumns([t.transactionDate, t.transactionType, t.amount, count])
+      ..where(
+        t.transactionDate.isIn(dates) &
+            t.transactionType.isIn(const ['expense', 'income', 'transfer']),
+      )
+      ..groupBy([t.transactionDate, t.transactionType, t.amount]);
+    return {
+      for (final row in await query.get())
+        (
+          date: row.read(t.transactionDate)!,
+          type: row.read(t.transactionType)!,
+          amount: row.read(t.amount)!,
+        ): row.read(count)!,
+    };
+  }
+
   Future<Map<String, DayTotals>> getDayTotals(List<String> dates) async {
     if (dates.isEmpty) return const {};
     final t = _db.transactions;

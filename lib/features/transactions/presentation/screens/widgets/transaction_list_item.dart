@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_display.dart';
 
@@ -39,7 +40,7 @@ class TransactionListItem extends StatelessWidget {
         : (transaction.isIncome ? AppColors.income : AppColors.expense);
     final subtitle = _subtitle;
 
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(

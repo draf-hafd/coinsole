@@ -5,10 +5,12 @@ import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/auth/domain/models/auto_lock_option.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auth_controller.dart';
@@ -16,7 +18,6 @@ import 'package:coinsole/features/auth/presentation/controllers/auto_lock_contro
 import 'package:coinsole/features/auth/presentation/controllers/pin_controller.dart';
 import 'package:coinsole/features/backup/presentation/screens/widgets/backup_section.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/settings/presentation/screens/widgets/settings_row.dart';
 import 'package:coinsole/features/settings/presentation/states/settings_summary.dart';
@@ -203,7 +204,7 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s16),

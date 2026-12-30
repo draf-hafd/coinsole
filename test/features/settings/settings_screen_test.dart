@@ -1,6 +1,7 @@
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
@@ -12,7 +13,6 @@ import 'package:coinsole/features/auth/presentation/states/auth_state.dart';
 import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/categories/presentation/screens/categories_screen.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/settings/presentation/screens/settings_screen.dart';

@@ -20,6 +20,13 @@ class TransactionService {
   Future<Map<String, double>> dailyExpense(String start, String end) =>
       _repo.getDailyExpense(start, end);
 
+  Future<Map<String, Set<double>>> amountsByDate(Set<String> dates) =>
+      _repo.amountsByDate(dates);
+
+  Future<Map<({String date, String type, double amount}), int>> countsByDate(
+    Set<String> dates,
+  ) => _repo.countsByDate(dates);
+
   Future<Map<String, DayTotals>> dayTotals(List<String> dates) =>
       _repo.getDayTotals(dates);
 

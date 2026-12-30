@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/application/services/spend_heatmap.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/transaction_controller.dart';
@@ -65,66 +65,74 @@ void main() {
       );
 
   group('default range', () {
-    test('is the current salary period when one covers today', () async {
-      await addPeriod(
-        1,
-        today.subtract(const Duration(days: 5)),
-        today.add(const Duration(days: 20)),
-      );
-      await container.read(salaryPeriodProvider.future);
-      final range = container.read(rangeFilterProvider);
-      expect(range.isSalaryPeriod, isTrue);
-      expect(range.salaryPeriod!.id, 1);
-    });
-
-    test('is the current month when no period covers today', () async {
-      await addPeriod(
-        1,
-        today.subtract(const Duration(days: 90)),
-        today.subtract(const Duration(days: 60)),
-      );
-      await container.read(salaryPeriodProvider.future);
-      final range = container.read(rangeFilterProvider);
-      expect(range.isSalaryPeriod, isFalse);
-      expect(range.unit, RangeUnit.month);
-    });
-
-    test('switches to the period once periods finish loading', () async {
+    test('is today, before and after the periods load', () async {
       await addPeriod(
         1,
         today.subtract(const Duration(days: 5)),
         today.add(const Duration(days: 20)),
       );
       container.listen(rangeFilterProvider, (_, _) {});
-      expect(container.read(rangeFilterProvider).unit, RangeUnit.month);
+      final day = RangeFilter(unit: RangeUnit.day, anchor: today);
+      expect(container.read(rangeFilterProvider), day);
       await container.read(salaryPeriodProvider.future);
       await Future<void>.delayed(Duration.zero);
-      expect(container.read(rangeFilterProvider).isSalaryPeriod, isTrue);
-    });
-
-    test('does not override a range the user already picked', () async {
-      await addPeriod(
-        1,
-        today.subtract(const Duration(days: 5)),
-        today.add(const Duration(days: 20)),
-      );
-      container.listen(rangeFilterProvider, (_, _) {});
-      container.read(rangeFilterProvider.notifier).state = RangeFilter.now(
-        RangeUnit.week,
-      );
-      await container.read(salaryPeriodProvider.future);
-      await Future<void>.delayed(Duration.zero);
-      expect(container.read(rangeFilterProvider).unit, RangeUnit.week);
-    });
-
-    test('add-entry date stays inside the default range', () async {
-      await addPeriod(
-        1,
-        today.subtract(const Duration(days: 5)),
-        today.add(const Duration(days: 20)),
-      );
-      await container.read(salaryPeriodProvider.future);
+      expect(container.read(rangeFilterProvider), day);
       expect(container.read(rangeFilterProvider).defaultEntryDate, today);
+    });
+
+    group('when the day changes', () {
+      var clock = DateTime(2026, 12, 26);
+      late ProviderContainer own;
+
+      setUp(() {
+        clock = DateTime(2026, 12, 26);
+        own = ProviderContainer(
+          overrides: [todayProvider.overrideWith((ref) => clock)],
+        );
+        addTearDown(own.dispose);
+      });
+
+      Future<void> nextDay() async {
+        clock = DateTime(2026, 12, 27);
+        own.invalidate(todayProvider);
+        await own.pump();
+      }
+
+      RangeFilter day(int d) =>
+          RangeFilter(unit: RangeUnit.day, anchor: DateTime(2026, 12, d));
+
+      test('today moves along, with or without a listener', () async {
+        expect(own.read(rangeFilterProvider), day(26));
+        await nextDay();
+        expect(own.read(rangeFilterProvider), day(27));
+      });
+
+      test('another day or range stays', () async {
+        for (final picked in [
+          day(6),
+          RangeFilter(unit: RangeUnit.month, anchor: DateTime(2026, 12, 26)),
+        ]) {
+          clock = DateTime(2026, 12, 26);
+          own.invalidate(todayProvider);
+          await own.pump();
+          own.read(rangeFilterProvider.notifier).state = picked;
+          await nextDay();
+          expect(own.read(rangeFilterProvider), picked);
+        }
+      });
+
+      test('the day kept for closing the search moves along', () async {
+        own.read(rangeFilterProvider.notifier).state = RangeFilter.now(
+          RangeUnit.month,
+        );
+        own.read(historySearchDayProvider.notifier).state = DateTime(
+          2026,
+          12,
+          26,
+        );
+        await nextDay();
+        expect(own.read(historySearchDayProvider), DateTime(2026, 12, 27));
+      });
     });
   });
 

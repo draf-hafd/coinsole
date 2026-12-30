@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/database/app_database.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/accounts/presentation/controllers/account_controller.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_pace.dart';
 import 'package:coinsole/features/budgets/domain/models/budget_progress.dart';

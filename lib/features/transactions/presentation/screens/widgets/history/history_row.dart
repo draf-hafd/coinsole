@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/transactions/domain/models/transaction_model.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/transaction_display.dart';
 
@@ -32,7 +33,7 @@ class HistoryRow extends StatelessWidget {
     final dotColor = _neutral
         ? AppColors.textMuted
         : AppColors.fromHex(transaction.categoryColor);
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),

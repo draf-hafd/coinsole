@@ -8,6 +8,7 @@ import 'package:coinsole/features/transactions/application/services/capture_past
 import 'package:coinsole/features/transactions/domain/models/capture_line.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_field_registry.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_line_tile.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_scan_row.dart';
 import 'package:coinsole/features/transactions/presentation/states/capture_state.dart';
 
 class CaptureEditor extends StatelessWidget {
@@ -21,7 +22,16 @@ class CaptureEditor extends StatelessWidget {
     required this.onBackspaceEmpty,
     required this.onFocused,
     required this.onPickCategory,
+    required this.onScan,
   });
+
+  /// Tinggi selain area gulir: margin, bingkai, judul, dan baris scan.
+  static const double chromeHeight =
+      AppSpacing.s12 + AppSpacing.s8 + 2 + _titleHeight + AppSizing.touchMd;
+  static const double _titleHeight = 28;
+
+  /// Area gulir setinggi dua baris entri.
+  static const double comfortableHeight = 72;
 
   final CaptureState state;
   final CaptureFieldRegistry registry;
@@ -37,6 +47,7 @@ class CaptureEditor extends StatelessWidget {
   final ValueChanged<int> onBackspaceEmpty;
   final ValueChanged<int> onFocused;
   final ValueChanged<int> onPickCategory;
+  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +70,7 @@ class CaptureEditor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            height: 28,
+            height: _titleHeight,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             color: AppColors.surface,
             child: Row(
@@ -133,6 +144,7 @@ class CaptureEditor extends StatelessWidget {
               ),
             ),
           ),
+          CaptureScanRow(onScan: onScan),
         ],
       ),
     );

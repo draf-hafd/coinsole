@@ -18,6 +18,14 @@ final accountBalancesProvider = FutureProvider<List<AccountBalance>>((ref) {
   return ref.watch(accountServiceProvider).balances();
 });
 
+/// Saldo di akhir tanggal `YYYY-MM-DD`. Menunggu [accountBalancesProvider],
+/// sehingga ikut dimuat ulang pada semua kejadian yang memuat ulang saldo.
+final accountBalancesUntilProvider =
+    FutureProvider.family<List<AccountBalance>, String>((ref, until) async {
+      await ref.watch(accountBalancesProvider.future);
+      return ref.watch(accountServiceProvider).balances(until: until);
+    });
+
 final lastUsedAccountIdProvider = FutureProvider.family<int?, bool>((
   ref,
   transfer,

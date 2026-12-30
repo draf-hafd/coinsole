@@ -13,17 +13,16 @@ Header History SHALL tampil di atas kanvas tanpa kartu atau garis: judul `Histor
 - **THEN** judul `History` di kiri, ikon cari dan `Period ▾` di kanan, tanpa kolom pencarian atau baris chip rentang
 
 ### Requirement: Pemilih rentang
-Mengetuk pemilih rentang SHALL membuka dropdown kecil yang menempel di bawahnya berisi Day, Week, Month, Year, All, dan Period; chevron SHALL berbalik arah selama dropdown terbuka dan label pemilih SHALL menampilkan pilihan aktif. Memilih satu SHALL menerapkan rentang itu dengan jangkar hari ini (Period = periode gaji berjalan) dan menutup dropdown. Bawaan layar SHALL Period; bila tidak ada periode yang mencakup hari ini, bawaannya Month.
+Mengetuk pemilih rentang SHALL membuka dropdown kecil yang menempel di bawahnya berisi Day, Week, Month, Year, All, dan Period; chevron SHALL berbalik arah selama dropdown terbuka dan label pemilih SHALL menampilkan pilihan aktif. Memilih satu SHALL menerapkan rentang itu dengan jangkar hari ini (Period = periode gaji berjalan) dan menutup dropdown. Bawaan layar SHALL Day pada hari ini, ada atau tidak ada periode gaji. Bila hari berganti saat rentang masih bawaan itu, rentang SHALL pindah ke hari yang baru.
 
 #### Scenario: Bawaan
-- **GIVEN** ada periode gaji yang mencakup hari ini
 - **WHEN** layar History dibuka pertama kali
-- **THEN** pemilih menampilkan `Period` dan daftar memuat transaksi periode itu
+- **THEN** pemilih menampilkan `Day` dan daftar hanya memuat transaksi hari ini
 
 #### Scenario: Tanpa periode
 - **GIVEN** tidak ada periode yang mencakup hari ini
 - **WHEN** layar History dibuka pertama kali
-- **THEN** pemilih menampilkan `Month` dan daftar memuat bulan berjalan
+- **THEN** pemilih tetap menampilkan `Day`
 
 #### Scenario: Mengganti rentang
 - **WHEN** pengguna membuka dropdown dan memilih `Week`
@@ -32,6 +31,21 @@ Mengetuk pemilih rentang SHALL membuka dropdown kecil yang menempel di bawahnya 
 #### Scenario: Chevron
 - **WHEN** dropdown terbuka
 - **THEN** chevron di pemilih berbalik arah dan kembali saat dropdown menutup
+
+#### Scenario: Hari berganti
+- **GIVEN** History menampilkan hari ini, 26 Desember, dan aplikasi ditinggalkan di latar belakang
+- **WHEN** aplikasi dibuka lagi pada 27 Desember
+- **THEN** History menampilkan 27 Desember
+
+#### Scenario: Melewati tengah malam tanpa menutup aplikasi
+- **GIVEN** aplikasi tetap terbuka di History dari 26 Desember pukul 23.50 sampai 27 Desember pukul 00.05
+- **WHEN** pengguna menekan tombol tambah transaksi atau berpindah tab
+- **THEN** tanggal awal transaksi baru dan rentang History adalah 27 Desember
+
+#### Scenario: Hari berganti dengan rentang pilihan
+- **GIVEN** pengguna memilih `Month`
+- **WHEN** aplikasi dibuka lagi keesokan harinya
+- **THEN** pemilih tetap menampilkan `Month`
 
 ### Requirement: Navigasi rentang dan net
 Di bawah header SHALL tampil satu baris tipis: kiri `‹ rentang ›` (misalnya `25 Nov – 24 Dec`) dengan panah untuk berpindah ke rentang sebelumnya atau berikutnya, kanan net rentang bertanda (pemasukan dikurangi pengeluaran, transfer tidak dihitung). Net SHALL dihitung dari seluruh transaksi dalam rentang, bukan hanya halaman yang termuat. Untuk All, panah tidak tampil.
@@ -263,3 +277,21 @@ Heatmap SHALL diperbarui otomatis saat transaksi ditambah, diubah, atau dihapus,
 #### Scenario: Memuat
 - **WHEN** data heatmap belum siap
 - **THEN** kartu menampilkan grid kerangka
+
+### Requirement: Rentang pencarian dari Day
+Membuka pencarian saat rentang `Day` SHALL memindahkan rentang ke periode gaji berjalan, atau Month bila tidak ada periode yang mencakup hari ini. Menutup pencarian SHALL mengembalikan hari yang tadi dibuka, kecuali pengguna mengganti rentang selama mencari. Rentang selain `Day` SHALL NOT berubah saat pencarian dibuka atau ditutup.
+
+#### Scenario: Mencari dari hari ini
+- **GIVEN** History menampilkan hari ini dan ada tiga transaksi `coffee` pada hari lain dalam periode berjalan
+- **WHEN** pengguna membuka pencarian dan mengetik `coffee`
+- **THEN** ketiganya tampil dengan ringkasan `3 matches in Period`
+
+#### Scenario: Menutup pencarian
+- **GIVEN** pencarian dibuka saat History menampilkan 6 Desember
+- **WHEN** pencarian ditutup
+- **THEN** History kembali menampilkan 6 Desember
+
+#### Scenario: Mengganti rentang saat mencari
+- **GIVEN** pencarian dibuka dari `Day`
+- **WHEN** pengguna memilih `Year` lalu menutup pencarian
+- **THEN** pemilih tetap menampilkan `Year`

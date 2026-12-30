@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -36,7 +37,7 @@ class AppCard extends StatelessWidget {
     );
 
     if (onTap != null) {
-      content = InkWell(onTap: onTap, child: content);
+      content = AppPressable(onTap: onTap, child: content);
     }
     return content;
   }

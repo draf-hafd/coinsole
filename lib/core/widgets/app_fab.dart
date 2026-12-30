@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 /// Tombol tambah mengambang persegi 48x48 untuk sub-view; diletakkan oleh
@@ -23,7 +24,7 @@ class AppFab extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSizing.radiusControl),
           side: const BorderSide(color: AppColors.goldDeep),
         ),
-        child: InkWell(
+        child: AppPressable(
           onTap: onPressed,
           borderRadius: BorderRadius.circular(AppSizing.radiusControl),
           child: const SizedBox(

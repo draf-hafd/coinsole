@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/chart/application/services/chart_math.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
@@ -9,7 +10,6 @@ import 'package:coinsole/features/chart/presentation/screens/widgets/chart_inspe
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_plot.dart';
 import 'package:coinsole/features/chart/presentation/screens/widgets/chart_toggle.dart';
 import 'package:coinsole/features/chart/presentation/states/chart_state.dart';
-import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 
 class ChartCard extends ConsumerWidget {
   const ChartCard({super.key, required this.data});

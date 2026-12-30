@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
+import 'package:coinsole/core/theme/app_theme.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
 import 'package:coinsole/features/dashboard/presentation/screens/widgets/period_selector.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:coinsole/features/salary_period/domain/models/salary_period_model.dart';
@@ -50,6 +52,7 @@ Future<ProviderContainer> _pump(
   Size size = const Size(390, 800),
   bool fail = false,
   bool empty = false,
+  ThemeData? theme,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -71,6 +74,7 @@ Future<ProviderContainer> _pump(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
+        theme: theme,
         routerConfig: GoRouter(
           routes: [
             GoRoute(
@@ -345,6 +349,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Failed to load periods'), findsNothing);
       expect(find.text('Current Period'), findsOneWidget);
+    });
+
+    testWidgets('Try Again is gold and dims while pressed', (tester) async {
+      await _pump(
+        tester,
+        selection: const AutoPeriod(),
+        fail: true,
+        theme: AppTheme.dark,
+      );
+      await _openSheet(tester);
+      expect(_colorOf(tester, 'Try Again'), AppColors.primary);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Try Again')),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        _colorOf(tester, 'Try Again'),
+        AppColors.primary.withValues(alpha: 0.6),
+      );
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(_colorOf(tester, 'Try Again'), AppColors.primary);
     });
 
     testWidgets('fits at 320 points without overflow', (tester) async {

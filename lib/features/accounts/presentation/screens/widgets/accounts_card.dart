@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:coinsole/core/error/failure.dart';
 import 'package:coinsole/core/router/app_router.dart';
 import 'package:coinsole/core/theme/app_color.dart';
@@ -11,6 +12,7 @@ import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_error_view.dart';
 import 'package:coinsole/core/widgets/app_expandable.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_amount.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/account_form_sheet.dart';
@@ -20,14 +22,28 @@ import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.
 import 'package:pixelarticons/pixel.dart';
 
 class AccountsCard extends ConsumerWidget {
-  const AccountsCard({super.key, this.collapsible = false});
+  const AccountsCard({
+    super.key,
+    this.collapsible = false,
+    this.until,
+  });
 
   final bool collapsible;
 
+  /// Tanggal akhir periode lewat (`YYYY-MM-DD`): saldo di akhir tanggal itu
+  /// dengan penanda `at 25 Dec`. Null = saldo saat ini.
+  final String? until;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(accountBalancesProvider);
-    final hidden = ref.watch(balanceHiddenProvider);
+    final current = ref.watch(accountBalancesProvider);
+    final until = this.until;
+    final async = until == null
+        ? current
+        : ref.watch(accountBalancesUntilProvider(until));
+    // Selama saldo akhir periode dimuat, kartunya tetap utuh tetapi nominalnya
+    // tertutup, agar saldo hari ini tidak terbaca sebagai saldo tanggal itu.
+    final hidden = ref.watch(balanceHiddenProvider) || !async.hasValue;
 
     if (async.hasError && !async.hasValue) {
       return AppErrorView(
@@ -36,7 +52,7 @@ class AccountsCard extends ConsumerWidget {
         compact: true,
       );
     }
-    final items = async.valueOrNull;
+    final items = async.valueOrNull ?? current.valueOrNull;
     if (items == null) {
       return const SizedBox(
         width: double.infinity,
@@ -86,6 +102,7 @@ class AccountsCard extends ConsumerWidget {
             children: [
               _SummaryRow(
                 count: active.length,
+                until: until,
                 total: total,
                 hidden: hidden,
                 expanded: expanded,
@@ -201,6 +218,7 @@ class _AccountChip extends StatelessWidget {
 class _SummaryRow extends StatelessWidget {
   const _SummaryRow({
     required this.count,
+    required this.until,
     required this.total,
     required this.hidden,
     required this.expanded,
@@ -208,6 +226,7 @@ class _SummaryRow extends StatelessWidget {
   });
 
   final int count;
+  final String? until;
   final double total;
   final bool hidden;
   final bool expanded;
@@ -215,15 +234,28 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              'Accounts · $count',
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySecondary,
+            child: Wrap(
+              spacing: AppSpacing.s6,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Text(
+                  'Accounts · $count',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySecondary,
+                ),
+                if (until case final date?)
+                  Text(
+                    'at ${DateFormat('d MMM').format(DateTime.parse(date))}',
+                    maxLines: 1,
+                    style: AppTextStyles.micro,
+                  ),
+              ],
             ),
           ),
           const SizedBox(width: AppSpacing.s8),
@@ -270,7 +302,7 @@ class _AccountRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(

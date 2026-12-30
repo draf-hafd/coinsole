@@ -32,7 +32,13 @@ class CaptureExtraKeys extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = readyCount > 0;
     final bar = Container(
-      padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
+      // Bernilai 0 saat keyboard terbuka; latar bar tetap sampai tepi layar.
+      padding: EdgeInsets.fromLTRB(
+        2,
+        8,
+        2,
+        8 + MediaQuery.paddingOf(context).bottom,
+      ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/theme/app_theme.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/core/widgets/app_field_label.dart';
@@ -64,6 +65,7 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
+            style: AppTheme.pressStyle(AppColors.textPrimary),
             icon: const Icon(Pixel.arrowleft),
             onPressed: _submitting ? null : () => Navigator.of(context).pop(),
           ),

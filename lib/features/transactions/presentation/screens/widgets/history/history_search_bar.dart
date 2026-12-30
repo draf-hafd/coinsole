@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
+import 'package:coinsole/core/utils/today_provider.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
+import 'package:coinsole/features/salary_period/domain/active_period.dart';
+import 'package:coinsole/features/salary_period/presentation/states/salary_period_state.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/history/history_header.dart';
 import 'package:coinsole/features/transactions/presentation/states/transaction_state.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -12,10 +16,45 @@ import 'package:pixelarticons/pixel.dart';
 void toggleHistorySearch(WidgetRef ref) {
   final open = ref.read(historySearchOpenProvider);
   if (open) {
+    final day = ref.read(historySearchDayProvider);
+    if (day != null) {
+      ref.read(rangeFilterProvider.notifier).state = RangeFilter(
+        unit: RangeUnit.day,
+        anchor: day,
+      );
+    }
     ref.read(transactionSearchProvider.notifier).state = '';
     ref.read(historyTypeFilterProvider.notifier).state = HistoryTypeFilter.all;
   }
   ref.read(historySearchOpenProvider.notifier).state = !open;
+  if (!open) unawaited(_widenDayRange(ref));
+}
+
+/// Pencarian dari `Day` memeriksa periode berjalan (Month bila tidak ada),
+/// karena satu hari jarang memuat yang dicari.
+Future<void> _widenDayRange(WidgetRef ref) async {
+  final range = ref.read(rangeFilterProvider);
+  if (range.isSalaryPeriod || range.unit != RangeUnit.day) return;
+
+  var periods = ref.read(salaryPeriodProvider).valueOrNull;
+  if (periods == null) {
+    try {
+      periods = await ref.read(salaryPeriodProvider.future);
+    } catch (_) {
+      // Tanpa daftar periode, pencarian memakai Month.
+    }
+    if (!ref.context.mounted ||
+        !ref.read(historySearchOpenProvider) ||
+        ref.read(rangeFilterProvider) != range) {
+      return;
+    }
+  }
+  final today = ref.read(todayProvider);
+  final current = activePeriodFor(periods ?? const [], today);
+  ref.read(rangeFilterProvider.notifier).state = current == null
+      ? RangeFilter(unit: RangeUnit.month, anchor: today)
+      : RangeFilter.period(current);
+  ref.read(historySearchDayProvider.notifier).state = range.anchor;
 }
 
 class HistorySearchBar extends ConsumerStatefulWidget {
@@ -106,7 +145,7 @@ class _HistorySearchBarState extends ConsumerState<HistorySearchBar> {
             Semantics(
               button: true,
               label: 'Clear search',
-              child: InkWell(
+              child: AppPressable(
                 key: const ValueKey('history-search-clear'),
                 onTap: _clear,
                 child: const SizedBox(

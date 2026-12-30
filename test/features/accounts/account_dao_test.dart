@@ -20,10 +20,11 @@ void main() {
     int? accountId,
     int? toAccountId,
     int? linkedTransactionId,
+    String date = '2026-07-01',
   }) =>
       db.into(db.transactions).insert(
             TransactionsCompanion.insert(
-              transactionDate: '2026-07-01',
+              transactionDate: date,
               transactionType: type,
               amount: amount,
               accountId: Value(accountId),
@@ -122,6 +123,38 @@ void main() {
     expect(balances.map((b) => b.account.name), ['BCA', 'Dana']);
     expect(balances[0].balance, 92500);
     expect(balances[1].balance, 31000);
+  });
+
+  test('a balance until a date counts that date and nothing after', () async {
+    final bca = await dao.create(name: 'BCA', openingBalance: 1000000);
+    final dana = await dao.create(name: 'Dana', openingBalance: 50000);
+    Future<void> on(
+      String date,
+      String type,
+      double amount, {
+      int? to,
+    }) async => addTx(
+      type,
+      amount,
+      accountId: bca.id,
+      toAccountId: to,
+      date: date,
+    );
+    await on('2026-11-30', 'income', 1500000);
+    await on('2026-12-25', 'expense', 200000);
+    await on('2026-12-25', 'transfer', 300000, to: dana.id);
+    await on('2026-12-26', 'income', 800000);
+    await on('2026-12-26', 'transfer', 100000, to: dana.id);
+    await on('2026-12-27', 'adjustment', -5000);
+
+    Future<List<double>> until(String? date) async => [
+      for (final b in await dao.getBalances(until: date)) b.balance,
+    ];
+    expect(await until('2026-12-25'), [2000000, 350000]);
+    expect(await until('2026-12-24'), [2500000, 50000]);
+    expect(await until('2026-12-26'), [2700000, 450000]);
+    expect(await until('2020-01-01'), [1000000, 50000]);
+    expect(await until(null), [2695000, 450000]);
   });
 
   test('an account without transactions has its opening balance', () async {

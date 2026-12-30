@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:coinsole/core/theme/app_color.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_receipt_dash.dart';
 import 'package:coinsole/features/chart/application/services/chart_math.dart';
 import 'package:coinsole/features/chart/domain/models/chart_data.dart';
@@ -169,7 +170,7 @@ class _Arrow extends StatelessWidget {
       enabled: onTap != null,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
+      child: AppPressable(
         key: ValueKey(keyName),
         onTap: onTap,
         child: SizedBox(

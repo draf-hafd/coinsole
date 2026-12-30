@@ -12,6 +12,7 @@ import 'package:coinsole/core/widgets/app_bottom_sheet.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_confirm_dialog.dart';
 import 'package:coinsole/core/widgets/app_numpad.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/core/widgets/app_snack_bar.dart';
 import 'package:pixelarticons/pixel.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
@@ -181,7 +182,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final type in const ['expense', 'income'])
-          InkWell(
+          AppPressable(
             key: ValueKey('type-option-$type'),
             onTap: () => _chooseType(type),
             child: Container(
@@ -434,7 +435,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   controller: _amountController,
                   style: AppTextStyles.numericXl,
                 )
-              : InkWell(
+              : AppPressable(
                   key: const ValueKey('hero-amount'),
                   onTap: () => _setEditing(_Editing.amount),
                   child: Padding(
@@ -464,7 +465,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   controller: _descriptionController,
                   onDone: () => _setEditing(_Editing.none),
                 )
-              : InkWell(
+              : AppPressable(
                   key: const ValueKey('hero-description'),
                   onTap: () => _setEditing(_Editing.description),
                   child: Padding(

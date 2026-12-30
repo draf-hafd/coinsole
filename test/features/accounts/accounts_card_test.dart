@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +8,7 @@ import 'package:coinsole/core/cache/cache_store.dart';
 import 'package:coinsole/core/widgets/app_card.dart';
 import 'package:coinsole/features/accounts/domain/models/account_balance.dart';
 import 'package:coinsole/features/accounts/domain/models/account_model.dart';
+import 'package:coinsole/features/accounts/presentation/screens/widgets/account_amount.dart';
 import 'package:coinsole/features/accounts/presentation/screens/widgets/accounts_card.dart';
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
@@ -41,6 +44,8 @@ Future<void> _pump(
 Future<void> _pumpCollapsible(
   WidgetTester tester, {
   bool hidden = false,
+  String? until,
+  Future<List<AccountBalance>> Function()? past,
   List<AccountBalance>? accounts,
 }) async {
   final prefs = await SharedPreferences.getInstance();
@@ -58,6 +63,8 @@ Future<void> _pumpCollapsible(
                 _b(3, 'Old', 5000, archived: true),
               ],
         ),
+        if (past != null)
+          accountBalancesUntilProvider.overrideWith((ref, date) => past()),
         balanceHiddenProvider.overrideWith((ref) => hidden),
       ],
       child: MaterialApp.router(
@@ -65,9 +72,9 @@ Future<void> _pumpCollapsible(
           routes: [
             GoRoute(
               path: '/',
-              builder: (_, _) => const Scaffold(
+              builder: (_, _) => Scaffold(
                 body: SingleChildScrollView(
-                  child: AccountsCard(collapsible: true),
+                  child: AccountsCard(collapsible: true, until: until),
                 ),
               ),
             ),
@@ -131,6 +138,90 @@ void main() {
       expect(find.text('bca'), findsOneWidget);
       expect(find.text('dana'), findsOneWidget);
       expect(find.text('old'), findsNothing);
+    });
+
+    group('until the end of a period', () {
+      testWidgets('shows the balances and total of that date', (tester) async {
+        await _pumpCollapsible(
+          tester,
+          until: '2026-12-25',
+          past: () async => [
+            _b(1, 'BCA', 2000000),
+            _b(2, 'Dana', 350000),
+            _b(3, 'Old', 7000, archived: true),
+          ],
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Accounts · 2'), findsOneWidget);
+        expect(find.text('at 25 Dec'), findsOneWidget);
+        expect(find.text('Rp 2.350.000'), findsOneWidget);
+        expect(find.text('Rp 123.500'), findsNothing);
+        expect(find.text('bca'), findsOneWidget);
+
+        await tester.tap(find.text('Accounts · 2'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rp 2.000.000'), findsOneWidget);
+        expect(find.text('Rp 350.000'), findsOneWidget);
+        expect(find.text('Rp 92.500'), findsNothing);
+      });
+
+      testWidgets('never shows current balances under the date', (
+        tester,
+      ) async {
+        final gate = Completer<List<AccountBalance>>();
+        await _pumpCollapsible(
+          tester,
+          until: '2026-12-25',
+          past: () => gate.future,
+        );
+        final height = tester.getSize(find.byType(AppCard)).height;
+        expect(find.text('at 25 Dec'), findsOneWidget);
+        expect(find.text('Rp ******'), findsOneWidget);
+        expect(find.textContaining('123.500'), findsNothing);
+
+        gate.complete([_b(1, 'BCA', 2000000), _b(2, 'Dana', 350000)]);
+        await tester.pumpAndSettle();
+        expect(find.text('Rp 2.350.000'), findsOneWidget);
+        expect(tester.getSize(find.byType(AppCard)).height, height);
+      });
+
+      testWidgets('has no mark for the current balances', (tester) async {
+        await _pumpCollapsible(tester);
+        expect(find.textContaining('at '), findsNothing);
+        expect(find.text('Rp 123.500'), findsOneWidget);
+      });
+
+      // Font tes sekitar dua kali lebih lebar dari font aplikasi.
+      for (final (name, width, balance) in [
+        ('beside the title when it fits', 600.0, 1000.0),
+        ('below the title at 320', 320.0, 98765432109.0),
+      ]) {
+        testWidgets('the date sits $name', (tester) async {
+          tester.view.physicalSize = Size(width, 640);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final items = [
+            for (var i = 1; i <= 8; i++) _b(i, 'Bank $i', balance),
+          ];
+          await _pumpCollapsible(
+            tester,
+            accounts: items,
+            until: '2026-12-25',
+            past: () async => items,
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          final title = tester.getRect(find.text('Accounts · 8'));
+          final at = tester.getRect(find.text('at 25 Dec'));
+          final total = tester.getRect(find.byType(AccountAmount).first);
+          expect(at.overlaps(title), isFalse);
+          expect(at.right, lessThanOrEqualTo(total.left));
+          expect(title.right, lessThanOrEqualTo(total.left));
+          final below = at.top >= title.bottom - 1;
+          expect(below, width == 320);
+        });
+      }
     });
 
     testWidgets('collapsed shows one chip per active account, in order, '

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/currency_formatter.dart';
 import 'package:coinsole/core/widgets/app_button.dart';
 import 'package:coinsole/core/widgets/app_dither_bar.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:coinsole/features/budgets/domain/models/daily_allowance.dart';
 import 'package:coinsole/features/dashboard/presentation/states/dashboard_state.dart';
 import 'package:pixelarticons/pixel.dart';
@@ -25,6 +28,7 @@ String _days(int count) => count == 1 ? '1 day' : '$count days';
 
 /// Hero Home tanpa permukaan kartu: judul + hari, nominal + mata, subline,
 /// bar hari dither (periode berjalan) dan baris ringkasan In/Out/Saved.
+/// Periode yang sudah lewat menampilkan hasil akhirnya (`Period result`).
 class AllowanceHeroCard extends ConsumerWidget {
   const AllowanceHeroCard({super.key, required this.allowance});
 
@@ -88,12 +92,19 @@ class _Content extends StatelessWidget {
       allowance.mode == AllowanceMode.current &&
       allowance.isOver;
 
+  bool get _isResult =>
+      !allowance.hasNoMoney && allowance.mode == AllowanceMode.past;
+
+  /// Jatah belanja: basis setelah tabungan disisihkan, sehingga selisihnya
+  /// dengan pengeluaran sama dengan angka utama.
+  double get _spendable => max(allowance.basis - allowance.savings, 0);
+
   String get _title => switch (allowance.mode) {
     _ when allowance.hasNoMoney => 'Spending this period',
     _ when _isOverNow => 'Over budget',
     AllowanceMode.current => "Today's allowance",
     AllowanceMode.upcoming => 'Daily allowance',
-    AllowanceMode.past => 'Average spending',
+    AllowanceMode.past => 'Period result',
     _ => 'Balance · all periods',
   };
 
@@ -107,11 +118,17 @@ class _Content extends StatelessWidget {
     if (_isOverNow) {
       return 'Over by ${CurrencyFormatter.format(allowance.remaining)}';
     }
+    if (_isResult) {
+      if (hidden) return '$_mask left';
+      final amount = CurrencyFormatter.format(allowance.remaining);
+      return allowance.isOver ? 'Over by $amount' : '$amount left';
+    }
     return '${CurrencyFormatter.format(allowance.perDay ?? 0)} / day';
   }
 
   bool get _headlineWarns =>
-      _isOverNow || (_isAllPeriods && !hidden && allowance.isOver);
+      _isOverNow ||
+      ((_isAllPeriods || _isResult) && !hidden && allowance.isOver);
 
   String get _remainingText {
     if (hidden) return '$_mask left';
@@ -125,6 +142,15 @@ class _Content extends StatelessWidget {
       '${_days(allowance.daysLeft)} left · $_remainingText',
     _ => '${_days(allowance.totalDays)} · $_remainingText',
   };
+
+  String _full(double amount) =>
+      hidden ? _mask : CurrencyFormatter.format(amount);
+
+  List<String> get _resultLines => [
+    'Spent ${_full(allowance.spent)} of ${_full(_spendable)}',
+    'Avg ${_full(allowance.perDay ?? 0)} / day · '
+        '${_days(allowance.totalDays)}',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +178,9 @@ class _Content extends StatelessWidget {
               Text(
                 'Day ${allowance.dayIndex} / ${allowance.totalDays}',
                 style: AppTextStyles.micro,
-              ),
+              )
+            else if (_isResult)
+              Text('Ended', style: AppTextStyles.micro),
           ],
         ),
         const SizedBox(height: AppSpacing.s4),
@@ -175,7 +203,7 @@ class _Content extends StatelessWidget {
               ),
             ),
             Skeleton.keep(
-              child: InkWell(
+              child: AppPressable(
                 onTap: onToggle,
                 child: SizedBox(
                   width: 44,
@@ -191,6 +219,20 @@ class _Content extends StatelessWidget {
         ),
         if (noMoney)
           const _SetSalaryLink()
+        else if (_isResult)
+          for (final line in _resultLines)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                line,
+                maxLines: 1,
+                softWrap: false,
+                style: AppTextStyles.bodyPrimary.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            )
         else if (!_isAllPeriods)
           Text(
             _subline,
@@ -219,7 +261,7 @@ class _SetSalaryLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Skeleton.keep(
-      child: InkWell(
+      child: AppPressable(
         onTap: () => context.push(AppRoutes.salaryPeriods),
         child: SizedBox(
           height: 44,

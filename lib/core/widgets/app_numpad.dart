@@ -5,6 +5,7 @@ import 'package:coinsole/core/theme/app_sizing.dart';
 import 'package:coinsole/core/theme/app_spacing.dart';
 import 'package:coinsole/core/theme/app_text_style.dart';
 import 'package:coinsole/core/utils/amount_editing_controller.dart';
+import 'package:coinsole/core/widgets/app_pressable.dart';
 import 'package:pixelarticons/pixel.dart';
 
 class AppNumpad extends StatefulWidget {
@@ -195,7 +196,7 @@ class _Key extends StatelessWidget {
         key: ValueKey('numpad-$keyId'),
         color: background,
         borderRadius: BorderRadius.circular(AppSizing.radiusCard),
-        child: InkWell(
+        child: AppPressable(
           onTap: _press,
           borderRadius: BorderRadius.circular(AppSizing.radiusCard),
           child: SizedBox(
