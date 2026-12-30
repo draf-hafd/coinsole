@@ -21,4 +21,4 @@
 
 - [x] 4.1 Perbarui `CLAUDE.md` (hero, rentang History, pencarian, `AppPressable`, `todayProvider`); verifikasi terhadap kode
 - [x] 4.2 `flutter analyze` bersih, `flutter test` lulus, `flutter build apk --release` lulus, `openspec validate home-history-polish --strict` valid
-- [ ] 4.3 Uji manual oleh pengguna di HP: periode lewat dan berjalan di Home, History dibuka pada hari ini, pencarian dari `Day`, dan efek tekan pada ikon mata, panah, baris, serta chip
+- [x] 4.3 Uji manual oleh pengguna di HP: periode lewat dan berjalan di Home, History dibuka pada hari ini, pencarian dari `Day`, dan efek tekan pada ikon mata, panah, baris, serta chip
