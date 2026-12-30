@@ -1,6 +1,7 @@
 import 'package:coinsole/features/accounts/presentation/states/account_state.dart';
 import 'package:coinsole/features/auth/presentation/controllers/auto_lock_controller.dart';
 import 'package:coinsole/features/categories/presentation/states/category_state.dart';
+import 'package:coinsole/features/transactions/application/services/history_matcher.dart';
 import 'package:coinsole/features/transactions/application/services/payment_image_service.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 import 'package:coinsole/features/transactions/domain/models/payment_image.dart';
@@ -66,10 +67,16 @@ class PaymentImportController extends AutoDisposeNotifier<PaymentImportState> {
       today: state.today,
     );
     if (run != _run) return;
+    final recordedCounts = await _service.recordedCounts(
+      results,
+      session: session,
+    );
+    if (run != _run) return;
     final accounts = await ref.read(activeAccountsProvider.future);
     if (run != _run) return;
     state = state.copyWith(
       recorded: recorded,
+      recordedCounts: recordedCounts,
       images: [
         for (final (i, result) in results.indexed)
           ImportImage(
@@ -77,13 +84,60 @@ class PaymentImportController extends AutoDisposeNotifier<PaymentImportState> {
             path: paths[i],
             result: result,
             accountId: defaultAccountId(result, accounts),
+            choices: [
+              if (result is HistoryRead)
+                for (final row in result.rows)
+                  HistoryChoice(
+                    kind: defaultKind(row, canTransfer: accounts.length > 1),
+                  ),
+            ],
           ),
       ],
     );
   }
 
-  void setAccount(int id, int accountId) =>
-      _update(id, (i) => i.copyWith(accountId: accountId));
+  /// Rekening lawan yang menjadi sama dengan rekening gambar dikosongkan.
+  void setAccount(int id, int accountId) => _update(
+    id,
+    (i) => i.copyWith(
+      accountId: accountId,
+      choices: [
+        for (final c in i.choices)
+          c.otherAccountId == accountId
+              ? c.copyWith(otherAccountId: () => null)
+              : c,
+      ],
+    ),
+  );
+
+  void setSelected(int id, int row, bool value) =>
+      _updateRow(id, row, (c) => c.copyWith(selected: value));
+
+  void setAllSelected(int id, bool value) => _update(
+    id,
+    (i) => i.copyWith(
+      choices: [for (final c in i.choices) c.copyWith(selected: value)],
+    ),
+  );
+
+  void setKind(int id, int row, ImportKind kind) =>
+      _updateRow(id, row, (c) => c.copyWith(kind: kind));
+
+  void setOtherAccount(int id, int row, int accountId) =>
+      _updateRow(id, row, (c) => c.copyWith(otherAccountId: () => accountId));
+
+  void _updateRow(
+    int id,
+    int row,
+    HistoryChoice Function(HistoryChoice) change,
+  ) => _update(
+    id,
+    (i) => i.copyWith(
+      choices: [
+        for (final (at, c) in i.choices.indexed) at == row ? change(c) : c,
+      ],
+    ),
+  );
 
   void setTotalOnly(int id, bool value) =>
       _update(id, (i) => i.copyWith(totalOnly: value));
@@ -106,9 +160,10 @@ class PaymentImportController extends AutoDisposeNotifier<PaymentImportState> {
   /// Hasil yang diterima sebagai baris siap masuk ke `new entries`.
   Future<List<ImportLine>> compose() async {
     final current = state;
+    final history = current.history;
     return _service.compose(
       [
-        for (final image in current.images ?? const <ImportImage>[])
+        for (final image in current.images ?? const <ImportImage>[]) ...[
           for (final entry in image.entries)
             ImportEntry(
               date: image.result.date ?? current.today,
@@ -116,6 +171,21 @@ class PaymentImportController extends AutoDisposeNotifier<PaymentImportState> {
               amount: entry.amount,
               accountId: image.accountId,
             ),
+          // Riwayat tersusun terbaru dulu.
+          for (final item in (history[image.id] ?? const []).reversed)
+            if (item.selected)
+              ImportEntry(
+                date: item.row.date,
+                description: item.row.description,
+                amount: item.row.amount,
+                accountId: item.accountId,
+                kind: item.kind,
+                flow: item.row.isIncoming
+                    ? HistoryFlow.incoming
+                    : HistoryFlow.outgoing,
+                otherAccountId: item.otherAccountId,
+              ),
+        ],
       ],
       accounts: await ref.read(activeAccountsProvider.future),
       categories: await ref.read(activeCategoriesProvider.future),

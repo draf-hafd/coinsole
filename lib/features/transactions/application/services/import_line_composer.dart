@@ -4,9 +4,10 @@ import 'package:coinsole/features/categories/domain/models/category_model.dart';
 import 'package:coinsole/features/transactions/application/services/line_entry_parser.dart';
 import 'package:coinsole/features/transactions/domain/models/line_entry.dart';
 
-/// Menyusun teks baris `- keterangan nominal Rekening Kategori`.
+/// Menyusun teks baris `- keterangan nominal Rekening Kategori`, atau berawalan
+/// `+` untuk pemasukan.
 ///
-/// `-` di depan mencegah merchant berawalan nama rekening terbaca transfer.
+/// Tanda di depan mencegah merchant berawalan nama rekening terbaca transfer.
 /// Rekening dan kategori di akhir karena parser memilih kecocokan paling kanan.
 /// Kategori tidak ditulis bila namanya mengubah rekening, nominal, atau
 /// kategori yang terbaca.
@@ -17,12 +18,13 @@ String composeImportLine({
   required List<CategoryAlias> categories,
   AccountModel? account,
   CategoryModel? category,
+  bool isIncome = false,
 }) {
   final text = normalizeLineText(
     description,
   ).replaceFirst(RegExp(r'^[>+\-\s]+'), '');
   final base = [
-    '-',
+    isIncome ? '+' : '-',
     if (text.isNotEmpty) text,
     CurrencyFormatter.input(amount),
     ?account?.name,
@@ -46,3 +48,11 @@ String composeImportLine({
       after.categoryId == category.id;
   return safe ? full : base;
 }
+
+/// Menyusun teks baris `Asal > Tujuan nominal`. Tanpa keterangan, karena kata
+/// tambahan bisa terbaca sebagai rekening.
+String composeTransferLine({
+  required AccountModel from,
+  required AccountModel to,
+  required double amount,
+}) => '${from.name} > ${to.name} ${CurrencyFormatter.input(amount)}';

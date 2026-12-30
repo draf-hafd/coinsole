@@ -82,6 +82,106 @@ void main() {
     }
   });
 
+  group('pemasukan', () {
+    const salary = CategoryModel(id: 4, name: 'Salary', type: 'income');
+    const giftBca = CategoryModel(id: 5, name: 'Gift BCA', type: 'income');
+    final categories = buildCategoryAliases([snack, salary, giftBca]);
+    ParsedLine parseLine(String text) => const LineEntryParser().parse(
+      text,
+      today: DateTime(2026, 12, 24),
+      accounts: accounts,
+      categories: categories,
+    );
+    String income(
+      String description,
+      double amount, {
+      AccountModel? account,
+      CategoryModel? category,
+    }) => composeImportLine(
+      description: description,
+      amount: amount,
+      account: account,
+      category: category,
+      accounts: accounts,
+      categories: categories,
+      isIncome: true,
+    );
+
+    test('berawalan + dengan rekening dan kategori', () {
+      expect(income('budi santoso', 14000, account: jago),
+          '+ budi santoso 14.000 Jago');
+      expect(
+        income('budi santoso', 14000, account: jago, category: salary),
+        '+ budi santoso 14.000 Jago Salary',
+      );
+    });
+
+    test('bolak-balik: tetap pemasukan dengan nominal dan rekening sama', () {
+      for (final d in [
+        'bca expo',
+        'jago kopi bca',
+        'budi snack salary',
+        'aqua 600',
+        '- titipan',
+        '',
+      ]) {
+        for (final account in [jago, bca, bcaDigital]) {
+          for (final category in [null, salary, giftBca]) {
+            final text = income(
+              d,
+              14000,
+              account: account,
+              category: category,
+            );
+            final line = parseLine(text) as EntryLine;
+            expect(
+              (line.isIncome, line.amount, line.accountId),
+              (true, 14000.0, account.id),
+              reason: text,
+            );
+          }
+        }
+      }
+    });
+  });
+
+  test('transfer terbaca kembali dengan asal, tujuan, dan nominal', () {
+    const odd = [
+      jago,
+      bca,
+      bcaDigital,
+      AccountModel(id: 6, name: 'Dompet 2', openingBalance: 0),
+      AccountModel(id: 7, name: 'Kas & Tabungan', openingBalance: 0),
+    ];
+    final aliases = buildAccountAliases([
+      for (final a in odd) (id: a.id, name: a.name),
+    ]);
+    expect(
+      composeTransferLine(from: jago, to: bca, amount: 200000),
+      'Jago > BCA 200.000',
+    );
+    for (final from in odd) {
+      for (final to in odd) {
+        if (from.id == to.id) continue;
+        final text = composeTransferLine(from: from, to: to, amount: 200000);
+        final line =
+            const LineEntryParser().parse(
+                  text,
+                  today: DateTime(2026, 12, 24),
+                  accounts: aliases,
+                  categories: categories,
+                )
+                as TransferLine;
+        expect(
+          (line.fromAccountId, line.toAccountId, line.amount, line.fee),
+          (from.id, to.id, 200000.0, 0.0),
+          reason: text,
+        );
+        expect(line.issues, isEmpty, reason: text);
+      }
+    }
+  });
+
   test('tanpa rekening: terbaca tanpa rekening', () {
     for (final d in ['bca expo', 'aqua 600', '']) {
       final line = parse(compose(d, 21700));

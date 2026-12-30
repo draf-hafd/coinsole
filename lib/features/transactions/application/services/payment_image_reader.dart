@@ -1,3 +1,4 @@
+import 'package:coinsole/features/transactions/application/services/history_reader.dart';
 import 'package:coinsole/features/transactions/application/services/line_entry_parser.dart';
 import 'package:coinsole/features/transactions/application/services/receipt_rows.dart';
 import 'package:coinsole/features/transactions/application/services/receipt_values.dart';
@@ -15,12 +16,16 @@ final RegExp _incomplete = _re(
   r'\b(gagal|dibatalkan|pending|menunggu|diproses|failed|unsuccessful)\b',
 );
 
-/// Mengenali jenis gambar lalu membacanya. Urutan: status tidak selesai,
-/// Alfamart, Jago, app lain, tidak terbaca.
+/// Mengenali jenis gambar lalu membacanya. Urutan: riwayat, status tidak
+/// selesai, Alfamart, Jago, app lain, tidak terbaca. Riwayat lebih dulu karena
+/// nama di dalamnya bisa memuat kata status.
 ImageReadResult readPaymentImage(
   List<RecognizedLine> lines, {
   required DateTime today,
 }) {
+  final history = readJagoHistory(lines, today: today);
+  if (history != null) return history;
+
   final rows = groupRows(lines);
   final text = rows.map((r) => r.text).join('\n');
   final succeeded = _success.hasMatch(text.replaceAll(_negatedSuccess, ''));

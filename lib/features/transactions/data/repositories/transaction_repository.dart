@@ -22,6 +22,10 @@ class TransactionRepository {
   Future<Map<String, Set<double>>> amountsByDate(Set<String> dates) =>
       _dao.amountsByDate(dates);
 
+  Future<Map<({String date, String type, double amount}), int>> countsByDate(
+    Set<String> dates,
+  ) => _dao.countsByDate(dates);
+
   Future<Map<String, DayTotals>> getDayTotals(List<String> dates) =>
       _dao.getDayTotals(dates);
 

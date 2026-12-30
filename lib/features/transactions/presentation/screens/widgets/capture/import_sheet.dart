@@ -14,6 +14,7 @@ import 'package:coinsole/features/transactions/application/services/payment_imag
 import 'package:coinsole/features/transactions/domain/models/payment_image.dart';
 import 'package:coinsole/features/transactions/presentation/controllers/payment_import_controller.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/capture_picker_list.dart';
+import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/import_history_rows.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/capture/import_image_view.dart';
 import 'package:coinsole/features/transactions/presentation/screens/widgets/entry/ledger_row.dart';
 import 'package:coinsole/features/transactions/presentation/states/payment_import_state.dart';
@@ -97,6 +98,7 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
         ref.watch(activeAccountsProvider).valueOrNull ?? const <AccountModel>[];
     final images = state.images;
     final duplicates = state.duplicateIds;
+    final history = state.history;
     final count = state.lineCount;
 
     return AppBottomSheetFrame(
@@ -122,7 +124,7 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                 uppercase: false,
                 isFullWidth: true,
                 isLoading: _adding,
-                onPressed: count == 0 || _adding ? null : _add,
+                onPressed: !state.canAdd || _adding ? null : _add,
               ),
               children: [
                 for (final image in images)
@@ -136,6 +138,20 @@ class _ImportSheetState extends ConsumerState<ImportSheet> {
                           .where((a) => a.id == image.accountId)
                           .firstOrNull,
                       duplicate: duplicates.contains(image.id),
+                      history: history[image.id],
+                      historyRows: history[image.id] == null
+                          ? null
+                          : ImportHistoryRows(
+                              imageId: image.id,
+                              items: history[image.id]!,
+                              accounts: accounts,
+                              onToggle: (row, value) =>
+                                  _ctl.setSelected(image.id, row, value),
+                              onToggleAll: (value) =>
+                                  _ctl.setAllSelected(image.id, value),
+                              onEdit: (row) =>
+                                  ImportRowSheet.show(context, image.id, row),
+                            ),
                       onRemove: () => _ctl.remove(image.id),
                       onPickAccount: () => _pickAccount(image, accounts),
                       onTotalOnly: (v) => _ctl.setTotalOnly(image.id, v),
@@ -153,6 +169,8 @@ class _ImageCard extends StatelessWidget {
     required this.today,
     required this.account,
     required this.duplicate,
+    required this.history,
+    required this.historyRows,
     required this.onRemove,
     required this.onPickAccount,
     required this.onTotalOnly,
@@ -162,6 +180,10 @@ class _ImageCard extends StatelessWidget {
   final DateTime today;
   final AccountModel? account;
   final bool duplicate;
+
+  /// Hanya untuk gambar riwayat.
+  final List<HistoryItem>? history;
+  final Widget? historyRows;
   final VoidCallback onRemove;
   final VoidCallback onPickAccount;
   final ValueChanged<bool> onTotalOnly;
@@ -170,6 +192,7 @@ class _ImageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = image.result;
     final entries = image.entries;
+    final hasLines = entries.isNotEmpty || history != null;
     final warnings = [
       ...readWarnings(result),
       if (duplicate) 'Possible duplicate',
@@ -179,10 +202,11 @@ class _ImageCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _header(result),
+          ?historyRows,
           for (final entry in entries) _entryRow(entry),
           for (final warning in warnings) _warningRow(warning),
-          if (entries.isEmpty) const SizedBox(height: AppSpacing.s4),
-          if (entries.isNotEmpty) ...[
+          if (!hasLines) const SizedBox(height: AppSpacing.s4),
+          if (hasLines) ...[
             const SizedBox(height: AppSpacing.s8),
             const Divider(
               height: 1,
@@ -209,8 +233,18 @@ class _ImageCard extends StatelessWidget {
       PaymentRead(source: SourceApp.jago) => 'Bank Jago',
       PaymentRead() => 'Payment',
       ReceiptRead() => 'Alfamart',
+      HistoryRead() => 'Bank Jago history',
       UnreadableImage() => "Couldn't read this image",
       IncompletePayment() => 'Payment not completed',
+    };
+    final subtitle = switch (history) {
+      final items? =>
+        '${items.length} found · '
+            '${items.where((i) => i.selected).length} selected',
+      _ when image.entries.isNotEmpty => DateFormat(
+        'd MMM yyyy',
+      ).format(result.date ?? today),
+      _ => null,
     };
     return Padding(
       padding: const EdgeInsets.only(
@@ -235,11 +269,8 @@ class _ImageCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyStrong,
                 ),
-                if (image.entries.isNotEmpty)
-                  Text(
-                    DateFormat('d MMM yyyy').format(result.date ?? today),
-                    style: AppTextStyles.meta,
-                  ),
+                if (subtitle != null)
+                  Text(subtitle, style: AppTextStyles.meta),
               ],
             ),
           ),

@@ -183,6 +183,50 @@ void main() {
     expect(await dao.amountsByDate({}), isEmpty);
   });
 
+  test('countsByDate: hitungan per tanggal, jenis, dan nominal', () async {
+    await save('2026-12-19', 3500);
+    await save('2026-12-19', 3500);
+    await save('2026-12-19', 3500, type: 'income');
+    await save('2026-12-19', 9000, type: 'transfer');
+    await save('2026-12-19', 500, type: 'adjustment');
+    await save('2026-12-20', 1000);
+    expect(await dao.countsByDate({'2026-12-19', '2026-12-21'}), {
+      (date: '2026-12-19', type: 'expense', amount: 3500.0): 2,
+      (date: '2026-12-19', type: 'income', amount: 3500.0): 1,
+      (date: '2026-12-19', type: 'transfer', amount: 9000.0): 1,
+    });
+    expect(await dao.countsByDate({}), isEmpty);
+  });
+
+  test('recordedCounts menjumlahkan yang tersimpan dan isi sesi', () async {
+    HistoryRow row(int day) => HistoryRow(
+      description: 'a',
+      amount: 1,
+      date: DateTime(2026, 12, day),
+      flow: HistoryFlow.outgoing,
+    );
+    await save('2026-12-19', 3500);
+    await save('2026-12-18', 3500);
+    expect(
+      await service.recordedCounts(
+        [HistoryRead(rows: [row(19), row(20)]), jago],
+        session: session([
+          'kopi 3.500',
+          '19/12/2026',
+          'kopi 3.500',
+          '+ gaji 3.500',
+          'jago > gopay 3.500',
+          'ramen',
+        ]),
+      ),
+      {
+        (date: '2026-12-19', type: 'expense', amount: 3500.0): 2,
+        (date: '2026-12-19', type: 'income', amount: 3500.0): 1,
+        (date: '2026-12-19', type: 'transfer', amount: 3500.0): 1,
+      },
+    );
+  });
+
   group('kemungkinan dobel', () {
     test('belum pernah dicatat', () async {
       expect(await duplicates([jago, receipt]), isEmpty);
@@ -267,6 +311,53 @@ void main() {
           ))
             line.text,
         ];
+
+    Future<String> line(ImportEntry entry) async => (await service.compose(
+      [entry],
+      accounts: accounts,
+      categories: await CategoryDao(db).getAll(),
+    )).single.text;
+
+    test('pemasukan memakai kategori pemasukan dari riwayat', () async {
+      await db.into(db.categories).insert(
+        CategoriesCompanion.insert(
+          id: const Value(3),
+          name: 'Salary',
+          type: 'income',
+        ),
+      );
+      final entry = ImportEntry(
+        date: today,
+        description: 'budi santoso',
+        amount: 14000,
+        accountId: 1,
+        kind: ImportKind.income,
+      );
+      await save('2026-12-01', 1, description: 'budi santoso', categoryId: 1);
+      expect(await line(entry), '+ budi santoso 14.000 Jago');
+      await save(
+        '2026-12-01',
+        1,
+        type: 'income',
+        description: 'budi santoso',
+        categoryId: 3,
+      );
+      expect(await line(entry), '+ budi santoso 14.000 Jago Salary');
+    });
+
+    test('transfer mengikuti arah terhadap rekening gambar', () async {
+      ImportEntry transfer(HistoryFlow flow) => ImportEntry(
+        date: today,
+        description: 'top up',
+        amount: 200000,
+        accountId: 1,
+        otherAccountId: 2,
+        kind: ImportKind.transfer,
+        flow: flow,
+      );
+      expect(await line(transfer(HistoryFlow.outgoing)), 'Jago > GoPay 200.000');
+      expect(await line(transfer(HistoryFlow.incoming)), 'GoPay > Jago 200.000');
+    });
 
     test('tanpa riwayat', () async {
       expect(await compose(receipt), [
