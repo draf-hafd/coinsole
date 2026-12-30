@@ -22,7 +22,7 @@ Berkas baru `history_reader.dart`, murni. Jangkarnya nominal `Rp` bertepi kanan 
 
 Tanda dibaca dari karakter sebelum `Rp` (`-`, `−`, `–`, `+`); tanpa tanda = `unknown`. `findRupiah` membuang tanda, jadi tanda dibaca terpisah.
 
-Gambar dianggap riwayat Jago bila ada minimal satu baris lengkap di bawah judul yang memuat `Aktivitas`, atau minimal dua baris lengkap berlabel dikenal (`Belanja`, `Uang keluar`, `Uang masuk`, `Top up`, `Pemasukan`) tanpa judul. Pemeriksaan ini dijalankan **sebelum** aturan status tidak selesai dan bukti pembayaran, karena nama di dalam riwayat bisa memuat kata seperti `pending` atau `berhasil`.
+Gambar dianggap riwayat Jago bila ada minimal satu baris lengkap berlabel dikenal di bawah judul yang memuat `Aktivitas`, atau minimal dua baris lengkap berlabel dikenal (`Belanja`, `Uang keluar`, `Uang masuk`, `Top up`, `Pemasukan`) tanpa judul. Label tetap diwajibkan walau judulnya cocok, karena `Aktivitas` juga dipakai app lain dan rekening Jago terisi otomatis. Baris berlabel lain di layar yang sama tetap dibaca. Pemeriksaan ini dijalankan **sebelum** aturan status tidak selesai dan bukti pembayaran, karena nama di dalam riwayat bisa memuat kata seperti `pending` atau `berhasil`.
 
 ### 3. Jenis dan centang awal
 
@@ -53,7 +53,7 @@ Contoh nominal tanpa tanda berwarna abu-abu dan artinya belum pasti; pengguna ya
  +--------------------------------------+
 ```
 
-Kotak centang punya area ketuk 44 sendiri; bagian lain dari baris membuka sheet docked `Edit row` berisi jenis (`AppSegmentedFilter`) dan, untuk transfer, rekening lawan (`CapturePickerList` tanpa rekening gambar). `Select all` berganti `Clear all` bila semua tercentang. Baris tidak tercentang diredupkan. Nominal bertanda, `income` hijau. Tombol utama tetap `Add N lines` dan menghitung baris tercentang.
+Kotak centang punya area ketuk 44 sendiri; bagian lain dari baris membuka sheet docked `Edit row` berisi jenis (`AppSegmentedFilter`) dan, untuk transfer, rekening lawan (`CapturePickerList` tanpa rekening gambar). `Select all` berganti `Clear all` bila semua tercentang. Baris tidak tercentang diredupkan. Baris tanpa tanda menampilkan nominal tanpa `+`/`-` dan petunjuk `Check type` selama belum dicentang atau diganti jenisnya, supaya alasan tidak tercentangnya jelas. Nominal bertanda, `income` hijau. Tombol utama tetap `Add N lines` dan menghitung baris tercentang.
 
 ### 5. Transfer
 Rekening gambar adalah satu sisi; `flow` menentukan arahnya: keluar = rekening gambar ke lawan, masuk = lawan ke rekening gambar, tanpa tanda dianggap masuk bila label `Pemasukan`, selain itu keluar. Transfer tercentang yang belum punya kedua rekening menahan tombol utama dan ditandai `Choose account`, karena baris transfer tanpa asal tidak dapat ditulis. Mengganti rekening gambar menjadi sama dengan rekening lawan mengosongkan rekening lawan.

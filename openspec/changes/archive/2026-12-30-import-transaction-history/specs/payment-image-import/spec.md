@@ -25,6 +25,11 @@ Screenshot layar riwayat Bank Jago SHALL menghasilkan satu baris per transaksi b
 - **WHEN** gambar dibaca
 - **THEN** transaksinya tetap terbaca
 
+#### Scenario: Riwayat app lain
+- **GIVEN** screenshot riwayat app lain berjudul `Aktivitas` tanpa label jenis yang dipakai Bank Jago
+- **WHEN** gambar dibaca
+- **THEN** gambar tidak dianggap riwayat Bank Jago dan rekening Jago tidak terisi
+
 ### Requirement: Baris riwayat yang terpotong
 Transaksi yang keterangan, nominal, atau tanggalnya tidak terlihat SHALL NOT ditambahkan maupun diisi dari baris tetangga, dan kartu SHALL memberi tahu `Some rows were cut off`.
 
@@ -44,7 +49,7 @@ Kartu riwayat SHALL menampilkan tiap transaksi dengan kotak centang, jumlah yang
 #### Scenario: Nominal tanpa tanda
 - **GIVEN** riwayat memuat `Pencairan Dana` dengan `Rp200.000` tanpa tanda
 - **WHEN** sheet hasil tampil
-- **THEN** barisnya terlihat tanpa centang dan dapat dicentang
+- **THEN** barisnya terlihat tanpa centang, nominalnya tanpa tanda, memuat petunjuk `Check type`, dan dapat dicentang
 
 #### Scenario: Tidak ada yang dipilih
 - **WHEN** semua centang di semua kartu dilepas
